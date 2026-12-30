@@ -19,6 +19,7 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
 import { UserMessage, messageForUser } from "@/lib/ui/user-message"
+import { missingFromPractice } from "@/lib/practice/in-practice"
 
 export type AppointmentTypeFormState = {
   error?: string
@@ -373,6 +374,9 @@ export async function upsertAppointmentType(
   if (mode && mode !== "face_to_face" && mode !== "online") {
     return { error: "Mode must be face to face or online." }
   }
+
+  const missing = await missingFromPractice(practiceId, { claimType: claimTypeId })
+  if (missing) return { error: missing }
 
   const parsedFees = parseFees(feesRaw)
   if ("error" in parsedFees) {

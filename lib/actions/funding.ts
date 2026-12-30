@@ -58,6 +58,8 @@ import type {
   ReportingRequirementStatus,
 } from "@/lib/funding/reporting-status"
 import { runDelete } from "@/lib/delete/run-delete"
+import { rowsAsked, rowsInAll, searchIn, type ListAsk } from "@/lib/lists/search"
+import { clientInPractice, missingFromPractice } from "@/lib/practice/in-practice"
 
 export type FundingFormState = {
   error?: string
@@ -260,6 +262,12 @@ export async function upsertFundingApprovalType(
     }
   }
 
+  const missing = await missingFromPractice(practiceId, {
+    claimType: claimTypeId,
+    reportType: reports.map((report) => report.reportTypeId),
+  })
+  if (missing) return { error: missing }
+
   const now = new Date()
   let savedTypeId = fundingApprovalTypeId
 
@@ -371,11 +379,12 @@ export async function upsertFundingApprovalType(
   return { success: true, fundingApprovalTypeId: savedTypeId }
 }
 
-export async function getClaims(practiceId: string) {
+export async function getClaims(practiceId: string, ask?: ListAsk) {
   await verifyPracticeId(practiceId)
 
   return db
     .select({
+      rowsInAll,
       claimId: claims.claimId,
       clientId: claims.clientId,
       clientFirstName: clients.firstName,
@@ -391,9 +400,10 @@ export async function getClaims(practiceId: string) {
     .innerJoin(clients, eq(claims.clientId, clients.clientId))
     .innerJoin(claimTypes, eq(claims.claimTypeId, claimTypes.claimTypeId))
     .where(
-      and(eq(claims.practiceId, practiceId), eq(claims.isActive, true))
+      and(eq(claims.practiceId, practiceId), eq(claims.isActive, true), searchIn(ask?.search, clients.firstName, clients.preferredName, clients.lastName))
     )
-    .orderBy(desc(claims.startDate), asc(clients.lastName))
+    .orderBy(desc(claims.startDate), asc(clients.lastName), claims.claimId)
+    .limit(rowsAsked(ask))
 }
 
 export async function getClaimsByClientId(clientId: string) {
@@ -553,6 +563,13 @@ export async function upsertClaim(
   if (!claimTypeId) {
     return { error: choose("a claim type") }
   }
+
+  const missing = await missingFromPractice(context.practiceId, {
+    client: clientId,
+    claim: claimId,
+    organisation: insuranceOrganisationId,
+  })
+  if (missing) return { error: missing }
 
   const claimRangeError = rangeError(startDate, endDate)
   if (claimRangeError) {
@@ -732,11 +749,12 @@ export async function upsertClaim(
   return { success: true, claimId: savedClaimId }
 }
 
-export async function getFundingApprovals(practiceId: string) {
+export async function getFundingApprovals(practiceId: string, ask?: ListAsk) {
   await verifyPracticeId(practiceId)
 
   const rows = await db
     .select({
+      rowsInAll,
       fundingApprovalId: fundingApprovals.fundingApprovalId,
       fundingApprovalTypeId: fundingApprovals.fundingApprovalTypeId,
       clientId: fundingApprovals.clientId,
@@ -761,10 +779,12 @@ export async function getFundingApprovals(practiceId: string) {
     .where(
       and(
         eq(fundingApprovals.practiceId, practiceId),
-        eq(fundingApprovals.isActive, true)
+        eq(fundingApprovals.isActive, true),
+        searchIn(ask?.search, clients.firstName, clients.preferredName, clients.lastName)
       )
     )
-    .orderBy(desc(fundingApprovals.startDate), asc(clients.lastName))
+    .orderBy(desc(fundingApprovals.startDate), asc(clients.lastName), fundingApprovals.fundingApprovalId)
+    .limit(rowsAsked(ask))
 
   return Promise.all(
     rows.map(async (row) => {
@@ -1548,6 +1568,16 @@ export async function upsertFundingApproval(
     return { error: approvalRangeError }
   }
 
+  const missing = await missingFromPractice(context.practiceId, {
+    client: clientId,
+    fundingApproval: fundingApprovalId,
+    fundingApprovalType: fundingApprovalTypeId,
+    claim: claimId === CREATE_PRIVATE_CLAIM ? null : claimId,
+    professional: referrerId,
+    person: referrerRelationshipId === "other" ? null : referrerRelationshipId,
+  })
+  if (missing) return { error: missing }
+
   if (claimId === CREATE_PRIVATE_CLAIM) {
     const privateClaim = await findOrCreatePrivateClaim(
       context.practiceId,
@@ -1767,19 +1797,7 @@ export async function createUnplacedReferrerPerson(
     return { error: "Choose a relationship." }
   }
 
-  const [client] = await db
-    .select({ clientId: clients.clientId })
-    .from(clients)
-    .where(
-      and(
-        eq(clients.clientId, clientId),
-        eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
-      )
-    )
-    .limit(1)
-
-  if (!client) {
+  if (!(await clientInPractice(clientId, context.practiceId))) {
     return { error: "Client not found." }
   }
 
@@ -2027,45 +2045,12 @@ export async function attachFundingApprovalToClaim(
     return { error: "Choose a claim to attach." }
   }
 
-  const [approval] = await db
-    .select({
-      fundingApprovalId: fundingApprovals.fundingApprovalId,
-      clientId: fundingApprovals.clientId,
-      claimId: fundingApprovals.claimId,
-    })
-    .from(fundingApprovals)
-    .where(
-      and(
-        eq(fundingApprovals.fundingApprovalId, fundingApprovalId),
-        eq(fundingApprovals.clientId, clientId),
-        eq(fundingApprovals.practiceId, context.practiceId),
-        eq(fundingApprovals.isActive, true)
-      )
-    )
-    .limit(1)
-
-  if (!approval) {
-    return { error: "Referral or funding approval not found for this client." }
-  }
-
-  const [claim] = await db
-    .select({
-      claimId: claims.claimId,
-      clientId: claims.clientId,
-    })
-    .from(claims)
-    .where(
-      and(
-        eq(claims.claimId, claimId),
-        eq(claims.clientId, clientId),
-        eq(claims.practiceId, context.practiceId)
-      )
-    )
-    .limit(1)
-
-  if (!claim) {
-    return { error: "Claim not found for this client." }
-  }
+  const missing = await missingFromPractice(context.practiceId, {
+    client: clientId,
+    fundingApproval: fundingApprovalId,
+    claim: claimId,
+  })
+  if (missing) return { error: missing }
 
   await db.transaction(async (tx) => {
     await tx

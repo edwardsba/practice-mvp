@@ -14,36 +14,14 @@ import { REPO_ROOT, parseSource, ts, walkRepoFiles } from "@/lib/ui/guard-tools"
 
 const NAME_FILE = "lib/clients/client-name.ts"
 
-/** Other people's names, and PDF file names. File and expression, with whose name it is. */
+/** Other people's names. File and expression, with whose name it is. */
 const ALLOWED: { file: string; expression: string; whose: string }[] = [
-  { file: "app/contacts/professionals/page.tsx", expression: "`${professional.lastName}, ${professional.firstName}`", whose: "a professional" },
-  { file: "lib/contacts/format.ts", expression: "`${title.trim()} ${lastName}, ${firstName}`", whose: "a professional" },
-  { file: "lib/contacts/format.ts", expression: "`${lastName}, ${firstName}`", whose: "a professional" },
-  { file: "lib/practitioner/format.ts", expression: "nameParts.filter(Boolean).join(\" \")", whose: "a practitioner" },
+  // TX-8: a professional's name is only ever put together here.
+  { file: "lib/client-background/professionals.ts", expression: "[professional.title, professional.firstName, professional.lastName] .map((part) => part?.trim()) .filter(Boolean) .join(\" \")", whose: "a professional" },
   { file: "lib/practitioner/format.ts", expression: "[firstName, profile.lastName.trim()].filter(Boolean).join(\" \")", whose: "a practitioner" },
   { file: "lib/practitioner/format.ts", expression: "[profile.firstName.trim(), profile.lastName.trim()] .filter(Boolean) .join(\" \")", whose: "a practitioner" },
   { file: "lib/assessments/form-lists.ts", expression: "[entry.firstName?.trim(), entry.lastName?.trim()] .filter(Boolean) .join(\" \")", whose: "another person on an assessment" },
-  { file: "lib/client-background/professionals.ts", expression: "[professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim()] .filter(Boolean) .join(\" \")", whose: "a professional" },
-  { file: "lib/client-background/history-tree.ts", expression: "[professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim()].filter(Boolean).join(\" \")", whose: "a professional" },
-  { file: "lib/reports/generate-background-report.ts", expression: "[referral.title?.trim(), referral.firstName.trim(), referral.lastName.trim()].filter(Boolean).join(\" \")", whose: "a referrer" },
   { file: "lib/reports/load-background-report-source.ts", expression: "[practitioner.firstName.trim(), practitioner.lastName.trim()].filter(Boolean).join(\" \")", whose: "a practitioner" },
-  { file: "lib/actions/intake-link.ts", expression: "[row.title, row.firstName, row.lastName] .map((part) => part?.trim()) .filter(Boolean) .join(\" \")", whose: "a professional" },
-  { file: "lib/actions/intake-link.ts", expression: "[row.title, row.firstName, row.lastName].filter(Boolean).join(\" \")", whose: "a professional" },
-  { file: "lib/actions/intake-link.ts", expression: "[pro?.title, pro?.firstName, pro?.lastName] .filter(Boolean) .join(\" \")", whose: "a professional" },
-  { file: "components/funding/funding-approval-form.tsx", expression: "[ referrer.title?.trim(), referrer.firstName.trim(), referrer.lastName.trim(), ] .filter(Boolean) .join(\" \")", whose: "a referrer" },
-  { file: "lib/reports/filename.ts", expression: "`${datePrefix}_Confidential_${titleSlug}_${clientLastName}_${clientFirstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
-  { file: "lib/reports/filename-sage-sr-diagnostic.ts", expression: "`${datePrefix}_Confidential_${titleSlug}_${lastName}_${firstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
-  { file: "lib/treatment-plans/filename.ts", expression: "`${today}_Confidential_Treatment_Plan_v${versionNumber}_${lastName}_${firstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
-  { file: "lib/crisis-plan/filename.ts", expression: "`${today}_Confidential_Crisis_Plan_v${versionNumber}_${lastName}_${firstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
-  { file: "app/session-notes/actions.ts", expression: "`${note.sessionDate}_Confidential_Session_Note_${note.clientLastName}_${note.clientFirstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
-  { file: "app/api/session-notes/[session_note_id]/pdf/route.ts", expression: "`${note.sessionDate}_Confidential_Session_Note_${note.clientLastName}_${note.clientFirstName?.[0] ?? \"\"}.pdf`", whose: "a PDF file name" },
-  { file: "app/funding/approvals/[approval_id]/page.tsx", expression: "`${approval.referrerLastName}, ${approval.referrerFirstName}${ approval.referrerOrganisationName ? ` — ${approval.referrerOrganisationName}` : \"\" }`", whose: "a referrer" },
-  { file: "lib/reports/sections.ts", expression: "[recipient.title, recipient.firstName, recipient.lastName].filter(Boolean).join(\" \")", whose: "a referrer" },
-  { file: "lib/client-background/intake-professional-name.ts", expression: "[parts.title, parts.firstName, parts.lastName] .map((part) => part?.trim()) .filter(Boolean) .join(\" \")", whose: "a professional" },
-  { file: "lib/client-background/medication.ts", expression: "[ professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim(), ] .filter(Boolean) .join(\" \")", whose: "a professional" },
-  { file: "lib/funding/claims-page.ts", expression: "[ input.referrerTitle?.trim(), first, input.referrerLastName?.trim(), ] .filter(Boolean) .join(\" \")", whose: "a referrer" },
-  { file: "lib/funding/referral.ts", expression: "[ input.referrer.title?.trim(), input.referrer.firstName.trim(), input.referrer.lastName.trim(), ] .filter(Boolean) .join(\" \")", whose: "a referrer" },
-  { file: "lib/medical-contacts/rules.ts", expression: "[ professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim(), ] .filter(Boolean) .join(\" \")", whose: "a professional" },
 ]
 
 function endsWithName(name: string, suffix: "firstname" | "lastname"): boolean {
@@ -163,9 +141,13 @@ function squash(text: string): string {
   return text.replace(/\s+/g, " ").trim()
 }
 
+const used = new Set<(typeof ALLOWED)[number]>()
+
 function allowed(rel: string, text: string): boolean {
   const node = squash(text)
-  return ALLOWED.some((row) => row.file === rel && node === squash(row.expression))
+  const row = ALLOWED.find((item) => item.file === rel && node === squash(item.expression))
+  if (row) used.add(row)
+  return Boolean(row)
 }
 
 export function checkClientNameSource(rel: string, source: string): string[] {
@@ -266,4 +248,9 @@ for (const rel of walkRepoFiles(["app", "components", "lib"])) {
   offenders.push(...checkClientNameSource(rel, readFileSync(join(REPO_ROOT, rel), "utf8")))
 }
 assert.deepEqual(offenders, [], `Client name guard failed:\n${offenders.map((row) => `  - ${row}`).join("\n")}`)
+assert.deepEqual(
+  ALLOWED.filter((row) => !used.has(row)).map((row) => `${row.file}: ${row.expression}`),
+  [],
+  "An allowed name that is no longer there"
+)
 console.log("client-name-guard.selftest.ts: ok")

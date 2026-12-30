@@ -165,6 +165,21 @@ function recordListDrawsBadge(parsed: ReturnType<typeof parseSource>): boolean {
   return found
 }
 
+const FIND_LIST = "components/shared/record-list/find-list.tsx"
+const SEARCH_OWNERS = new Set([FIND_LIST, "components/shared/record-panel/record-panel.tsx"])
+
+/** Practice lists too short to look things up in: the settings lists. */
+const SHORT_LISTS = /^\/(settings\/|funding\/(claim|approval)-types$)/
+
+/** LS-7: a practice list people look things up in is `FindList`, for its own page. */
+export function checkFindListPage(route: string, source: string, registry: string): string[] {
+  if (SHORT_LISTS.test(route)) return []
+  const name = /<FindList\b/.test(source) ? source.match(/\bfindList\("(\w+)"/)?.[1] : null
+  if (!name) return [`app${route}/page.tsx: a practice list without the shared search and Show more`]
+  const page = registry.match(new RegExp(`\\b${name}: list\\(\\{\\s*page: "([^"]+)"`))?.[1]
+  return page === route ? [] : [`app${route}/page.tsx: draws another page's list`]
+}
+
 function columnParts(rel: string, source: string): { parts: string[]; unread: boolean } {
   const parsed = parseSource(rel, source)
   const parts: string[] = []
@@ -516,7 +531,13 @@ export function checkRecordListSource(
     if (onList && (!entry || !recordListDesign(entry.type))) hits.push(`${rel}: a list can't be drawn on ${page}`)
   }
 
-  if (elements.some((element) => element.realName === "RecordList")) {
+  // LS-7: one search over a list. The other is the picker's, in the panel.
+  if (elements.some((element) => element.realName === "SearchField") && !SEARCH_OWNERS.has(rel)) {
+    hits.push(`${rel}: a search of its own`)
+  }
+
+  // `FindList` is handed its columns by lib/lists/find-lists.ts, where their type checks them.
+  if (rel !== FIND_LIST && elements.some((element) => element.realName === "RecordList")) {
     const columns = columnParts(rel, source)
     if (columns.unread) hits.push(`${rel}: RecordList columns could not be read`)
     if (columns.parts.includes("hidden") || columns.parts.includes("action")) {
@@ -598,11 +619,11 @@ assert.ok(checkRecordListSource("app/clients/page.tsx", brokenBadge).some((hit) 
 assert.ok(checkRecordListSource("app/clients/page.tsx", brokenUnread).some((hit) => hit.includes("could not be read")))
 assert.ok(
   checkRecordListSource(
-    "app/clients/clients-table.tsx",
+    "app/clients/[client_id]/assessments/assessments-table.tsx",
     brokenOtherPage,
     new Map([
-      ["app/clients/page.tsx", `import { ClientsTable } from "@/app/clients/clients-table"`],
-      ["app/clients/clients-table.tsx", brokenOtherPage],
+      ["app/clients/[client_id]/assessments/page.tsx", `import { ClientsTable } from "@/app/clients/[client_id]/assessments/assessments-table"`],
+      ["app/clients/[client_id]/assessments/assessments-table.tsx", brokenOtherPage],
     ])
   ).some((hit) => hit.includes("not this page"))
 )
@@ -655,11 +676,11 @@ console.log("broken Table re-export:", checkRecordListSource("components/grid.ts
 console.log(
   "broken other page address:",
   checkRecordListSource(
-    "app/clients/clients-table.tsx",
+    "app/clients/[client_id]/assessments/assessments-table.tsx",
     brokenOtherPage,
     new Map([
-      ["app/clients/page.tsx", `import { ClientsTable } from "@/app/clients/clients-table"`],
-      ["app/clients/clients-table.tsx", brokenOtherPage],
+      ["app/clients/[client_id]/assessments/page.tsx", `import { ClientsTable } from "@/app/clients/[client_id]/assessments/assessments-table"`],
+      ["app/clients/[client_id]/assessments/assessments-table.tsx", brokenOtherPage],
     ])
   ).join(" | ")
 )
@@ -669,6 +690,18 @@ console.log(
 )
 console.log("broken unread columns:", checkRecordListSource("app/clients/page.tsx", brokenUnread).join(" | "))
 console.log("broken badge in a list cell:", checkRecordListSource("app/clients/page.tsx", brokenBadge).join(" | "))
+
+const plantedRegistry = `clients: list({\n    page: "/clients",`
+const brokenNoSearch = checkFindListPage("/clients", `export default function P() { return <RecordList page="/clients" /> }`, plantedRegistry)
+const brokenWrongList = checkFindListPage("/reports", `<FindList first={await findList("clients", ask)} />`, plantedRegistry)
+const brokenOwnSearch = checkRecordListSource("app/clients/page.tsx", `export function P() { return <SearchField id="s" /> }`)
+assert.equal(brokenNoSearch.length, 1)
+assert.equal(brokenWrongList.length, 1)
+assert.ok(brokenOwnSearch.some((hit) => hit.includes("search of its own")))
+assert.deepEqual(checkFindListPage("/clients", `<FindList first={await findList("clients", ask)} />`, plantedRegistry), [])
+console.log("broken list with no search:", brokenNoSearch.join(" | "))
+console.log("broken list of another page:", brokenWrongList.join(" | "))
+console.log("broken second search:", brokenOwnSearch.join(" | "))
 
 const files = new Map<string, string>()
 for (const rel of walkRepoFiles(["app", "components", "lib"])) {
@@ -697,7 +730,7 @@ for (const entry of listRegistryEntries()) {
     if (seen.has(current)) continue
     seen.add(current)
     const text = files.get(current) ?? ""
-    if (text.includes("<RecordList")) draws = true
+    if (text.includes("<RecordList") || text.includes("<FindList")) draws = true
     const parsed = parseSource(current, text)
     for (const binding of collectImports(parsed)) {
       const next = repoFileForImport(current, binding.specifier)
@@ -705,6 +738,9 @@ for (const entry of listRegistryEntries()) {
     }
   }
   if (!draws) offenders.push(`${rel}: list page does not use RecordList`)
+  if (entry.type === "list:practice-find") {
+    offenders.push(...checkFindListPage(entry.route, source, files.get("lib/lists/find-lists.ts") ?? ""))
+  }
 }
 
 assert.deepEqual(offenders, [], `Record list guard failed:\n${offenders.map((row) => `  - ${row}`).join("\n")}`)

@@ -49,6 +49,7 @@ import {
 import { fieldPickerRowLook } from "@/lib/ui/field-look"
 import { couldNot, emptyList, noneMatch, working } from "@/lib/ui/message-words"
 import { messageForUser } from "@/lib/ui/user-message"
+import { SubHeading } from "@/components/shared/section-card/headings"
 
 export type RecordPanelPrefill = unknown | (() => unknown | Promise<unknown>)
 
@@ -473,14 +474,14 @@ function ChooseStep({
         <>
           {shownFirst.length > 0 ? (
             <>
-              {first.title ? <h3 className="text-sm font-medium">{first.title}</h3> : null}
+              {first.title ? <SubHeading>{first.title}</SubHeading> : null}
               {list(shownFirst)}
             </>
           ) : null}
           {shownRest.length > 0 ? (
             <>
               {first.title && shownFirst.length > 0 ? (
-                <h3 className="pt-2 text-sm font-medium">Everyone else</h3>
+                <SubHeading>Everyone else</SubHeading>
               ) : null}
               {list(shownRest)}
             </>

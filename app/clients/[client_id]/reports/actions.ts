@@ -57,6 +57,7 @@ import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
 import { suicideAttemptItemsFromJson } from "@/lib/treatment-plans/serialize"
 import { getClientFundingApprovalsForReport } from "@/lib/actions/funding"
 import { todayDateString } from "@/lib/dates/practice-time"
+import { professionalName } from "@/lib/client-background/professionals"
 
 export type ReportPreviewRow = ReportResultRow
 
@@ -113,9 +114,11 @@ export async function buildReferrerRecipient(
   return {
     type: "referrer",
     name:
-      [approval.referrerTitle, approval.referrerFirstName, approval.referrerName]
-        .filter(Boolean)
-        .join(" ") || null,
+      professionalName({
+        title: approval.referrerTitle,
+        firstName: approval.referrerFirstName,
+        lastName: approval.referrerName,
+      }) || null,
     title: approval.referrerTitle ?? null,
     firstName: approval.referrerFirstName ?? null,
     lastName: approval.referrerName ?? null,

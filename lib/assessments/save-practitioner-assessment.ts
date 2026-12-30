@@ -7,7 +7,6 @@ import { couldNot, enter, questionsNeedAnswer } from "@/lib/ui/message-words"
 import {
   assessmentInstances,
   assessmentResults,
-  clients,
 } from "@/db/schema"
 import {
   toResponseRows,
@@ -39,6 +38,7 @@ import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
 import type { NewNote } from "@/lib/session-notes/new-note"
 import { startSessionNote } from "@/lib/session-notes/start-note"
 import { messageForUser, UserMessage } from "@/lib/ui/user-message"
+import { clientInPractice } from "@/lib/practice/in-practice"
 
 /**
  * Score when scoring_enabled is true, or for mse (scoring_enabled false but
@@ -99,21 +99,6 @@ function assessmentDateFromInput(dateStr: string): Date | null {
   return practiceLocalToUtc(new Date(year, month - 1, day, 12, 0, 0, 0))
 }
 
-async function assertClientInPractice(clientId: string, practiceId: string) {
-  const [client] = await db
-    .select({ clientId: clients.clientId })
-    .from(clients)
-    .where(
-      and(
-        eq(clients.clientId, clientId),
-        eq(clients.practiceId, practiceId),
-        eq(clients.isActive, true)
-      )
-    )
-    .limit(1)
-  return Boolean(client)
-}
-
 function sharedFormGate(definition: {
   assessmentCode: string
   clientCompletable: boolean
@@ -143,7 +128,7 @@ export async function saveNewPractitionerAssessment(
     return { error: SUBMIT_SIGNED_OUT_MESSAGE }
   }
 
-  if (!(await assertClientInPractice(clientId, context.practiceId))) {
+  if (!(await clientInPractice(clientId, context.practiceId))) {
     return { error: "Client not found." }
   }
 
@@ -246,7 +231,7 @@ export async function saveEditPractitionerAssessment(
     return { error: SUBMIT_SIGNED_OUT_MESSAGE }
   }
 
-  if (!(await assertClientInPractice(clientId, context.practiceId))) {
+  if (!(await clientInPractice(clientId, context.practiceId))) {
     return { error: "Client not found." }
   }
 

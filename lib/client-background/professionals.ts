@@ -16,11 +16,17 @@ export type OrganisationOption = {
   organisationName: string
 }
 
-/** "Dr Jane Smith" */
-export function professionalName(
-  professional: Pick<ProfessionalOption, "title" | "firstName" | "lastName">
-): string {
-  return [professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim()]
+/**
+ * TX-8: the one way a professional's name is written, "Dr Robin Sample", everywhere, with
+ * whichever parts are known. Lists stay in surname order.
+ */
+export function professionalName(professional: {
+  title?: string | null
+  firstName?: string | null
+  lastName?: string | null
+}): string {
+  return [professional.title, professional.firstName, professional.lastName]
+    .map((part) => part?.trim())
     .filter(Boolean)
     .join(" ")
 }

@@ -1,3 +1,4 @@
+import { professionalName } from "@/lib/client-background/professionals"
 import { EmptyLine } from "@/components/shared/messages"
 import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
@@ -15,22 +16,11 @@ import {
 } from "@/components/shared/details"
 import {
   formatOrganisationAddress,
-  formatProfessionalName,
 } from "@/lib/contacts/format"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
-
-function shown(value: string | null | undefined) {
-  const trimmed = value?.trim()
-  return trimmed ? trimmed : <EmptyValue />
-}
-
-function shownAddress(street: string | null, postal: string | null) {
-  const text = formatOrganisationAddress(street, postal)
-  return text === "—" ? <EmptyValue /> : text
-}
 
 export type ProfessionalDetailsData = {
   professional: {
@@ -77,11 +67,7 @@ export function ProfessionalDetails({
   editHref?: string
 }) {
   const { professional, organisationLinks, referrals = [] } = data
-  const displayName = formatProfessionalName(
-    professional.title,
-    professional.firstName,
-    professional.lastName,
-  )
+  const displayName = professionalName(professional)
 
   return (
     <SectionCards>
@@ -93,7 +79,7 @@ export function ProfessionalDetails({
           <DetailLine label="Name" value={displayName} />
           <DetailLine
             label="Profession"
-            value={shown(professional.professionName)}
+            value={professional.professionName ?? null}
           />
         </DetailList>
       </SectionCard>
@@ -117,15 +103,15 @@ export function ProfessionalDetails({
                 />
                 <DetailLine
                   label="Address"
-                  value={shownAddress(link.streetAddress, link.postalAddress)}
+                  value={formatOrganisationAddress(link.streetAddress, link.postalAddress)}
                 />
                 <DetailLine
                   label="Medicare provider no."
-                  value={shown(link.medicareProviderNumber)}
+                  value={link.medicareProviderNumber ?? null}
                 />
                 <DetailLine
                   label="Secure messaging"
-                  value={shown(link.directSecureMessaging)}
+                  value={link.directSecureMessaging ?? null}
                 />
                 <DetailLine
                   label="Direct phone"
@@ -139,7 +125,7 @@ export function ProfessionalDetails({
                 />
                 <DetailLine
                   label="Direct email"
-                  value={shown(link.directEmail)}
+                  value={link.directEmail ?? null}
                 />
               </DetailList>
             </CardGroup>

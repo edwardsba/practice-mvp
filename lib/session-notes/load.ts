@@ -4,6 +4,7 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core"
 import { appointments, clients, practices, sessionNotes } from "@/db/schema"
 import type { SessionNoteFilter } from "@/lib/session-notes/constants"
 import { db } from "@/lib/db"
+import { rowsAsked, rowsInAll, searchIn, type ListAsk } from "@/lib/lists/search"
 
 /** Where the pre-session questionnaire of an appointment is up to. */
 export const psqStatusOf = (appointmentId: AnyPgColumn) =>
@@ -39,7 +40,8 @@ export const psqStatusOf = (appointmentId: AnyPgColumn) =>
 export async function loadSessionNotesForPractice(
   practiceId: string,
   filter: SessionNoteFilter = "all",
-  clientId?: string
+  clientId?: string,
+  ask?: ListAsk
 ) {
   const conditions = [
     eq(sessionNotes.practiceId, practiceId),
@@ -59,6 +61,7 @@ export async function loadSessionNotesForPractice(
 
   return db
     .select({
+      rowsInAll,
       sessionNoteId: sessionNotes.sessionNoteId,
       clientId: sessionNotes.clientId,
       sessionDate: sessionNotes.sessionDate,
@@ -84,8 +87,9 @@ export async function loadSessionNotesForPractice(
     .from(sessionNotes)
     .innerJoin(clients, eq(sessionNotes.clientId, clients.clientId))
     .leftJoin(appointments, eq(sessionNotes.appointmentId, appointments.appointmentId))
-    .where(and(...conditions))
-    .orderBy(desc(sessionNotes.sessionDate), desc(sessionNotes.sessionTime))
+    .where(and(...conditions, searchIn(ask?.search, clients.firstName, clients.preferredName, clients.lastName)))
+    .orderBy(desc(sessionNotes.sessionDate), desc(sessionNotes.sessionTime), desc(sessionNotes.sessionNoteId))
+    .limit(rowsAsked(ask))
 }
 
 export async function loadSessionNoteForPractice(

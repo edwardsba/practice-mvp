@@ -2,7 +2,7 @@
 
 import { recordAudit } from "@/lib/audit/record"
 import { UserMessage, messageForUser } from "@/lib/ui/user-message"
-import { and, asc, desc, eq, notInArray } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
 import { couldNot, enter } from "@/lib/ui/message-words"
@@ -20,6 +20,8 @@ import {
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
+import { rowsAsked, rowsInAll, searchIn, type ListAsk } from "@/lib/lists/search"
+import { missingFromPractice } from "@/lib/practice/in-practice"
 
 export type ContactsFormState = {
   error?: string
@@ -111,11 +113,12 @@ export async function upsertProfession(
   return { success: true as const }
 }
 
-export async function getProfessionalOrganisations(practiceId: string) {
+export async function getProfessionalOrganisations(practiceId: string, ask?: ListAsk) {
   await verifyPracticeId(practiceId)
 
   return db
     .select({
+      rowsInAll,
       organisationId: professionalOrganisations.organisationId,
       organisationName: professionalOrganisations.organisationName,
       streetAddress: professionalOrganisations.streetAddress,
@@ -126,10 +129,18 @@ export async function getProfessionalOrganisations(practiceId: string) {
     .where(
       and(
         eq(professionalOrganisations.practiceId, practiceId),
-        eq(professionalOrganisations.isActive, true)
+        eq(professionalOrganisations.isActive, true),
+        searchIn(
+          ask?.search,
+          professionalOrganisations.organisationName,
+          professionalOrganisations.organisationType,
+          professionalOrganisations.streetAddress,
+          professionalOrganisations.postalAddress
+        )
       )
     )
-    .orderBy(asc(professionalOrganisations.organisationName))
+    .orderBy(asc(professionalOrganisations.organisationName), professionalOrganisations.organisationId)
+    .limit(rowsAsked(ask))
 }
 
 export async function getProfessionalOrganisationById(organisationId: string) {
@@ -180,88 +191,70 @@ export async function getProfessionalOrganisationById(organisationId: string) {
   return { organisation, linkedProfessionals }
 }
 
-export async function getProfessionals(practiceId: string) {
+export async function getProfessionals(practiceId: string, ask?: ListAsk) {
   await verifyPracticeId(practiceId)
 
   const rows = await db
     .select({
+      rowsInAll,
       professionalId: professionals.professionalId,
       firstName: professionals.firstName,
       lastName: professionals.lastName,
       title: professionals.title,
       professionName: professions.professionName,
-      organisationName: professionalOrganisations.organisationName,
-      streetAddress: professionalOrganisations.streetAddress,
-      postalAddress: professionalOrganisations.postalAddress,
     })
     .from(professionals)
     .leftJoin(professions, eq(professionals.professionId, professions.professionId))
-    .leftJoin(
-      professionalOrganisationLinks,
+    .where(
       and(
-        eq(
+        eq(professionals.practiceId, practiceId),
+        eq(professionals.isActive, true),
+        searchIn(
+          ask?.search,
+          professionals.title,
+          professionals.firstName,
+          professionals.lastName,
+          professions.professionName,
+          sql`(
+            select string_agg(o.organisation_name, ' ')
+            from ${professionalOrganisationLinks} l
+            join ${professionalOrganisations} o on o.organisation_id = l.organisation_id
+            where l.professional_id = ${professionals.professionalId} and l.is_active
+          )`
+        )
+      )
+    )
+    .orderBy(asc(professionals.lastName), asc(professionals.firstName), professionals.professionalId)
+    .limit(rowsAsked(ask))
+  if (rows.length === 0) return []
+
+  const links = await db
+    .select({
+      professionalId: professionalOrganisationLinks.professionalId,
+      name: professionalOrganisations.organisationName,
+      streetAddress: professionalOrganisations.streetAddress,
+      postalAddress: professionalOrganisations.postalAddress,
+    })
+    .from(professionalOrganisationLinks)
+    .innerJoin(
+      professionalOrganisations,
+      eq(professionalOrganisationLinks.organisationId, professionalOrganisations.organisationId)
+    )
+    .where(
+      and(
+        inArray(
           professionalOrganisationLinks.professionalId,
-          professionals.professionalId
+          rows.map((row) => row.professionalId)
         ),
         eq(professionalOrganisationLinks.isActive, true)
       )
     )
-    .leftJoin(
-      professionalOrganisations,
-      eq(
-        professionalOrganisationLinks.organisationId,
-        professionalOrganisations.organisationId
-      )
-    )
-    .where(
-      and(
-        eq(professionals.practiceId, practiceId),
-        eq(professionals.isActive, true)
-      )
-    )
-    .orderBy(asc(professionals.lastName), asc(professionals.firstName))
+    .orderBy(asc(professionalOrganisations.organisationName))
 
-  const byProfessional = new Map<
-    string,
-    {
-      professionalId: string
-      firstName: string
-      lastName: string
-      title: string | null
-      professionName: string | null
-      organisations: Array<{
-        name: string
-        streetAddress: string | null
-        postalAddress: string | null
-      }>
-    }
-  >()
-
-  for (const row of rows) {
-    const existing = byProfessional.get(row.professionalId) ?? {
-      professionalId: row.professionalId,
-      firstName: row.firstName,
-      lastName: row.lastName,
-      title: row.title,
-      professionName: row.professionName,
-      organisations: [],
-    }
-
-    if (
-      row.organisationName &&
-      !existing.organisations.some((org) => org.name === row.organisationName)
-    ) {
-      existing.organisations.push({
-        name: row.organisationName,
-        streetAddress: row.streetAddress,
-        postalAddress: row.postalAddress,
-      })
-    }
-
-    byProfessional.set(row.professionalId, existing)
-  }
-
-  return Array.from(byProfessional.values())
+  return rows.map((row) => ({
+    ...row,
+    organisations: links.filter((link) => link.professionalId === row.professionalId),
+  }))
 }
 
 export async function getProfessionalById(professionalId: string) {
@@ -484,7 +477,12 @@ async function syncOrganisationLinks(
       await tx
         .update(professionalOrganisationLinks)
         .set(linkValues)
-        .where(eq(professionalOrganisationLinks.linkId, link.linkId))
+        .where(
+          and(
+            eq(professionalOrganisationLinks.linkId, link.linkId),
+            eq(professionalOrganisationLinks.professionalId, professionalId)
+          )
+        )
     } else {
       await tx.insert(professionalOrganisationLinks).values({
         professionalId,
@@ -512,6 +510,12 @@ export async function upsertProfessional(
   if (!firstName || !lastName) {
     return { error: "First name and last name are required." }
   }
+
+  const missing = await missingFromPractice(practiceId, {
+    profession: data.professionId,
+    organisation: data.organisationLinks.map((link) => link.organisationId),
+  })
+  if (missing) return { error: missing }
 
   const now = new Date()
   const values = {

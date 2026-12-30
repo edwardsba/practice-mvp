@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
-import { appointments, clients } from "@/db/schema"
+import { appointments } from "@/db/schema"
 import { recordAudit } from "@/lib/audit/record"
 import { cannotMarkCancelledNoShow, couldNot } from "@/lib/ui/message-words"
 import {
@@ -19,10 +19,10 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { runDelete } from "@/lib/delete/run-delete"
-import { logError } from "@/lib/log-error"
 import { getNoShowAppointmentType } from "@/lib/actions/appointment-types"
 import { APPOINTMENT_STATUS_TRANSITIONS } from "@/lib/status"
 import { UserMessage, messageForUser } from "@/lib/ui/user-message"
+import { missingFromPractice } from "@/lib/practice/in-practice"
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -122,22 +122,6 @@ export async function testAppointmentAutomations(): Promise<TestAutomationsState
   }
 }
 
-async function verifyClientInPractice(clientId: string, practiceId: string) {
-  const [client] = await db
-    .select({ clientId: clients.clientId })
-    .from(clients)
-    .where(
-      and(
-        eq(clients.clientId, clientId),
-        eq(clients.practiceId, practiceId),
-        eq(clients.isActive, true)
-      )
-    )
-    .limit(1)
-
-  return client ?? null
-}
-
 export async function createAppointment(
   _prevState: AppointmentFormState,
   formData: FormData
@@ -149,13 +133,13 @@ export async function createAppointment(
     return { error: parsed.error }
   }
 
-  const client = await verifyClientInPractice(
-    parsed.clientId,
-    context.practiceId
-  )
-  if (!client) {
-    return { error: "Client not found." }
-  }
+  const missing = await missingFromPractice(context.practiceId, {
+    client: parsed.clientId,
+    fundingApproval: parsed.fundingApprovalId,
+    appointmentType: parsed.appointmentTypeId,
+    membership: parsed.membershipId,
+  })
+  if (missing) return { error: missing }
 
   const now = new Date()
   let createdAppointmentId: string | undefined
@@ -248,13 +232,13 @@ export async function updateAppointment(
     return { error: parsed.error }
   }
 
-  const client = await verifyClientInPractice(
-    parsed.clientId,
-    context.practiceId
-  )
-  if (!client) {
-    return { error: "Client not found." }
-  }
+  const missing = await missingFromPractice(context.practiceId, {
+    client: parsed.clientId,
+    fundingApproval: parsed.fundingApprovalId,
+    appointmentType: parsed.appointmentTypeId,
+    membership: parsed.membershipId,
+  })
+  if (missing) return { error: missing }
 
   const now = new Date()
 

@@ -14,7 +14,6 @@ import {
   clientBackgroundInterviews,
   clientBackgrounds,
   clientMedicalContacts,
-  clients,
   professionalOrganisationLinks,
   professionalOrganisations,
   professionals,
@@ -43,17 +42,10 @@ import {
 import { sanitizeMedicationSupervision } from "@/lib/client-background/medication"
 import { planIntakePrescriberLink } from "@/lib/client-background/intake-prescriber-link"
 import { db } from "@/lib/db"
+import { professionalName } from "@/lib/client-background/professionals"
+import { clientInPractice, missingFromPractice } from "@/lib/practice/in-practice"
 
 type LinkDb = typeof db
-
-async function assertClient(clientId: string, practiceId: string) {
-  const [row] = await db
-    .select({ clientId: clients.clientId })
-    .from(clients)
-    .where(and(eq(clients.clientId, clientId), eq(clients.practiceId, practiceId)))
-    .limit(1)
-  return Boolean(row)
-}
 
 async function latestIntakeAnswers(
   clientId: string,
@@ -132,17 +124,6 @@ async function interviewRow(clientId: string, practiceId: string, executor: Link
   return row ?? null
 }
 
-function professionalFullName(row: {
-  title: string | null
-  firstName: string
-  lastName: string
-}): string {
-  return [row.title, row.firstName, row.lastName]
-    .map((part) => part?.trim())
-    .filter(Boolean)
-    .join(" ")
-}
-
 async function loadHeldIntakeDetails(
   clientId: string,
   practiceId: string
@@ -207,13 +188,13 @@ async function loadHeldIntakeDetails(
   return {
     mainContact: main
       ? {
-          name: professionalFullName(main.professional),
+          name: professionalName(main.professional),
           organisation: main.organisationName ?? null,
         }
       : null,
-    supervisingNames: supervisingRows.map((row) => professionalFullName(row)),
+    supervisingNames: supervisingRows.map((row) => professionalName(row)),
     medicalContactNames: contacts.map((row) =>
-      professionalFullName(row.professional)
+      professionalName(row.professional)
     ),
     insurerOrganisationNames: claimRows
       .filter((row) => row.code === "insurer" && row.organisationName)
@@ -227,7 +208,7 @@ export async function loadIntakeLinkStateAction(clientId: string): Promise<{
   error?: string
 }> {
   const context = await requirePractitionerContext()
-  if (!(await assertClient(clientId, context.practiceId))) {
+  if (!(await clientInPractice(clientId, context.practiceId))) {
     return { items: [], error: "Client was not found." }
   }
   const interview = await interviewRow(clientId, context.practiceId)
@@ -251,7 +232,7 @@ export async function rankIntakeLinkMatchesAction(input: {
   item: string
 }): Promise<{ ids: string[]; bestId: string | null }> {
   const context = await requirePractitionerContext()
-  if (!(await assertClient(input.clientId, context.practiceId))) {
+  if (!(await clientInPractice(input.clientId, context.practiceId))) {
     return { ids: [], bestId: null }
   }
   const latest = await latestIntakeAnswers(input.clientId, context.practiceId)
@@ -450,7 +431,7 @@ export async function dismissIntakeLinkAction(input: {
   fieldKey: string
 }): Promise<{ error?: string }> {
   const context = await requirePractitionerContext()
-  if (!(await assertClient(input.clientId, context.practiceId))) {
+  if (!(await clientInPractice(input.clientId, context.practiceId))) {
     return { error: "Client was not found." }
   }
   if (!input.fieldKey.startsWith("intake.")) return { error: "Unknown item." }
@@ -474,7 +455,7 @@ export async function undoIntakeLinkAction(input: {
   fieldKey: string
 }): Promise<{ error?: string }> {
   const context = await requirePractitionerContext()
-  if (!(await assertClient(input.clientId, context.practiceId))) {
+  if (!(await clientInPractice(input.clientId, context.practiceId))) {
     return { error: "Client was not found." }
   }
   const result = await undoClientDecision({
@@ -506,7 +487,7 @@ export async function linkIntakeItemAction(input: {
   nextPrescriberName?: string
 }> {
   const context = await requirePractitionerContext()
-  if (!(await assertClient(input.clientId, context.practiceId))) {
+  if (!(await clientInPractice(input.clientId, context.practiceId))) {
     return { error: "Client was not found." }
   }
   try {
@@ -519,6 +500,8 @@ export async function linkIntakeItemAction(input: {
   if (target.kind === "professional") {
     const professionalId = input.targetId ?? null
     if (!professionalId) return { error: "Choose a professional." }
+    const missing = await missingFromPractice(context.practiceId, { professional: professionalId })
+    if (missing) return { error: missing }
 
     if (target.item === "gp") {
       const mains = await db
@@ -545,9 +528,7 @@ export async function linkIntakeItemAction(input: {
           .from(professionals)
           .where(eq(professionals.professionalId, professionalId))
           .limit(1)
-        const mainName = [pro?.title, pro?.firstName, pro?.lastName]
-          .filter(Boolean)
-          .join(" ")
+        const mainName = pro ? professionalName(pro) : ""
         return { needsMainConfirm: true, mainName: mainName || target.name }
       }
     }
@@ -597,7 +578,7 @@ export async function linkIntakeItemAction(input: {
           )
         const nameOf = (id: string) => {
           const row = nameRows.find((item) => item.professionalId === id)
-          return row ? professionalFullName(row) : ""
+          return row ? professionalName(row) : ""
         }
         return {
           needsPrescriberReplace: true,

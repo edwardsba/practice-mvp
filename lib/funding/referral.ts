@@ -1,3 +1,4 @@
+import { professionalName } from "@/lib/client-background/professionals"
 /** Referral fields on a funding approval, and helpers for the card / report. */
 
 export const REFERRAL_SOURCES = ["self", "family_or_friend", "other"] as const
@@ -105,13 +106,7 @@ export type ReferralCardBodyLine = { label: string; value: string }
 export function referralCardBodyLines(input: ReferralCardBodyInput): ReferralCardBodyLine[] {
   const lines: ReferralCardBodyLine[] = []
   if (input.referrer) {
-    const name = [
-      input.referrer.title?.trim(),
-      input.referrer.firstName.trim(),
-      input.referrer.lastName.trim(),
-    ]
-      .filter(Boolean)
-      .join(" ")
+    const name = professionalName(input.referrer)
     const profession = input.referrer.professionName?.trim()
     lines.push({
       label: "Referrer",

@@ -235,6 +235,8 @@ export function checkFoldEditSource(
 
   for (const element of elements) {
     if (!BUTTONS.has(element.realName)) continue
+    // LS-7: "Show more" brings the next 50 rows of a list. It folds nothing.
+    if (rel === "components/shared/record-list/list-more.tsx") continue
     if (buttonWordsOf(parsed, element).some((word) => FOLD_WORDS.test(word))) {
       hits.push(`${rel}: fold words on a button`)
     }

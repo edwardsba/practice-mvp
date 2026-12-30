@@ -5,6 +5,7 @@ import {
   type MedicationSupervisionRecord,
 } from "@/lib/client-background/types"
 import type { MedicationSupervisionJson } from "@/lib/treatment-plans/types"
+import { professionalName } from "@/lib/client-background/professionals"
 
 /**
  * Medication — central record (`client_backgrounds.medication_json`, Round BR.1, MD.1).
@@ -97,13 +98,7 @@ export function prescribingProfessionalIds(
 }
 
 function shortProfessionalName(professional: ProfessionalOption): string {
-  return [
-    professional.title?.trim(),
-    professional.firstName.trim(),
-    professional.lastName.trim(),
-  ]
-    .filter(Boolean)
-    .join(" ")
+  return professionalName(professional)
 }
 
 function treatmentPlanSupervisorLabel(professional: ProfessionalOption): string {

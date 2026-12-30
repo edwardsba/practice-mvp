@@ -79,6 +79,7 @@ Prefer putting reusable business logic in `lib/<domain>/`, not in pages or route
 - Identity: Supabase user → app `users` row **by email** → first active `practitionerProfiles` → first active `practitionerPracticeMemberships`.
 - Entry point: `requirePractitionerContext()` / `getPractitionerContext()` in `lib/auth.ts`.
 - Context fields: `userId`, `practiceId`, `practitionerProfileId`, `email`.
+- **Check every record id a form sends** with `missingFromPractice` in `lib/practice/in-practice.ts` before saving (PV-13).
 - **Scope every tenant-owned read/update/delete by `context.practiceId`.** Do not trust a client-supplied `practiceId` or bare entity ID without verifying practice ownership.
 - Tenant isolation is enforced in application queries — do not assume DB RLS covers a missing filter.
 - `lib/supabase/admin.ts` (service role) is server-only **by convention only** — unlike `lib/db.ts`, it has no build-time `import "server-only"` guard, so a bad import wouldn't be caught until runtime (missing env var). Never import it from client code.
@@ -126,7 +127,8 @@ Shared mutations that span multiple routes may live under `lib/actions/`.
 ## UI conventions
 
 - Pages are Server Components by default; `"use client"` only at interactive boundaries.
-- Shell/headers: `AppShell`, `PageHeader`.
+- Shell/headers: `AppShell`, `PageHeader`. Not found, failed and loading: `components/shared/page-message/` (PG-10); a new folder with pages below it needs the one-line `loading.tsx`.
+- A practice list people look things up in: an entry in `lib/lists/find-lists.ts`, drawn by `FindList` (LS-7). A menu: `Menu` (LS-8). Small headings: `GroupHeading`, `SubHeading` (TX-7).
 - Use existing `components/ui` primitives and `cn()` from `lib/utils.ts`; do not introduce a parallel UI kit.
 - Await params then alias: `const { client_id: clientId } = await params`.
 - Tiptap: set `immediatelyRender: false` to avoid SSR/CSR mismatches.
@@ -246,7 +248,7 @@ New panels use the shared process; the guard `lib/ui/record-panel-guard.selftest
 
 ### Background interview: confirm by section
 
-> Rules: design guide section 12 (IV-1 to IV-10). Code map: the 15 sections `lib/client-background/interview-answers.ts`, `lib/client-background/interview-section-rows.ts`, `components/client-background/interview-section-row.tsx`; shared view `components/client-background/background-sections-view.tsx`; detail lines `components/shared/details/`; client fields and comparisons `lib/client-background/interview-client-fields.ts`; row lines `lib/client-background/interview-row-model.ts`; held taps `lib/client-background/interview-held-taps.ts`; Current stressors `lib/client-background/interview-stressors.ts`; tree headings `lib/client-background/interview-tree-headings.ts`; confirm on the server `lib/client-background/mutations.ts` (`confirmInterviewSection`, `acceptInterviewClientChangesAndConfirm`), with presence read from the stored file (`lib/client-background/interview-confirm-load.ts`, `lib/client-background/interview-confirm-presence.ts`).
+> Rules: design guide section 12 (IV-1 to IV-10). Code map: the 15 sections `lib/client-background/interview-answers.ts`, `lib/client-background/interview-section-rows.ts`, `components/client-background/interview-section-row.tsx`; shared view `components/client-background/background-sections-view.tsx`; detail lines `components/shared/details/`; client fields and comparisons `lib/client-background/interview-client-fields.ts`; held taps `lib/client-background/interview-held-taps.ts`; Current stressors `lib/client-background/interview-stressors.ts`; tree headings `lib/client-background/interview-tree-headings.ts`; confirm on the server `lib/client-background/mutations.ts` (`confirmInterviewSection`, `acceptInterviewClientChangesAndConfirm`), with presence read from the stored file (`lib/client-background/interview-confirm-load.ts`, `lib/client-background/interview-confirm-presence.ts`).
 
 ### Navigation: one back arrow
 

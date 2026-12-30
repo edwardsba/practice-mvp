@@ -13,7 +13,6 @@ import { emptyList } from "@/lib/ui/message-words"
 import {
   DetailLine,
   DetailList,
-  EmptyValue,
   LongTextValue,
   ValueLink,
 } from "@/components/shared/details"
@@ -22,11 +21,6 @@ import {
   formatPractitionerViewName,
 } from "@/lib/practitioner/format"
 import { formatTime } from "@/lib/dates/format"
-
-function shown(value: string | null | undefined) {
-  const trimmed = value?.trim()
-  return trimmed ? trimmed : <EmptyValue />
-}
 
 export default async function PractitionerPage() {
   const profile = await getPractitionerProfile()
@@ -64,19 +58,17 @@ export default async function PractitionerPage() {
           <DetailList>
             <DetailLine
               label="Name"
-              value={shown(formatPractitionerViewName(profile))}
+              value={formatPractitionerViewName(profile)}
             />
             <DetailLine
               label="Registration"
-              value={shown(
-                formatPractitionerRegistration(
+              value={formatPractitionerRegistration(
                   profile.registrationBody,
                   profile.registrationNumber,
-                ),
-              )}
+                )}
             />
-            <DetailLine label="Phone" value={shown(profile.phone)} />
-            <DetailLine label="Email" value={shown(profile.email)} />
+            <DetailLine label="Phone" value={profile.phone ?? null} />
+            <DetailLine label="Email" value={profile.email ?? null} />
             <LongTextValue label="Report signature">
               {profile.reportSignature}
             </LongTextValue>

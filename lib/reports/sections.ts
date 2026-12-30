@@ -3,6 +3,7 @@ import type { DocumentSection } from "@/lib/documents/sections"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
 import { resolveTemplateKey } from "@/lib/reports/templates"
 import { reportScoreTables } from "@/lib/score-table/report-score-tables"
+import { professionalName } from "@/lib/client-background/professionals"
 
 /** Every heading and label of a report: its page and its PDF (DP-13). */
 export const REPORT_WORDS = {
@@ -32,7 +33,7 @@ export const practiceLines = ({ practice }: ReportSnapshot): string[] => [
 export function recipientLines({ recipient }: ReportSnapshot): string[] {
   if (!recipient || recipient.type === "none") return []
   const name =
-    [recipient.title, recipient.firstName, recipient.lastName].filter(Boolean).join(" ") ||
+    professionalName(recipient) ||
     recipient.name
   return [
     ...(name ? [name] : []),

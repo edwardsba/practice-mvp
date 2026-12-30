@@ -21,6 +21,7 @@ import { subgroupCardNeedsPanel } from "@/lib/assessments/subgroup-card-panel"
 import type { QuestionNumber } from "@/lib/assessments/question-numbers"
 import { requiredStarLook } from "@/lib/ui/message-look"
 import { cn } from "@/lib/utils"
+import { SubHeading } from "@/components/shared/section-card/headings"
 
 function firstVisibleGroupMember(
   elements: FormElement[],
@@ -304,7 +305,7 @@ export function AssessmentFormCore({
               flat={!subgroupCardNeedsPanel(bucket.label, bucket.elements)}
             >
               {bucket.label ? (
-                <h3 className="text-sm font-semibold">{bucket.label}</h3>
+                <SubHeading>{bucket.label}</SubHeading>
               ) : null}
               {bucket.elements.map((element) => renderElement(element, 0))}
             </FormCard>

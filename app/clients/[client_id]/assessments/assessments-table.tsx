@@ -1,22 +1,10 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
 
-import { SelectField } from "@/components/shared/fields"
-import { RecordList } from "@/components/shared/record-list"
+import { FilterRow, RecordList } from "@/components/shared/record-list"
 import { emptyList } from "@/lib/ui/message-words"
 import { formatDate } from "@/lib/dates/format"
-
-const FILTER_OPTIONS = [
-  { value: "all", label: "All" },
-  { value: "PHQ9", label: "PHQ-9" },
-  { value: "GAD7", label: "GAD-7" },
-  { value: "ASSIST", label: "ASSIST" },
-  { value: "ASQ", label: "ASQ" },
-  { value: "BTP", label: "BTP" },
-  { value: "PSF", label: "PSF" },
-  { value: "STRESSORS", label: "Stressors" },
-] as const
 
 type AssessmentResultRow = {
   assessmentResultId: string
@@ -57,29 +45,24 @@ export function AssessmentsTable({
 }) {
   const [filter, setFilter] = useState<string>("all")
 
-  const filteredResults = useMemo(() => {
-    if (filter === "all") return results
-    return results.filter((result) => result.assessmentCode === filter)
-  }, [filter, results])
+  // Only what this client has, in the assessments' own names.
+  const names = [...new Map(results.map((r) => [r.assessmentCode, r.assessmentName]))]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, "en-AU"))
+  const filteredResults = results.filter((r) => filter === "all" || r.assessmentCode === filter)
 
   return (
     <div className="space-y-4">
-      <div className="max-w-xs">
-        <SelectField
-          id="assessment_type_filter"
-          label="Assessment type"
+      {names.length > 1 ? (
+        <FilterRow
+          label="Which assessments"
+          options={[{ value: "all", label: "All" }, ...names]}
           value={filter}
           onChange={setFilter}
-        >
-          {FILTER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-
+        />
+      ) : null}
       <RecordList
+        key={filter}
         page="/clients/[client_id]/assessments"
         empty={emptyList("assessment results")}
         columns={[

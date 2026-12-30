@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm"
+import { and, desc, eq, ne, sql } from "drizzle-orm"
 
 import {
   clients,
@@ -12,6 +12,7 @@ import { db } from "@/lib/db"
 import { formatReportType } from "@/lib/reports/snapshot"
 import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
 import { formatDate } from "@/lib/dates/format"
+import { rowsAsked, rowsInAll, searchIn, totalOf, type ListAsk } from "@/lib/lists/search"
 
 /**
  * One row of the practice-wide reports list, regardless of which table it comes
@@ -35,10 +36,12 @@ export type ReportListRow = {
 }
 
 export async function loadReportsForPractice(
-  practiceId: string
-): Promise<ReportListRow[]> {
+  practiceId: string,
+  ask?: ListAsk
+): Promise<{ rows: ReportListRow[]; total: number }> {
   const simpleReportRows = await db
     .select({
+      rowsInAll,
       simpleReportId: simpleReports.simpleReportId,
       reportTypeName: reportTypes.name,
       reportDate: simpleReports.reportDate,
@@ -72,12 +75,16 @@ export async function loadReportsForPractice(
       and(
         eq(simpleReports.practiceId, practiceId),
         eq(simpleReports.isCurrentVersion, true),
-        ne(simpleReports.reportStatus, "deleted")
+        ne(simpleReports.reportStatus, "deleted"),
+        searchIn(ask?.search, clients.firstName, clients.preferredName, clients.lastName)
       )
     )
+    .orderBy(sql`${simpleReports.reportDate} desc nulls last`, desc(simpleReports.createdAt))
+    .limit(rowsAsked(ask))
 
   const sageSrReportRows = await db
     .select({
+      rowsInAll,
       sageSrDiagnosticReportId: sageSrDiagnosticReports.sageSrDiagnosticReportId,
       reportStatus: sageSrDiagnosticReports.reportStatus,
       reportDate: sageSrDiagnosticReports.reportDate,
@@ -93,11 +100,14 @@ export async function loadReportsForPractice(
       and(
         eq(sageSrDiagnosticReports.practiceId, practiceId),
         eq(sageSrDiagnosticReports.isCurrentVersion, true),
-        ne(sageSrDiagnosticReports.reportStatus, "deleted")
+        ne(sageSrDiagnosticReports.reportStatus, "deleted"),
+        searchIn(ask?.search, clients.firstName, clients.preferredName, clients.lastName)
       )
     )
+    .orderBy(sql`${sageSrDiagnosticReports.reportDate} desc nulls last`, desc(sageSrDiagnosticReports.createdAt))
+    .limit(rowsAsked(ask))
 
-  return [
+  const rows = [
     ...simpleReportRows.map((row): ReportListRow => {
       const fundingApprovalLabel = row.fundingApprovalTypeName
         ? `${row.fundingApprovalTypeName} - ${
@@ -146,4 +156,6 @@ export async function loadReportsForPractice(
     }
     return b.createdAt.getTime() - a.createdAt.getTime()
   })
+  // Each kind was asked for in this order, so the first rows of both together are the first rows of all.
+  return { rows: rows.slice(0, rowsAsked(ask)), total: totalOf(simpleReportRows) + totalOf(sageSrReportRows) }
 }

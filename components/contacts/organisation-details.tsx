@@ -2,15 +2,10 @@ import { CardEditLink } from "@/components/shared/card-corner"
 import { RecordList } from "@/components/shared/record-list"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
-import { formatProfessionalName } from "@/lib/contacts/format"
+import { professionalName } from "@/lib/client-background/professionals"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { emptyList } from "@/lib/ui/message-words"
-
-function shown(value: string | null | undefined) {
-  const trimmed = value?.trim()
-  return trimmed ? trimmed : <EmptyValue />
-}
 
 export type OrganisationDetailsData = {
   organisation: {
@@ -64,7 +59,7 @@ export function OrganisationDetails({
           />
           <DetailLine
             label="Organisation type"
-            value={shown(organisation.organisationType)}
+            value={organisation.organisationType ?? null}
           />
           <DetailLine
             label="Phone"
@@ -76,14 +71,14 @@ export function OrganisationDetails({
               )
             }
           />
-          <DetailLine label="Fax" value={shown(organisation.fax)} />
-          <DetailLine label="Fax email" value={shown(organisation.faxEmail)} />
-          <DetailLine label="Email" value={shown(organisation.email)} />
+          <DetailLine label="Fax" value={organisation.fax ?? null} />
+          <DetailLine label="Fax email" value={organisation.faxEmail ?? null} />
+          <DetailLine label="Email" value={organisation.email ?? null} />
           <DetailLine
             label="Secure messaging"
-            value={shown(organisation.secureMessaging)}
+            value={organisation.secureMessaging ?? null}
           />
-          <DetailLine label="Website" value={shown(organisation.website)} />
+          <DetailLine label="Website" value={organisation.website ?? null} />
         </DetailList>
       </SectionCard>
 
@@ -91,11 +86,11 @@ export function OrganisationDetails({
         <DetailList>
           <DetailLine
             label="Street address"
-            value={shown(organisation.streetAddress)}
+            value={organisation.streetAddress ?? null}
           />
           <DetailLine
             label="Postal address"
-            value={shown(organisation.postalAddress)}
+            value={organisation.postalAddress ?? null}
           />
         </DetailList>
       </SectionCard>
@@ -114,11 +109,7 @@ export function OrganisationDetails({
               key: professional.professionalId,
               href: `/contacts/professionals/${professional.professionalId}`,
               cells: {
-                name: formatProfessionalName(
-                  professional.title,
-                  professional.firstName,
-                  professional.lastName,
-                ),
+                name: professionalName(professional),
                 phone: professional.directPhone?.trim()
                   ? formatAustralianPhone(professional.directPhone)
                   : "—",

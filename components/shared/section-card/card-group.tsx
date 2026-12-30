@@ -4,6 +4,7 @@ import { CardCorner } from "@/components/shared/card-corner/card-corner"
 import { CardCornerPlace, MessagePlace, MessageSlot } from "@/components/shared/messages/message-place"
 import { sectionSaveHighlightClass } from "@/lib/ui/section-form-panel"
 import { cn } from "@/lib/utils"
+import { SubHeading } from "@/components/shared/section-card/headings"
 
 /**
  * A group inside a section card (PG-4). Optional small heading, then the
@@ -36,9 +37,9 @@ export function CardGroup({
         {(title != null && title !== "") || corner ? (
           <div className="flex min-w-0 items-center justify-between gap-3">
             {title != null && title !== "" ? (
-              <h3 className="min-w-0 flex-1 text-sm font-semibold break-words">
+              <SubHeading fill>
                 {title}
-              </h3>
+              </SubHeading>
             ) : (
               <span className="min-w-0" />
             )}

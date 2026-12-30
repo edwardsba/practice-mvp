@@ -6,14 +6,10 @@ import { useState } from "react"
 import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react"
 
 import { appMenuButtonLook, iconButtonLook } from "@/lib/ui/button-look"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { Menu } from "@/components/shared/menu"
 import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
+import { GroupHeading } from "@/components/shared/section-card/headings"
 
 type NavLink = {
   href: string
@@ -106,29 +102,18 @@ function NavDropdownMenu({ menu }: { menu: NavDropdown }) {
   const active = menu.isActive(pathname)
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className={cn(appMenuButtonLook, "gap-1", activeNavClass(active))}
-        >
-          {menu.label}
-          <ChevronDownIcon className="size-3.5 opacity-70" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        {menu.items.map((item) => (
-          <DropdownMenuItem key={item.href} asChild>
-            <Link
-              href={item.href}
-              className={activeNavClass(isLinkActive(pathname, item.href))}
-            >
-              {item.label}
-            </Link>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Menu
+      align="start"
+      groups={[{ items: menu.items.map((item) => ({ ...item, current: isLinkActive(pathname, item.href) })) }]}
+    >
+      <button
+        type="button"
+        className={cn(appMenuButtonLook, "gap-1", activeNavClass(active))}
+      >
+        {menu.label}
+        <ChevronDownIcon className="size-3.5 opacity-70" />
+      </button>
+    </Menu>
   )
 }
 
@@ -173,9 +158,9 @@ function MobileNav() {
 
           {dropdownMenus.map((menu) => (
             <div key={menu.label} className="mt-4">
-              <p className="px-3 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                {menu.label}
-              </p>
+              <div className="px-3 pb-1">
+                <GroupHeading>{menu.label}</GroupHeading>
+              </div>
               {menu.items.map((item) => (
                 <SheetClose key={item.href} asChild>
                   <Link

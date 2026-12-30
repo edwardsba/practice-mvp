@@ -33,6 +33,7 @@ import {
   type TreatmentAnswer,
 } from "@/lib/client-background/types"
 import { InternalError } from "@/lib/ui/user-message"
+import { professionalName } from "@/lib/client-background/professionals"
 
 export type HistoryTreeNode =
   | { kind: "section"; title: string; screeningKey?: string; children: HistoryTreeNode[] }
@@ -458,7 +459,7 @@ function professionShort(value: string | null | undefined): string {
 function prescriberLabel(event: EventRecord, professionals: ProfessionalOption[]): string {
   const professional = professionals.find((item) => item.professionalId === event.prescriberProfessionalId)
   if (!professional) return event.prescriberName.trim()
-  const name = [professional.title?.trim(), professional.firstName.trim(), professional.lastName.trim()].filter(Boolean).join(" ")
+  const name = professionalName(professional)
   const profession = professionShort(professional.professionName)
   if (name && profession) return `${name}, ${profession}`
   return name || professionalSummary(professional)

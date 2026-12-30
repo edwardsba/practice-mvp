@@ -86,6 +86,7 @@ import type {
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import type { SectionStatus } from "@/lib/section-status"
 import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
+import { GroupHeading } from "@/components/shared/section-card/headings"
 
 /** Side-panel section forms and list editors for sections 1–10. */
 export type BackgroundEditorKey =
@@ -498,9 +499,9 @@ export function BackgroundSectionsView({
           )
           return (
             <div key={part.id} className="space-y-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <GroupHeading>
                 {part.label}
-              </h2>
+              </GroupHeading>
               <SectionCards>
                 {partSections.map((section) => {
                   const open = Boolean(

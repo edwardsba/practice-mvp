@@ -34,7 +34,6 @@ let repoSources: Map<string, string> | null = null
 
 const SHARED_PREFIXES = [
   "components/shared/buttons/",
-  "components/ui/button.tsx",
 ]
 
 const LOOK_FILE = "lib/ui/button-look.ts"
@@ -192,16 +191,10 @@ const EXCEPTIONS: {
     reason: "App menu icon (BT-11).",
   },
   {
-    path: "app/appointments/appointments-filter.tsx",
-    component: "AppointmentsFilter",
+    path: "components/shared/record-list/filter-row.tsx",
+    component: "FilterRow",
     classes: "filterButtonLook",
-    reason: "Appointments list filters (BT-11).",
-  },
-  {
-    path: "app/session-notes/session-notes-filter.tsx",
-    component: "SessionNotesFilter",
-    classes: "filterButtonLook",
-    reason: "Session notes filters, same look as appointments filters (BT-11).",
+    reason: "The one filter row over a list (LS-7).",
   },
   {
     path: "components/report/letter-body-editor.tsx",
@@ -400,12 +393,6 @@ const EXCEPTIONS: {
     component: "AppointmentBlock",
     classes: "flex h-full min-h-0 flex-col justify-center gap-1 truncate rounded-md border",
     reason: "Appointment drawn on the calendar (BT-11).",
-  },
-  {
-    path: "components/assessments/add-assessment-menu.tsx",
-    component: "HeaderAddButton",
-    classes: "buttonLook",
-    reason: "Header action that opens a menu. The look comes from button-look.ts.",
   },
   {
     path: "app/clients/[client_id]/assessments/import-sage-sr-dialog.tsx",
@@ -1181,7 +1168,7 @@ export function checkButtonSource(rel: string, source: string): string[] {
       binding.specifier.endsWith("/components/ui/button") ||
       (binding.specifier === "./button" && rel.startsWith("components/ui/"))
     ) {
-      if (!isShared(rel) && rel !== "components/ui/button.tsx") {
+      if (!isShared(rel)) {
         hits.push(`${rel}: components/ui/button imported outside the shared parts`)
       }
     }
@@ -1325,6 +1312,8 @@ export function checkButtonSource(rel: string, source: string): string[] {
         kind.status === "known" &&
         kind.value === "main" &&
         !insideNamed(element.opening, "ButtonRow") &&
+        // The button that opens a menu (LS-8).
+        !insideNamed(element.opening, "Menu") &&
         rel !== DOCUMENT_PREVIEW
       ) {
         hits.push(`${rel}: main button outside a ButtonRow`)

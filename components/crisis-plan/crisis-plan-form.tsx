@@ -32,6 +32,7 @@ import type {
   EmergencyContactRow,
 } from "@/lib/crisis-plans/types"
 import { SaveForm } from "@/components/shared/save-form"
+import { SubHeading } from "@/components/shared/section-card/headings"
 
 const words = CRISIS_PLAN_WORDS
 const emptyMulti = { selected: [], other: [] }
@@ -114,16 +115,16 @@ export function CrisisPlanForm({
           </SectionCard>
 
           <SectionCard title={words.well}>
-            <div>
-              <h3 className="mb-3 text-sm font-semibold">{words.doingWell}</h3>
+            <div className="space-y-3">
+              <SubHeading>{words.doingWell}</SubHeading>
               <MultiSelectSectionFields
                 prefix="dw"
                 options={DOING_WELL_OPTIONS}
                 value={plan?.doingWellJson ?? emptyMulti}
               />
             </div>
-            <div>
-              <h3 className="mb-3 text-sm font-semibold">{words.stayWell}</h3>
+            <div className="space-y-3">
+              <SubHeading>{words.stayWell}</SubHeading>
               <MultiSelectSectionFields
                 prefix="sw"
                 options={STAY_WELL_OPTIONS}
@@ -133,16 +134,16 @@ export function CrisisPlanForm({
           </SectionCard>
 
           <SectionCard title={words.unwellSoon}>
-            <div>
-              <h3 className="mb-3 text-sm font-semibold">{words.becomingUnwell}</h3>
+            <div className="space-y-3">
+              <SubHeading>{words.becomingUnwell}</SubHeading>
               <MultiSelectSectionFields
                 prefix="bu"
                 options={BECOMING_UNWELL_OPTIONS}
                 value={plan?.becomingUnwellJson ?? emptyMulti}
               />
             </div>
-            <div>
-              <h3 className="mb-3 text-sm font-semibold">{words.getBetter}</h3>
+            <div className="space-y-3">
+              <SubHeading>{words.getBetter}</SubHeading>
               <MultiSelectSectionFields
                 prefix="gb"
                 options={GET_BETTER_OPTIONS}
@@ -152,16 +153,16 @@ export function CrisisPlanForm({
           </SectionCard>
 
           <SectionCard title={words.crisis}>
-            <div>
-              <h3 className="mb-3 text-sm font-semibold">{words.unwell}</h3>
+            <div className="space-y-3">
+              <SubHeading>{words.unwell}</SubHeading>
               <MultiSelectSectionFields
                 prefix="uw"
                 options={UNWELL_OPTIONS}
                 value={plan?.unwellJson ?? emptyMulti}
               />
             </div>
-            <div>
-              <h3 className="mb-3 text-sm font-semibold">{words.crisisResponse}</h3>
+            <div className="space-y-3">
+              <SubHeading>{words.crisisResponse}</SubHeading>
               <MultiSelectSectionFields
                 prefix="cr"
                 options={CRISIS_RESPONSE_OPTIONS}

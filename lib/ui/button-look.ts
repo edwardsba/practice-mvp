@@ -129,9 +129,9 @@ export const progressChipLook = "inline-flex items-center justify-center"
 export const appMenuButtonLook =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted"
 
-/** Appointments list filters. */
+/** A filter over a list (LS-7). */
 export const filterButtonLook =
-  "inline-flex min-h-8 items-center justify-center rounded-lg border px-2.5 text-sm font-medium"
+  "inline-flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-medium"
 
 export const filterButtonActiveLook =
   "border-transparent bg-primary text-primary-foreground"

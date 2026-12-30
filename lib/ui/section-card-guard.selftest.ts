@@ -180,12 +180,6 @@ const EXCEPTIONS: Exception[] = [
     reason: "inside a side panel",
   },
   {
-    file: "components/email/questionnaire-link-panel.tsx",
-    component: "QuestionnaireLinkPanel",
-    classes: "w-full rounded-lg border border-primary/20 bg-muted/40 p-4",
-    reason: "inside a side panel",
-  },
-  {
     file: "components/practitioner/practitioner-form.tsx",
     component: "PractitionerForm",
     classes: "h-16 w-auto rounded border object-contain p-1",
@@ -269,13 +263,6 @@ const EXCEPTIONS: Exception[] = [
     classes:
       "flex flex-wrap justify-end gap-1.5 rounded-lg border border-border bg-background p-1.5 shadow-sm",
     reason: "the tree add control",
-  },
-  {
-    file: "components/email/questionnaire-link-panel.tsx",
-    component: "QuestionnaireLinkPanel",
-    classes:
-      "mb-3 break-all rounded-md border bg-background px-3 py-2 font-mono text-sm",
-    reason: "inside a side panel",
   },
   {
     file: "components/shared/record-list/record-list.tsx",

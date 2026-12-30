@@ -45,8 +45,10 @@ import {
   type RelationshipBlock,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
-import { panelGroupHeadingClass, treeDeceasedBorderClass } from "@/lib/ui/status-colours"
+import { treeDeceasedBorderClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+import { GroupHeading } from "@/components/shared/section-card/headings"
+import { SubHeading } from "@/components/shared/section-card/headings"
 
 export type PersonDraft = {
   givenName: string
@@ -184,41 +186,6 @@ export function PersonAvatar({
 }
 
 /**
- * @deprecated Prefer SidePanel `leading` + `title` + `summary`. Kept for rare
- * standalone headers outside the shared panel shell.
- */
-export function PanelHeader({
-  initial,
-  deceased,
-  title,
-  subtitle,
-  onClose,
-  showTitle = true,
-}: {
-  initial: string
-  deceased: boolean
-  title: string
-  subtitle: string
-  onClose?: () => void
-  showTitle?: boolean
-}) {
-  return (
-    <header className={cn("flex items-start gap-3", showTitle || onClose ? "border-b px-4 py-4" : "mb-3")}>
-      <PersonAvatar initial={initial} deceased={deceased} />
-      <div className="min-w-0 flex-1">
-        {showTitle ? <h2 className="text-lg font-semibold leading-snug break-words">{title}</h2> : null}
-        {subtitle ? <p className="mt-0.5 text-sm text-muted-foreground break-words">{subtitle}</p> : null}
-      </div>
-      {onClose ? (
-        <IconButton name="Close" onClick={onClose}>
-          <X className="size-4" />
-        </IconButton>
-      ) : null}
-    </header>
-  )
-}
-
-/**
  * Shared group heading for relationship / person panels.
  * From the second group on, a thin rule runs above the heading.
  */
@@ -236,7 +203,9 @@ export function PanelGroup({
 }) {
   return (
     <section className={cn(index > 0 && "border-t border-border pt-3.5 mt-3.5")}>
-      <h3 className={`mb-3 text-xs font-semibold uppercase tracking-wide ${panelGroupHeadingClass}`}>{title}</h3>
+      <div className="mb-3">
+        <GroupHeading>{title}</GroupHeading>
+      </div>
       {children}
       {empty ? <p className="text-sm text-muted-foreground">{empty}</p> : null}
     </section>
@@ -644,7 +613,7 @@ export function MoveStep({
   return (
     <>
       <div className="space-y-4">
-        <h3 className="text-sm font-medium">Move {name} to…</h3>
+        <SubHeading>Move {name} to…</SubHeading>
         <SingleChoiceField
           id={`move-block-${person.relationshipRecordId}`}
           label="Relationship"

@@ -11,6 +11,7 @@ import {
 } from "@/lib/funding/referral"
 import type { ReportingRequirementStatus } from "@/lib/funding/reporting-status"
 import { currentPracticeYear } from "@/lib/dates/practice-time"
+import { professionalName } from "@/lib/client-background/professionals"
 
 export type ClaimsPageClaimInput = {
   claimId: string
@@ -188,13 +189,11 @@ export function formatReferrerDisplayName(input: {
 }): string | null {
   const first = input.referrerFirstName?.trim()
   if (!first) return null
-  const name = [
-    input.referrerTitle?.trim(),
-    first,
-    input.referrerLastName?.trim(),
-  ]
-    .filter(Boolean)
-    .join(" ")
+  const name = professionalName({
+    title: input.referrerTitle,
+    firstName: first,
+    lastName: input.referrerLastName,
+  })
   const profession = input.referrerProfessionName?.trim()
   if (profession) {
     const short =

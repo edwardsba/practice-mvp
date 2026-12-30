@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
-import Link from "next/link"
 
 import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
 import { ActionWithMessage } from "@/components/shared/messages"
@@ -12,18 +11,9 @@ import {
 } from "@/app/session-notes/actions"
 
 import { MenuTriggerButton } from "@/components/shared/document-menu"
+import { Menu, type MenuGroup } from "@/components/shared/menu"
 import { SectionCard } from "@/components/shared/section-card"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
 import { panelHref } from "@/lib/navigation/panel-url"
@@ -31,25 +21,14 @@ import { formatDateWithWeekday } from "@/lib/dates/format"
 
 const exportInitial: ExportSessionNotesState = {}
 
-function ClientMenu({
-  menuContent,
-  status,
-}: {
-  menuContent: ReactNode
-  status?: string | null
-}) {
+function ClientMenu({ groups, status }: { groups: MenuGroup[]; status: string | null }) {
   return (
     <ActionWithMessage
       status={status}
       control={
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <MenuTriggerButton label="Client menu" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-auto min-w-56">
-        {menuContent}
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <Menu groups={groups}>
+          <MenuTriggerButton label="Client menu" />
+        </Menu>
       }
     />
   )
@@ -106,80 +85,44 @@ export function ClientSummaryPanel({
     start: { client_id: clientId },
   })
 
-  const menuContent = (
-    <>
-      <DropdownMenuGroup>
-        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-        <DropdownMenuItem asChild>
-          <Link href={newAppointmentHref}>Add appointment</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={!templateVariables}
-          onSelect={(event) => {
-            event.preventDefault()
-            if (templateVariables) setModalOpen(true)
-          }}
-        >
-          Send communication
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href={newSessionNoteHref(clientId)}>Add session note</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href={`/clients/${clientId}/assessments/start`}>
-            Start assessment
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={exportPending}
-          onSelect={(event) => {
-            event.preventDefault()
-            void handleExport()
-          }}
-        >
-          {exportPending ? PREPARING : "Export session notes"}
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-
-      <DropdownMenuSeparator />
-
-      <DropdownMenuGroup>
-        <DropdownMenuLabel>Pages</DropdownMenuLabel>
-        <DropdownMenuItem asChild>
-          <Link href={`/clients/${clientId}/appointments`}>Appointments</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href={`/clients/${clientId}/session-notes`}>Session notes</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href={`/clients/${clientId}/reports`}>Reports</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href={`/clients/${clientId}/assessments`}>Assessments</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href={`/clients/${clientId}/claims`}>
-            Claims, referrals and funding
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href={`/clients/${clientId}/communications`}>
-            Communications
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled>
-          Tasks
-          <DropdownMenuShortcut>Coming soon</DropdownMenuShortcut>
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-    </>
-  )
+  const page = `/clients/${clientId}`
+  const groups: MenuGroup[] = [
+    {
+      title: "Actions",
+      items: [
+        { label: "Add appointment", href: newAppointmentHref },
+        { label: "Send communication", disabled: !templateVariables, onSelect: () => setModalOpen(true) },
+        { label: "Add session note", href: newSessionNoteHref(clientId) },
+        { label: "Start assessment", href: `${page}/assessments/start` },
+        {
+          label: exportPending ? PREPARING : "Export session notes",
+          disabled: exportPending,
+          keepOpen: true,
+          onSelect: () => void handleExport(),
+        },
+      ],
+    },
+    {
+      title: "Pages",
+      items: [
+        { label: "Appointments", href: `${page}/appointments` },
+        { label: "Session notes", href: `${page}/session-notes` },
+        { label: "Reports", href: `${page}/reports` },
+        { label: "Assessments", href: `${page}/assessments` },
+        { label: "Claims, referrals and funding", href: `${page}/claims` },
+        { label: "Communications", href: `${page}/communications` },
+        { label: "Tasks", note: "Coming soon", disabled: true },
+      ],
+    },
+  ]
 
   return (
     <>
       <SectionCard
         title="Summary"
-        corner={<ClientMenu menuContent={menuContent} status={statusMessage} />}
+        corner={
+          <ClientMenu groups={groups} status={statusMessage} />
+        }
       >
         {children}
       </SectionCard>

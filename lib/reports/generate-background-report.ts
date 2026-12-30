@@ -66,6 +66,7 @@ import {
   type ReportVoice,
 } from "@/lib/reports/background-report-prose"
 import type { LetterBodyDoc, LetterBodyNode } from "@/lib/reports/letter-body-types"
+import { professionalName } from "@/lib/client-background/professionals"
 
 export { lowerKeepingTypedCase }
 
@@ -420,10 +421,6 @@ function historyItems(
   return items
 }
 
-function referralName(referral: BackgroundReportReferralPerson): string {
-  return [referral.title?.trim(), referral.firstName.trim(), referral.lastName.trim()].filter(Boolean).join(" ")
-}
-
 function referralRecorded(referral: BackgroundReportReferralInfo | null): boolean {
   return Boolean(referral?.referrer || referral?.referralSource?.trim())
 }
@@ -456,8 +453,8 @@ function sourceLines(source: BackgroundReportSource): string[] {
     })
   }
   const referral = source.referral
-  if (referral?.referrer && referralName(referral.referrer)) {
-    const name = referralName(referral.referrer)
+  if (referral?.referrer && professionalName(referral.referrer)) {
+    const name = professionalName(referral.referrer)
     const profession = reportProfession(referral.referrer.profession)
     const date = referral.referralDate?.trim() ?? ""
     const parts = [name, profession, date ? formatFlexibleDate(date) || date.trim() : ""].filter(Boolean)
@@ -475,9 +472,9 @@ function presentingItems(
 ): string[] {
   const referral = source.referral
   const items: string[] = []
-  if (referral?.referrer && referralName(referral.referrer)) {
+  if (referral?.referrer && professionalName(referral.referrer)) {
     const profession = reportProfession(referral.referrer.profession)
-    const name = referralName(referral.referrer)
+    const name = professionalName(referral.referrer)
     const by = profession ? `${voice.possessive} ${profession}, ${name}` : name
     let line = `${first} was referred by ${by}`
     if (referral.referralDate?.trim()) line += `, on ${formatFlexibleDate(referral.referralDate) || referral.referralDate.trim()}`

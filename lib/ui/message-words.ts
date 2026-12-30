@@ -348,3 +348,6 @@ export function noSessionNotePdfs(): string {
 export function sessionNotePdfsReady(count: number): string {
   return `${count} PDF${count !== 1 ? "s" : ""} ready — links expire in 5 minutes`
 }
+
+/** LS-7: how much of a long list is on the page. */
+export const showing = (shown: number, total: number) => `Showing ${shown} of ${total}`

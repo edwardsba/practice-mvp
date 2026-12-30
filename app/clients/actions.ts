@@ -14,6 +14,7 @@ import { db } from "@/lib/db"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { runDelete } from "@/lib/delete/run-delete"
 import { couldNot } from "@/lib/ui/message-words"
+import { rowsAsked, rowsInAll, searchIn, type ListAsk } from "@/lib/lists/search"
 
 export type ClientFormState = {
   error?: string
@@ -21,12 +22,13 @@ export type ClientFormState = {
   clientId?: string
 }
 
-export async function getActiveClients() {
+export async function getActiveClients(ask?: ListAsk) {
   const context = await requirePractitionerContext()
   const today = todayDateString()
 
   return db
     .select({
+      rowsInAll,
       clientId: clients.clientId,
       firstName: clients.firstName, preferredName: clients.preferredName,
       lastName: clients.lastName,
@@ -57,10 +59,12 @@ export async function getActiveClients() {
     .where(
       and(
         eq(clients.practiceId, context.practiceId),
-        eq(clients.isActive, true)
+        eq(clients.isActive, true),
+        searchIn(ask?.search, clients.firstName, clients.preferredName, clients.lastName)
       )
     )
-    .orderBy(clients.lastName, clients.firstName)
+    .orderBy(clients.lastName, clients.firstName, clients.clientId)
+    .limit(rowsAsked(ask))
 }
 
 export async function createClient(

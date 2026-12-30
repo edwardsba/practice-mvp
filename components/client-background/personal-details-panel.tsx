@@ -23,6 +23,7 @@ import {
   type IdentityFields,
 } from "@/lib/client-background/types"
 import { isSectionFormDirty } from "@/lib/ui/section-form-panel"
+import { SubHeading } from "@/components/shared/section-card/headings"
 
 type EthnicityDraft = {
   bornInAustralia: boolean | null
@@ -261,7 +262,7 @@ export function PersonalDetailsPanel({
     >
       <div className="space-y-8 pb-4">
         <section className="space-y-4">
-          <h3 className="text-sm font-semibold">Contact details</h3>
+          <SubHeading>Contact details</SubHeading>
           <ControlledContactDetailsFields
             idPrefix="personal_details"
             value={contact}
@@ -279,7 +280,7 @@ export function PersonalDetailsPanel({
           id="personal-details-ethnicity"
           className="scroll-mt-4 space-y-5 border-t pt-6"
         >
-          <h3 className="text-sm font-semibold">Ethnicity and religion</h3>
+          <SubHeading>Ethnicity and religion</SubHeading>
 
           {/* 1. Born in Australia? */}
           <div className="space-y-4">

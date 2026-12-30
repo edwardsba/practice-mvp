@@ -54,6 +54,7 @@ import {
 import { messageForUser } from "@/lib/ui/user-message"
 import { cn } from "@/lib/utils"
 import { SaveForm } from "@/components/shared/save-form"
+import { professionalName } from "@/lib/client-background/professionals"
 
 type ApprovalTypeOption = {
   fundingApprovalTypeId: string

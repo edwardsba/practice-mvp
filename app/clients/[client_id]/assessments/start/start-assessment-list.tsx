@@ -11,6 +11,7 @@ import {
   BACKGROUND_INTERVIEW_START_CODE,
   startActionButtonLabel,
 } from "@/lib/assessments/start-list"
+import { GroupHeading } from "@/components/shared/section-card/headings"
 
 export type StartAssessmentListItem = {
   assessmentCode: string
@@ -165,18 +166,18 @@ export function StartAssessmentList({
   return (
     <div>
       <section className="mb-8 space-y-3">
-        <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+        <GroupHeading>
           Practitioner assessments
-        </h2>
+        </GroupHeading>
         <ul className="divide-y rounded-lg border">
           {practitionerRows.map(renderRow)}
         </ul>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+        <GroupHeading>
           Client questionnaires (completed with the client)
-        </h2>
+        </GroupHeading>
         <ul className="divide-y rounded-lg border">
           {clientRows.map(renderRow)}
         </ul>

@@ -142,6 +142,8 @@ export function checkPageHeaderSource(rel: string, source: string): string[] {
     rel !== "components/assessments/answers/result-header.tsx" &&
     rel !== "components/assessments/client-thank-you.tsx" &&
     rel !== "components/shared/page-header/page-header.tsx" &&
+    // PG-10: a page that isn't there, or failed, has no entry in the page registry.
+    rel !== "components/shared/page-message/page-message.tsx" &&
     rel !== "components/app-shell.tsx"
 
   for (const element of collectJsxElements(parsed)) {

@@ -8,7 +8,7 @@ import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { clients, sageSrDiagnosticReports } from "@/db/schema"
+import { sageSrDiagnosticReports } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
 import { deleteDraft } from "@/lib/delete/delete-draft"
 import { saveIntoDraft, type WrittenOn } from "@/lib/documents/start-version"
@@ -21,6 +21,7 @@ import {
   type SageSrDiagnosticReportSelectedInstances,
 } from "@/lib/assessment-summary/load-sage-sr-diagnostic-report"
 import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sage-sr-diagnostic-pdf"
+import { clientInPractice } from "@/lib/practice/in-practice"
 
 /**
  * Server actions for the SAGE-SR Diagnostic Report composer (report-form.tsx's
@@ -31,21 +32,6 @@ import { resolveSageSrDiagnosticReportContent } from "@/lib/reports/generate-sag
  *
  * Saving creates a draft. Its preview finalises it and stores its PDF, once (DP-11).
  */
-
-async function verifyClient(clientId: string, practiceId: string) {
-  const [client] = await db
-    .select({ clientId: clients.clientId })
-    .from(clients)
-    .where(
-      and(
-        eq(clients.clientId, clientId),
-        eq(clients.practiceId, practiceId),
-        eq(clients.isActive, true)
-      )
-    )
-    .limit(1)
-  return client ?? null
-}
 
 function parseSelectedInstances(
   formData: FormData
@@ -86,7 +72,7 @@ export async function fetchSageDiagnosticReportPreview(
 ): Promise<{ content: SageSrDiagnosticReportContent | null; error?: string }> {
   const context = await requirePractitionerContext()
 
-  const client = await verifyClient(clientId, context.practiceId)
+  const client = await clientInPractice(clientId, context.practiceId)
   if (!client) {
     return { content: null, error: "Client not found." }
   }
@@ -116,7 +102,7 @@ export async function saveSageDiagnosticReportDraftAction(
 ): Promise<SaveSageDiagnosticReportDraftState> {
   const context = await requirePractitionerContext()
 
-  const client = await verifyClient(clientId, context.practiceId)
+  const client = await clientInPractice(clientId, context.practiceId)
   if (!client) {
     return { error: "Client not found." }
   }

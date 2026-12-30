@@ -6,8 +6,6 @@ import {
   clientBackgrounds,
   clientEventRecords,
   clientMedicalContacts,
-  clients,
-  professionals,
 } from "@/db/schema"
 import { recordAudit } from "@/lib/audit/record"
 import { toEvent } from "@/lib/client-background/map"
@@ -18,36 +16,7 @@ import {
   MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE,
   medicalContactSupervisesHistoryMedication,
 } from "@/lib/medical-contacts/rules"
-
-async function assertClient(clientId: string, practiceId: string) {
-  const [row] = await db
-    .select({ clientId: clients.clientId })
-    .from(clients)
-    .where(
-      and(
-        eq(clients.clientId, clientId),
-        eq(clients.practiceId, practiceId),
-        eq(clients.isActive, true)
-      )
-    )
-    .limit(1)
-  return row ?? null
-}
-
-async function assertProfessional(professionalId: string, practiceId: string) {
-  const [row] = await db
-    .select({ professionalId: professionals.professionalId })
-    .from(professionals)
-    .where(
-      and(
-        eq(professionals.professionalId, professionalId),
-        eq(professionals.practiceId, practiceId),
-        eq(professionals.isActive, true)
-      )
-    )
-    .limit(1)
-  return row ?? null
-}
+import { missingFromPractice } from "@/lib/practice/in-practice"
 
 /** Ensure a professional is on the client's medical contacts list; return the row id. */
 export async function ensureMedicalContact(input: {
@@ -58,12 +27,11 @@ export async function ensureMedicalContact(input: {
   isMain?: boolean
   notes?: string | null
 }): Promise<{ medicalContactId: string; created: boolean; error?: string }> {
-  const client = await assertClient(input.clientId, input.practiceId)
-  if (!client) return { medicalContactId: "", created: false, error: "Client not found." }
-  const professional = await assertProfessional(input.professionalId, input.practiceId)
-  if (!professional) {
-    return { medicalContactId: "", created: false, error: "Professional not found." }
-  }
+  const missing = await missingFromPractice(input.practiceId, {
+    client: input.clientId,
+    professional: input.professionalId,
+  })
+  if (missing) return { medicalContactId: "", created: false, error: missing }
 
   const [existing] = await db
     .select({

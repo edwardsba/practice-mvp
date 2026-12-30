@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 import { usePageMove } from "@/components/shared/leaving"
@@ -12,6 +12,7 @@ import {
   RecordStatusLine,
 } from "@/components/shared/details"
 import { EmptyLine } from "@/components/shared/messages"
+import { ListMore } from "@/components/shared/record-list/list-more"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
@@ -26,6 +27,7 @@ import {
   type PageRegistryKey,
 } from "@/lib/navigation/page-registry"
 import type { StatusConfig } from "@/lib/status"
+import { LIST_SHOWN } from "@/lib/lists/shown"
 import { recordListDesignOrThrow } from "@/lib/ui/record-list"
 import { InternalError } from "@/lib/ui/user-message"
 import { statusColours } from "@/lib/ui/status-colours"
@@ -469,19 +471,23 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
   items,
   columns,
   empty,
+  more,
 }: {
   page: PageRegistryKey
   items: readonly RecordListItem<Columns>[]
   columns: Columns
   empty: string
+  /** For `FindList`, whose rows are asked for a few at a time. Any other long list is cut here. */
+  more?: { total: number; pending: boolean; onMore: () => void }
 }) {
+  const [shown, setShown] = useState(LIST_SHOWN)
   const entry = getPageEntry(page)
   if (!entry) {
     throw new InternalError("RecordList needs a registered page")
   }
   const design = recordListDesignOrThrow(entry.type, page)
   const findList = design.phone === "slim"
-  const drawn = items as readonly DrawnItem[]
+  const drawn = (more ? items : items.slice(0, shown)) as readonly DrawnItem[]
 
   if (process.env.NODE_ENV !== "production") {
     const opensSomething = drawn.some(
@@ -543,8 +549,22 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
       </RecordCardList>
     )
 
+  const rest = (
+    <ListMore
+      shown={drawn.length}
+      total={more?.total ?? items.length}
+      pending={more?.pending}
+      onMore={more?.onMore ?? (() => setShown((now) => now + LIST_SHOWN))}
+    />
+  )
+
   if (design.wide === "cards") {
-    return <div data-record-list="cards">{phone}</div>
+    return (
+      <div data-record-list="cards">
+        {phone}
+        {rest}
+      </div>
+    )
   }
 
   return (
@@ -555,6 +575,7 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
       <div className="hidden overflow-x-auto sm:block" data-record-list="table">
         <TableView items={drawn} columns={columns} empty={empty} />
       </div>
+      {rest}
     </div>
   )
 }

@@ -38,6 +38,7 @@ import {
   fundingProgressClass,
 } from "@/lib/ui/status-colours"
 import { formatDate } from "@/lib/dates/format"
+import { GroupHeading } from "@/components/shared/section-card/headings"
 
 type RelationshipOption = {
   relationshipRecordId: string
@@ -52,14 +53,6 @@ function asReferralSource(
   return (REFERRAL_SOURCES as readonly string[]).includes(value)
     ? (value as ReferralSource)
     : null
-}
-
-function SectionHeading({ children }: { children: string }) {
-  return (
-    <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-      {children}
-    </h2>
-  )
 }
 
 function ClaimStatusPill({ active }: { active: boolean }) {
@@ -375,9 +368,9 @@ function ClaimCard({
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <GroupHeading>
             Funding approvals and referrals ({claim.approvals.length})
-          </h3>
+          </GroupHeading>
           <div className="space-y-2">
             {claim.approvals.map((approval) => (
               <ApprovalCard
@@ -456,7 +449,7 @@ export function ClaimsFundingPage({
 
       {model.referralsWithoutClaim.length > 0 ? (
         <section className="space-y-3">
-          <SectionHeading>Referrals without a claim</SectionHeading>
+          <GroupHeading>Referrals without a claim</GroupHeading>
           <SectionCards>
             {model.referralsWithoutClaim.map((approval) => (
               <ApprovalCard
@@ -478,7 +471,7 @@ export function ClaimsFundingPage({
 
       {model.activeClaims.length > 0 ? (
         <section className="space-y-3">
-          <SectionHeading>Active claims</SectionHeading>
+          <GroupHeading>Active claims</GroupHeading>
           <SectionCards>
             {model.activeClaims.map((claim) => (
               <ClaimCard
@@ -496,7 +489,7 @@ export function ClaimsFundingPage({
 
       {model.inactiveClaims.length > 0 ? (
         <section className="space-y-3">
-          <SectionHeading>Inactive claims</SectionHeading>
+          <GroupHeading>Inactive claims</GroupHeading>
           <SectionCards>
             {model.inactiveClaims.map((claim) => (
               <ClaimCard

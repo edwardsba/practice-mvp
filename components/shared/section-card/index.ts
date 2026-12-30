@@ -4,3 +4,4 @@ export { FundingFoldingCard } from "@/components/shared/section-card/funding-fol
 export { SectionCard } from "@/components/shared/section-card/section-card"
 export { SectionCards } from "@/components/shared/section-card/section-cards"
 export { FormCard } from "@/components/shared/section-card/form-card"
+export { GroupHeading, SubHeading } from "@/components/shared/section-card/headings"

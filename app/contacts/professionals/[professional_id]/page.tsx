@@ -5,7 +5,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { ProfessionalDetails } from "@/components/contacts/professional-details"
 import { getProfessionalById } from "@/lib/actions/contacts"
-import { formatProfessionalName } from "@/lib/contacts/format"
+import { professionalName } from "@/lib/client-background/professionals"
 import { panelHref } from "@/lib/navigation/panel-url"
 
 export default async function ProfessionalDetailPage({
@@ -21,11 +21,7 @@ export default async function ProfessionalDetailPage({
   }
 
   const { professional } = data
-  const displayName = formatProfessionalName(
-    professional.title,
-    professional.firstName,
-    professional.lastName,
-  )
+  const displayName = professionalName(professional)
 
   return (
     <AppShell>

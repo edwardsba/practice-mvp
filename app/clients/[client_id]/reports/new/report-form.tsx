@@ -66,6 +66,7 @@ import type { LetterBodyDoc } from "@/lib/reports/letter-body-types"
 import { resolveTemplateKey } from "@/lib/reports/templates"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
+import { professionalName } from "@/lib/client-background/professionals"
 const initialSaveState: SaveReportDraftState = {}
 
 /** Before the first save: the letter that saving starts. It's written once it is saved. */
@@ -489,18 +490,19 @@ export function ReportForm({
     loadPreview,
   ])
 
+  const referrerName = selectedApproval
+    ? professionalName({
+        title: selectedApproval.referrerTitle,
+        firstName: selectedApproval.referrerFirstName,
+        lastName: selectedApproval.referrerName,
+      })
+    : ""
   const recipient: ReportRecipient =
     recipientType === "referrer" && selectedApproval
       ? {
           type: "referrer",
           name:
-            [
-              selectedApproval.referrerTitle,
-              selectedApproval.referrerFirstName,
-              selectedApproval.referrerName,
-            ]
-              .filter(Boolean)
-              .join(" ") || null,
+            referrerName || null,
           title: selectedApproval.referrerTitle ?? null,
           firstName: selectedApproval.referrerFirstName ?? null,
           lastName: selectedApproval.referrerName ?? null,
@@ -785,7 +787,7 @@ export function ReportForm({
                     ? [
                         {
                           value: "referrer",
-                          label: `Referrer (${selectedApproval.referrerName ?? "—"})`,
+                          label: referrerName ? `Referrer (${referrerName})` : "Referrer",
                         },
                       ]
                     : []),

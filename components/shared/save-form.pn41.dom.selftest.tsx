@@ -70,6 +70,9 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
       createClient: async (_prev: unknown, formData: FormData) => recordAction(formData),
     }
   }
+  if (request.endsWith("practice/in-practice")) {
+    return { missingFromPractice: async () => null, clientInPractice: async () => true }
+  }
   if (request.includes("background/actions")) {
     return {
       savePersonalDetailsAction: async (_id: string, input: { contact: { commsOptOut: boolean } }) => {

@@ -50,7 +50,7 @@ import { deleteClaim, deleteFundingApproval, deleteFundingApprovalType } from "@
 import { deleteMembership } from "@/lib/actions/practitioner-practice"
 import { deleteReportType } from "@/lib/actions/report-types"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
-import { formatProfessionalName } from "@/lib/contacts/format"
+import { professionalName } from "@/lib/client-background/professionals"
 import type { DeleteKind } from "@/lib/delete/delete-kinds"
 import type { PanelStart } from "@/lib/navigation/panel-url"
 import {
@@ -256,8 +256,7 @@ function AppointmentRecordForm({
 export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
   professional: entry({
     load: loadProfessional,
-    titleOf: ({ professional: { title, firstName, lastName } }) =>
-      formatProfessionalName(title, firstName, lastName),
+    titleOf: ({ professional }) => professionalName(professional),
     loadFormContext: (_practiceId, id) => loadProfessionalForm(id),
     renderForm: (props) => <ProfessionalRecordForm {...props} />,
     renderDetails: (data) => (

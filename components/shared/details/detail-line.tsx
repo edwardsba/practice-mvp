@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react"
 
+import { EmptyValue } from "@/components/shared/details/empty-value"
 import { EmptyLine } from "@/components/shared/messages"
 import { cn } from "@/lib/utils"
 
@@ -43,7 +44,8 @@ function present(node: ReactNode): boolean {
 
 /**
  * One saved detail (DP-1): label on the left, value on the right, on phones and computers.
- * A line with only a label or only a value spans the full width.
+ * A value that is empty says "Not recorded" by itself (DP-2). A line given no value at all,
+ * or no label, spans the full width.
  * An action sits on its own line underneath.
  * `indent` keeps assessment follow-up questions indented (DP-7).
  */
@@ -61,7 +63,8 @@ export function DetailLine({
   const wideLabel = useContext(WideLabelContext)
   const inList = useContext(InDetailListContext)
   const hasLabel = present(label)
-  const hasValue = present(value)
+  const nothing = value === null || (typeof value === "string" && ["", "—"].includes(value.trim()))
+  const hasValue = nothing || present(value)
   const spanBoth = hasLabel !== hasValue
 
   const row = (
@@ -92,7 +95,7 @@ export function DetailLine({
             spanBoth && "col-span-2"
           )}
         >
-          {value}
+          {nothing ? <EmptyValue /> : value}
         </dd>
       ) : null}
       {action ? (

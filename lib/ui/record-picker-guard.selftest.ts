@@ -25,9 +25,7 @@ const PICKER_DATA = new Set([
 const WHOLE_LISTS = /\b(getActiveClients|getProfessionals|getProfessionalOrganisations|pickerRows)\b/
 const LIST_OWNERS = new Set(["app/clients/actions.ts", "lib/actions/contacts.ts", "lib/pickers/rows.ts", "lib/pickers/actions.ts"])
 const LIST_READERS = new Set([
-  "app/clients/page.tsx",
-  "app/contacts/professionals/page.tsx",
-  "app/contacts/organisations/page.tsx",
+  "lib/lists/find-lists.ts",
   "components/client-background/intake-link-lines.tsx",
 ])
 

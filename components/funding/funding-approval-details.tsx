@@ -5,17 +5,7 @@ import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
 import { formatMedicareCardDisplay, isInsurerClaim, isMedicareClaim } from "@/lib/funding/format"
 import type { loadFundingApproval } from "@/lib/record-panels/load"
-import { formatProfessionalName } from "@/lib/contacts/format"
-
-function shown(value: string | null | undefined) {
-  const trimmed = value?.trim()
-  return trimmed && trimmed !== "—" ? trimmed : <EmptyValue />
-}
-
-function shownDate(value: string | null | undefined) {
-  if (!value?.trim()) return <EmptyValue />
-  return formatDate(value)
-}
+import { professionalName } from "@/lib/client-background/professionals"
 
 /** A referral's or funding approval's own details, and its claim's, on its page and in the panel. */
 export function FundingApprovalDetails({
@@ -48,13 +38,13 @@ export function FundingApprovalDetails({
           />
           <DetailLine
             label="Funding approval type"
-            value={shown(approval.approvalTypeName)}
+            value={approval.approvalTypeName ?? null}
           />
           <DetailLine
             label="Referrer"
             value={
               approval.referrerFirstName ? (
-                `${formatProfessionalName(approval.referrerTitle, approval.referrerFirstName, approval.referrerLastName ?? "")}${
+                `${professionalName({ title: approval.referrerTitle, firstName: approval.referrerFirstName, lastName: approval.referrerLastName ?? "" })}${
                   approval.referrerOrganisationName
                     ? ` — ${approval.referrerOrganisationName}`
                     : ""
@@ -66,9 +56,9 @@ export function FundingApprovalDetails({
           />
           <DetailLine
             label="Start date"
-            value={shownDate(approval.startDate)}
+            value={formatDate(approval.startDate)}
           />
-          <DetailLine label="End date" value={shownDate(approval.endDate)} />
+          <DetailLine label="End date" value={formatDate(approval.endDate)} />
           <DetailLine
             label="Appointments approved"
             value={
@@ -90,28 +80,26 @@ export function FundingApprovalDetails({
         <DetailList>
           <DetailLine
             label="Claim type"
-            value={shown(approval.claimTypeName)}
+            value={approval.claimTypeName ?? null}
           />
           {showMedicare ? (
             <DetailLine
               label="Medicare card no."
-              value={shown(
-                formatMedicareCardDisplay(
+              value={formatMedicareCardDisplay(
                   approval.medicareCardNumber,
                   approval.medicareIrn,
-                ),
-              )}
+                )}
             />
           ) : null}
           {showInsurance ? (
             <>
               <DetailLine
                 label="Insurance organisation"
-                value={shown(approval.insuranceOrganisationName)}
+                value={approval.insuranceOrganisationName ?? null}
               />
               <DetailLine
                 label="Insurance reference no."
-                value={shown(approval.insuranceReferenceNumber)}
+                value={approval.insuranceReferenceNumber ?? null}
               />
             </>
           ) : null}

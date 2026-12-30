@@ -15,6 +15,7 @@ import { RecordFormButtons } from "@/components/shared/record-panel/record-form-
 import { useSavedRecord } from "@/components/shared/record-panel/use-saved-record"
 import { formatTimeForInput } from "@/lib/dates/time"
 import { SaveForm } from "@/components/shared/save-form"
+import { SubHeading } from "@/components/shared/section-card/headings"
 
 type Profile = {
   title: string | null
@@ -209,7 +210,7 @@ export function PractitionerForm({ profile, onSaved }: { profile: Profile; onSav
           </div>
 
           <div className="space-y-4 border-t pt-6">
-            <h3 className="text-sm font-medium">Calendar settings</h3>
+            <SubHeading>Calendar settings</SubHeading>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
               <TimeField
                 id="calendar_start_time"

@@ -1,13 +1,12 @@
 "use server"
 
-import { recordAudit, recordAuditOnce } from "@/lib/audit/record"
+import { recordAuditOnce } from "@/lib/audit/record"
 import { messageForUser, UserMessage } from "@/lib/ui/user-message"
 import { and, asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 
 import { sessionNotes } from "@/db/schema"
-import { alreadyFinalised, changedSinceOpened, couldNot, enter } from "@/lib/ui/message-words"
+import { alreadyFinalised, changedSinceOpened, couldNot } from "@/lib/ui/message-words"
 import {
   loadPreSessionBatteryAppointmentRow,
   sendPreSessionBatteryForAppointment,
@@ -20,7 +19,6 @@ import { deleteDraft } from "@/lib/delete/delete-draft"
 import { documentPdfHref } from "@/lib/documents/kinds"
 import { isUuid } from "@/lib/is-uuid"
 import { saveTogether } from "@/lib/save-together"
-import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
 import type { NewNote } from "@/lib/session-notes/new-note"
 import { startSessionNote } from "@/lib/session-notes/start-note"
 
@@ -105,64 +103,6 @@ export async function updateSessionNoteNotes(
   } catch (error) {
     return { error: messageForUser(error, couldNot("save", "the notes")) }
   }
-}
-
-export type UpdateSessionNoteDateTimeState = {
-  error?: string
-}
-
-export async function updateSessionNoteDateTime(
-  sessionNoteId: string,
-  sessionDate: string,
-  sessionTime: string | null
-): Promise<UpdateSessionNoteDateTimeState> {
-  const context = await requirePractitionerContext()
-
-  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
-  if (!note) {
-    return { error: "Session note not found." }
-  }
-  if (note.status === "finalised") {
-    return { error: "This session note has been finalised." }
-  }
-  if (!sessionDate) {
-    return { error: enter("a session date") }
-  }
-
-  try {
-    await db.transaction(async (tx) => {
-      const [saved] = await tx
-        .update(sessionNotes)
-        .set({
-          sessionDate,
-          sessionTime,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(sessionNotes.sessionNoteId, sessionNoteId),
-            eq(sessionNotes.practiceId, context.practiceId),
-            eq(sessionNotes.status, "draft")
-          )
-        )
-        .returning({ id: sessionNotes.sessionNoteId })
-      if (!saved) throw new UserMessage("This session note has been finalised.")
-
-      await recordAudit(tx, {
-        practiceId: context.practiceId,
-        userId: context.userId,
-        clientId: note.clientId,
-        eventType: "session_note.updated",
-        entityType: "session_note",
-        entityId: sessionNoteId,
-      })
-    })
-  } catch (error) {
-    return { error: messageForUser(error, couldNot("save", "the session date and time")) }
-  }
-
-  revalidatePath(`/session-notes/${sessionNoteId}`)
-  return {}
 }
 
 export type ExportSessionNotesState = {

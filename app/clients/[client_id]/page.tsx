@@ -71,6 +71,7 @@ import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
 import { ATTENDANCE_RISK_CONFIG, CLIENT_STATUS_CONFIG } from "@/lib/status"
 import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
 import { currentPracticeYear } from "@/lib/dates/practice-time"
+import { NOT_RECORDED } from "@/lib/ui/empty-words"
 
 function estimatedLinkExpiry(): Date {
   return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
@@ -229,7 +230,7 @@ export default async function ClientDetailPage({
           data={{ clientId, clientName }}
           kicker="Client details"
           title={clientName}
-          summary={`Date of birth: ${formatDate(client.dateOfBirth) || "—"}`}
+          summary={`Date of birth: ${formatDate(client.dateOfBirth) || NOT_RECORDED}`}
           badge={
             <StatusBadge
               status={client.clientStatus}

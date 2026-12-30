@@ -22,6 +22,7 @@ import {
 import { pickCurrentFee } from "@/lib/appointment-types/format"
 import { todayDateString } from "@/lib/appointments/format"
 import { db } from "@/lib/db"
+import { rowsAsked, rowsInAll, searchIn, type ListAsk } from "@/lib/lists/search"
 
 export type CalendarAppointment = {
   appointmentId: string
@@ -112,7 +113,8 @@ export async function loadAppointmentsForPractitionerInRange(
 
 export async function loadAppointmentsForPractice(
   practiceId: string,
-  filter: AppointmentFilter = "upcoming"
+  filter: AppointmentFilter = "upcoming",
+  ask?: ListAsk
 ) {
   const today = todayDateString()
 
@@ -126,6 +128,7 @@ export async function loadAppointmentsForPractice(
 
   return db
     .select({
+      rowsInAll,
       appointmentId: appointments.appointmentId,
       clientId: appointments.clientId,
       appointmentDate: appointments.appointmentDate,
@@ -152,8 +155,9 @@ export async function loadAppointmentsForPractice(
         eq(sessionNotes.isActive, true)
       )
     )
-    .where(and(...conditions))
-    .orderBy(desc(appointments.appointmentDate), desc(appointments.appointmentTime))
+    .where(and(...conditions, searchIn(ask?.search, clients.firstName, clients.preferredName, clients.lastName)))
+    .orderBy(desc(appointments.appointmentDate), desc(appointments.appointmentTime), desc(appointments.appointmentId))
+    .limit(rowsAsked(ask))
 }
 
 export async function loadAppointmentForPractice(

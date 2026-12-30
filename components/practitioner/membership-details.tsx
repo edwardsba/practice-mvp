@@ -1,15 +1,10 @@
-import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
+import { DetailLine, DetailList } from "@/components/shared/details"
 import { RecordList } from "@/components/shared/record-list"
 import { formatTime } from "@/lib/dates/format"
 import { formatAvailabilityMode, formatDayOfWeek } from "@/lib/practitioner/format"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import type { loadMembership } from "@/lib/record-panels/load"
 import { emptyList } from "@/lib/ui/message-words"
-
-function shown(value: string | null | undefined) {
-  const trimmed = value?.trim()
-  return trimmed ? trimmed : <EmptyValue />
-}
 
 /** A practice membership's role, provider number and hours, on the profile and in the panel. */
 export function MembershipDetails({
@@ -22,10 +17,10 @@ export function MembershipDetails({
   return (
     <>
           <DetailList>
-            <DetailLine label="Role" value={shown(membership.role)} />
+            <DetailLine label="Role" value={membership.role ?? null} />
             <DetailLine
               label="Medicare provider number"
-              value={shown(membership.medicareProviderNumber)}
+              value={membership.medicareProviderNumber ?? null}
             />
           </DetailList>
 

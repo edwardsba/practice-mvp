@@ -61,6 +61,7 @@ import { UNGROUPED_SECTION_KEY } from "@/lib/assessments/section-presentation"
 import { useScrollCurrentSection } from "@/lib/ui/use-scroll-current-section"
 import { useScrollToTopOnMount } from "@/lib/ui/use-scroll-to-top-on-mount"
 import { formatDate } from "@/lib/dates/format"
+import { SubHeading } from "@/components/shared/section-card/headings"
 
 type SubmitResponse = {
   success?: boolean
@@ -597,9 +598,7 @@ export function ClientAssessmentForm({
                 {sectionUngrouped || singleSection ? null : (
                   <div className="flex items-center gap-3">
                     <SectionNumberBadge section={section} />
-                    <h2 className="flex-1 text-base font-semibold">
-                      {section.title}
-                    </h2>
+                    <SubHeading fill>{section.title}</SubHeading>
                   </div>
                 )}
                 {section.status === "skipped" ? (
@@ -649,9 +648,7 @@ export function ClientAssessmentForm({
           {ungrouped || singleSection ? null : (
             <div className="flex items-center gap-3">
               <SectionNumberBadge section={currentSection} />
-              <h2 className="flex-1 text-sm font-semibold">
-                {currentSection.title}
-              </h2>
+              <SubHeading fill>{currentSection.title}</SubHeading>
             </div>
           )}
           {currentSection.status === "skipped" ? (

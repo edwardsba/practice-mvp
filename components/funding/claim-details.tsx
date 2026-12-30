@@ -12,16 +12,6 @@ import {
 } from "@/lib/funding/format"
 import type { loadClaim } from "@/lib/record-panels/load"
 
-function shown(value: string | null | undefined) {
-  const trimmed = value?.trim()
-  return trimmed && trimmed !== "—" ? trimmed : <EmptyValue />
-}
-
-function shownDate(value: string | null | undefined) {
-  if (!value?.trim()) return <EmptyValue />
-  return formatDate(value)
-}
-
 /** A claim's own details, on its page and in the panel. */
 export function ClaimDetails({
   claim,
@@ -54,16 +44,14 @@ export function ClaimDetails({
             <>
               <DetailLine
                 label="Medicare card no."
-                value={shown(
-                  formatMedicareCardDisplay(
+                value={formatMedicareCardDisplay(
                     claim.medicareCardNumber,
                     claim.medicareIrn,
-                  ),
-                )}
+                  )}
               />
               <DetailLine
                 label="Expiry"
-                value={shown(formatMedicareExpiry(claim.medicareExpiry))}
+                value={formatMedicareExpiry(claim.medicareExpiry)}
               />
             </>
           ) : null}
@@ -71,7 +59,7 @@ export function ClaimDetails({
             <>
               <DetailLine
                 label="NDIS number"
-                value={shown(claim.insuranceReferenceNumber)}
+                value={claim.insuranceReferenceNumber ?? null}
               />
               <DetailLine
                 label="Plan management"
@@ -87,7 +75,7 @@ export function ClaimDetails({
               />
               <DetailLine
                 label="Plan manager"
-                value={shown(claim.insuranceOrganisationName)}
+                value={claim.insuranceOrganisationName ?? null}
               />
             </>
           ) : null}
@@ -95,16 +83,16 @@ export function ClaimDetails({
             <>
               <DetailLine
                 label="Insurance organisation"
-                value={shown(claim.insuranceOrganisationName)}
+                value={claim.insuranceOrganisationName ?? null}
               />
               <DetailLine
                 label="Insurance reference no."
-                value={shown(claim.insuranceReferenceNumber)}
+                value={claim.insuranceReferenceNumber ?? null}
               />
             </>
           ) : null}
-          <DetailLine label="Start date" value={shownDate(claim.startDate)} />
-          <DetailLine label="End date" value={shownDate(claim.endDate)} />
+          <DetailLine label="Start date" value={formatDate(claim.startDate)} />
+          <DetailLine label="End date" value={formatDate(claim.endDate)} />
         </DetailList>
       </SectionCard>
     </SectionCards>

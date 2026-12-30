@@ -1,6 +1,6 @@
 "use server"
 
-import { and, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
 import { clients } from "@/db/schema"
@@ -8,25 +8,11 @@ import { recordAudit } from "@/lib/audit/record"
 import { requirePractitionerContext } from "@/lib/auth"
 import { readContactFormData } from "@/lib/clients/contact-form-data"
 import { db } from "@/lib/db"
+import { clientInPractice } from "@/lib/practice/in-practice"
 
 export type UpdateClientFormState = {
   error?: string
   success?: boolean
-}
-
-async function requireActiveClient(clientId: string, practiceId: string) {
-  const [existing] = await db
-    .select({ clientId: clients.clientId })
-    .from(clients)
-    .where(
-      and(
-        eq(clients.clientId, clientId),
-        eq(clients.practiceId, practiceId),
-        eq(clients.isActive, true)
-      )
-    )
-    .limit(1)
-  return existing ?? null
 }
 
 function revalidateClientPaths(clientId: string) {
@@ -65,7 +51,7 @@ export async function updateClientContactDetails(
     onlineBookingPermitted,
   } = parsed
 
-  const existing = await requireActiveClient(clientId, context.practiceId)
+  const existing = await clientInPractice(clientId, context.practiceId)
   if (!existing) {
     return { error: "Client not found." }
   }

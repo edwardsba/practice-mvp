@@ -4,13 +4,8 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { CardEditLink } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
-import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
+import { DetailLine, DetailList } from "@/components/shared/details"
 import { panelHref } from "@/lib/navigation/panel-url"
-
-function shown(value: string | null | undefined) {
-  const trimmed = value?.trim()
-  return trimmed ? trimmed : <EmptyValue />
-}
 
 export default async function PracticePage() {
   const practice = await getPractice()
@@ -45,19 +40,19 @@ export default async function PracticePage() {
           <DetailList>
             <DetailLine
               label="Practice name"
-              value={shown(practice.practiceName)}
+              value={practice.practiceName ?? null}
             />
             <DetailLine
               label="Location nickname"
-              value={shown(practice.locationNickname)}
+              value={practice.locationNickname ?? null}
             />
-            <DetailLine label="Timezone" value={shown(practice.timezone)} />
-            <DetailLine label="ABN" value={shown(practice.abn)} />
-            <DetailLine label="Phone" value={shown(practice.phone)} />
-            <DetailLine label="Fax" value={shown(practice.fax)} />
-            <DetailLine label="Email" value={shown(practice.email)} />
-            <DetailLine label="Website" value={shown(practice.website)} />
-            <DetailLine label="Address" value={shown(practice.address)} />
+            <DetailLine label="Timezone" value={practice.timezone ?? null} />
+            <DetailLine label="ABN" value={practice.abn ?? null} />
+            <DetailLine label="Phone" value={practice.phone ?? null} />
+            <DetailLine label="Fax" value={practice.fax ?? null} />
+            <DetailLine label="Email" value={practice.email ?? null} />
+            <DetailLine label="Website" value={practice.website ?? null} />
+            <DetailLine label="Address" value={practice.address ?? null} />
           </DetailList>
         </SectionCard>
       </PageBody>

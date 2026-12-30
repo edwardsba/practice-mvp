@@ -154,6 +154,7 @@ import {
   type MedicationSupervisionRecord,
   type OccupationFields,
 } from "@/lib/client-background/types"
+import { clientInPractice, missingFromPractice } from "@/lib/practice/in-practice"
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -163,21 +164,6 @@ type WriteContext = {
   clientId: string
   practiceId: string
   userId: string
-}
-
-async function assertClient(clientId: string, practiceId: string) {
-  const [client] = await db
-    .select({ clientId: clients.clientId })
-    .from(clients)
-    .where(
-      and(
-        eq(clients.clientId, clientId),
-        eq(clients.practiceId, practiceId),
-        eq(clients.isActive, true)
-      )
-    )
-    .limit(1)
-  return client ?? null
 }
 
 async function nextRelationshipOrder(tx: Tx, clientId: string, practiceId: string) {
@@ -266,27 +252,12 @@ export async function writeClientRelationshipStatus(
   }
 }
 
-async function ownedRelationship(tx: Tx, id: string, clientId: string, practiceId: string) {
-  const [row] = await tx
-    .select()
-    .from(clientRelationshipRecords)
-    .where(
-      and(
-        eq(clientRelationshipRecords.relationshipRecordId, id),
-        eq(clientRelationshipRecords.clientId, clientId),
-        eq(clientRelationshipRecords.practiceId, practiceId)
-      )
-    )
-    .limit(1)
-  return row ?? null
-}
-
 export async function ensureFamilyOfOrigin(input: {
   clientId: string
   practiceId: string
   userId: string
 }): Promise<{ error?: string }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
 
   try {
@@ -463,7 +434,7 @@ async function upsertBackgroundColumn(
   userId: string,
   patch: BackgroundColumnPatch
 ) {
-  const client = await assertClient(clientId, practiceId)
+  const client = await clientInPractice(clientId, practiceId)
   if (!client) return { error: "Client was not found." }
 
   await db.transaction((tx) => upsertBackgroundColumnInTx(tx, clientId, practiceId, userId, patch))
@@ -541,7 +512,7 @@ export async function savePersonalDetails(input: {
     return { error: "Enter the year, month and day." }
   }
 
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
 
   const contact: PersonalDetailsContactInput = {
@@ -643,7 +614,7 @@ export async function saveMedicationSupervision(input: {
   userId: string
   medication: unknown
 }): Promise<{ error?: string; medication?: MedicationSupervisionRecord }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
 
   const parsed = sanitizeMedicationSupervision(input.medication)
@@ -896,6 +867,16 @@ async function syncIssueTreatmentAnswer(
   return
 }
 
+/** The other records an entry names. */
+function linkedRecords(clientId: string, event: EventRecord) {
+  return {
+    client: clientId,
+    person: event.relationshipRecordId,
+    historyEntry: event.parentEventId,
+    professional: event.prescriberProfessionalId,
+  }
+}
+
 function eventColumns(event: EventRecord) {
   return {
     eventType: event.eventType,
@@ -932,12 +913,14 @@ export async function createEvent(input: {
   userId: string
   event: unknown
 }): Promise<MutationResult<{ event?: EventRecord }>> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const parsed = sanitizeEvent(input.event)
 
   try {
     return await saveTogether(async (tx) => {
+      const missing = await missingFromPractice(input.practiceId, linkedRecords(input.clientId, parsed), tx)
+      if (missing) return { error: missing }
       const linkError = await conditionLinkError(tx, input.clientId, input.practiceId, parsed)
       if (linkError) return { error: linkError }
       const grouped = await withConditionGroup(tx, input.clientId, input.practiceId, parsed)
@@ -975,7 +958,7 @@ export async function updateEvent(input: {
   userId: string
   event: unknown
 }): Promise<MutationResult<{ event?: EventRecord }>> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const draft = sanitizeEvent(input.event)
   if (!draft.eventRecordId) return { error: "That entry was not found." }
@@ -994,14 +977,11 @@ export async function updateEvent(input: {
         )
         .limit(1)
       if (!existing) return { error: "That entry was not found." }
+      const missing = await missingFromPractice(input.practiceId, linkedRecords(input.clientId, draft), tx)
+      if (missing) return { error: missing }
       const linkError = await conditionLinkError(tx, input.clientId, input.practiceId, draft)
       if (linkError) return { error: linkError }
       const grouped = await withConditionGroup(tx, input.clientId, input.practiceId, draft)
-
-      if (grouped.relationshipRecordId) {
-        const linked = await ownedRelationship(tx, grouped.relationshipRecordId, input.clientId, input.practiceId)
-        if (!linked) return { error: "That family member was not found on this client." }
-      }
 
       const previousGroupId = existing.conditionGroupId
       const [updated] = await tx
@@ -1036,7 +1016,7 @@ export async function deleteEvent(input: {
   userId: string
   eventRecordId: string
 }) {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
 
   try {
@@ -1107,7 +1087,7 @@ export async function createHistoryIssue(input: {
       .limit(1)
     if (!client) return { error: "Client was not found." }
   } else {
-    const client = await assertClient(input.clientId, input.practiceId)
+    const client = await clientInPractice(input.clientId, input.practiceId)
     if (!client) return { error: "Client was not found." }
   }
   const parsed = sanitizeHistoryIssue(input.issue, randomUUID())
@@ -1215,7 +1195,7 @@ export async function deleteHistoryIssue(input: {
 }): Promise<MutationResult<{ deletedIssueId?: string }>> {
   if (!input.issueId.trim()) return { error: "That issue was not found." }
   if (!input.executor) {
-    const client = await assertClient(input.clientId, input.practiceId)
+    const client = await clientInPractice(input.clientId, input.practiceId)
     if (!client) return { error: "Client was not found." }
   } else {
     const [client] = await input.executor
@@ -1301,7 +1281,7 @@ export async function updateHistoryIssue(input: {
   userId: string
   issue: unknown
 }): Promise<MutationResult<{ issue?: HistoryIssue }>> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const parsed = sanitizeHistoryIssue(input.issue)
   if (!parsed.issueId) return { error: "That issue was not found." }
@@ -1362,7 +1342,7 @@ export async function updateHistoryIssueTreatmentAnswer(input: {
 }): Promise<MutationResult<{ issue?: HistoryIssue }>> {
   void input.userId
   void input.treatmentAnswer
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   try {
     const [existing] = await db
@@ -1425,7 +1405,7 @@ export async function startBackgroundInterview(input: {
   userId: string
   practitionerProfileId: string
 }): Promise<{ error?: string; interviewId?: string }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const existing = await inProgressInterview(input.clientId, input.practiceId)
   if (existing) return { interviewId: existing.clientBackgroundInterviewId }
@@ -1553,7 +1533,7 @@ export async function saveInterviewItemAnswer(input: {
   itemKey: string
   value: InterviewAnswerValue
 }): Promise<{ error?: string; answers?: InterviewAnswersJson; screening?: ScreeningAnswers }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const validated = validateItemAnswer(input.itemKey, input.value)
   if (!validated.ok) return { error: validated.error }
@@ -1617,7 +1597,7 @@ export async function saveInterviewAnswersBulk(input: {
   userId: string
   answers: InterviewAnswersJson
 }): Promise<{ error?: string; answers?: InterviewAnswersJson; screening?: ScreeningAnswers }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const supplied = sanitizeInterviewAnswers(input.answers)
   try {
@@ -1683,7 +1663,7 @@ export async function saveInterviewScreening(input: {
   userId: string
   screening: unknown
 }): Promise<{ error?: string; screening?: ScreeningAnswers }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const screening = sanitizeScreening(input.screening)
   try {
@@ -1769,7 +1749,7 @@ export async function confirmInterviewSection(input: {
     answers: FormAnswers
   } | null
 }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const confirmFile = await loadInterviewConfirmFile(input.clientId, input.practiceId)
   if (!confirmFile) return { error: "Client was not found." }
@@ -2247,7 +2227,7 @@ export async function decideInterviewClientAnswer(input: {
   choice: unknown
   selfReportId: unknown
 }): Promise<{ error?: string; answers?: InterviewAnswersJson; demographics?: Partial<Demographics> }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
   if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
@@ -2307,7 +2287,7 @@ export async function acceptInterviewClientChangesAndConfirm(input: {
   screening?: ScreeningAnswers
   demographics?: Partial<Demographics>
 }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
   if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
@@ -2385,7 +2365,7 @@ export async function acceptSection5ClientChangesAndConfirm(input: {
   screening?: ScreeningAnswers
   relationshipStatus?: ClientRelationshipStatusValue
 }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
   if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
@@ -2482,7 +2462,7 @@ export async function markInterviewRelationshipStatusDecision(input: {
   userId: string
   choice?: "used" | "kept"
 }): Promise<{ error?: string; answers?: InterviewAnswersJson }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   try {
     return await saveTogether(async (tx) => {
@@ -2541,7 +2521,7 @@ export async function acceptHistoryYnSectionClientChangesAndConfirm(input: {
   issues?: HistoryIssue[]
   events?: EventRecord[]
 }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
   if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
@@ -2739,7 +2719,7 @@ export async function tickHistoryEntry(input: {
   issue?: HistoryIssue
   event?: EventRecord
 }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
   if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
@@ -2810,7 +2790,7 @@ export async function decideHistoryEntry(input: {
   choice: "kept" | "clear"
   selfReportId: unknown
 }): Promise<{ error?: string; answers?: InterviewAnswersJson }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
   if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
@@ -2847,7 +2827,7 @@ export async function undoTickedHistoryEntry(input: {
   issueId: string | null
   selfReportId: unknown
 }): Promise<{ error?: string; answers?: InterviewAnswersJson; deletedIssueId?: string }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
   const suggestions = await shownSelfReportSuggestions(input.clientId, input.practiceId, input.selfReportId)
   if (!suggestions) return { error: SELF_REPORT_CHANGED_ERROR }
@@ -2866,7 +2846,7 @@ export async function completeBackgroundInterview(input: {
   userId: string
   selfReportId: string | null
 }): Promise<{ error?: string }> {
-  const client = await assertClient(input.clientId, input.practiceId)
+  const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
 
   try {

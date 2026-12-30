@@ -23,6 +23,7 @@ import { resolveTemplateKey } from "@/lib/reports/templates"
 import { todayDateString } from "@/lib/appointments/format"
 import { isRangeValid, RANGE_END_BEFORE_START } from "@/lib/dates/range"
 import type { ReportRecipient } from "@/lib/reports/snapshot"
+import { missingFromPractice } from "@/lib/practice/in-practice"
 
 type ParsedReportValues = {
   reportType: string
@@ -126,6 +127,14 @@ async function parseReportForm(
       : recipientTypeRaw === "client"
         ? "client"
         : "none"
+
+  const missing = await missingFromPractice(practiceId, {
+    client: clientId,
+    fundingApproval: fundingApprovalId,
+    reportType: reportTypeId,
+    appointment: appointmentIds,
+  })
+  if (missing) return { error: missing }
 
   if (templateKey === "background_report") {
     let recipient: ReportRecipient = {

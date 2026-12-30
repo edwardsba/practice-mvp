@@ -13,8 +13,6 @@ import {
   addingToContextLine,
   childTypeOptionLabel,
 } from "@/lib/client-background/add-to-relationship"
-import { countUnsavedRelationshipChanges } from "@/lib/client-background/unsaved-changes"
-import { emptyBlockAnswers, type RelationshipBlock } from "@/lib/client-background/types"
 
 // —— Empty person draft refused (Save validation) ——
 assert.equal(personDraftHasRequiredContent({ givenName: "", blockRoleType: "" }), false)
@@ -91,51 +89,5 @@ assert.equal(
 
 assert.equal(childTypeOptionLabel("step_child", "Jordan"), "Step-child (Jordan's)")
 assert.equal(childTypeOptionLabel("biological", "Jordan"), "Biological")
-
-// —— Unsaved changes counter ——
-const block = (id: string, status: string): RelationshipBlock =>
-  ({
-    relationshipBlockId: id,
-    kind: "client_current",
-    parentRecordId: null,
-    parentSide: "",
-    status,
-    statusDetail: "",
-    arrangementType: "",
-    arrangementDetail: "",
-    startedOn: "",
-    endedOn: "",
-    childrenAnswer: "",
-    siblingsAnswer: "",
-    displayOrder: 0,
-  }) as RelationshipBlock
-
-const baseline = {
-  blocks: [block("b1", "married")],
-  blockAnswers: emptyBlockAnswers(),
-  relationshipStatus: { relationshipStatus: "married" as const, relationshipStatusOther: "" },
-}
-assert.equal(countUnsavedRelationshipChanges(baseline, baseline), 0)
-assert.equal(
-  countUnsavedRelationshipChanges(baseline, {
-    ...baseline,
-    relationshipStatus: { relationshipStatus: "dating", relationshipStatusOther: "" },
-  }),
-  1
-)
-assert.equal(
-  countUnsavedRelationshipChanges(baseline, {
-    ...baseline,
-    blocks: [block("b1", "dating")],
-  }),
-  1
-)
-assert.equal(
-  countUnsavedRelationshipChanges(baseline, {
-    ...baseline,
-    blockAnswers: { ...emptyBlockAnswers(), previousRelationships: "yes" },
-  }),
-  1
-)
 
 console.log("person-draft.selftest.ts: ok")

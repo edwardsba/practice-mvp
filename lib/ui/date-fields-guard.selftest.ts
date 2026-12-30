@@ -193,7 +193,7 @@ const plants: Array<{ name: string; host: string; code: string; expect: string }
   { name: "device date styles", host: "app/globals.css", code: `input[type="date"] { color: red; }`, expect: "styles for the device's own date box" },
   { name: "second month grid from getMonthGridDays", host: "components/funding/claim-form.tsx", code: `import { getMonthGridDays } from "@/lib/calendar/dates"\nexport const p = getMonthGridDays`, expect: "getMonthGridDays used for a second month grid" },
   { name: "weekday headings for a grid", host: "components/shared/date-fields/date-field.tsx", code: `import { WEEKDAY_LABELS } from "@/lib/dates/format"\nexport const p = WEEKDAY_LABELS`, expect: "WEEKDAY_LABELS used for a second month grid" },
-  { name: "day grid from date-fns", host: "components/session-notes/session-date-time-editor.tsx", code: `import { eachDayOfInterval, startOfMonth } from "date-fns"\nexport const p = [eachDayOfInterval, startOfMonth]`, expect: "eachDayOfInterval builds a day grid" },
+  { name: "day grid from date-fns", host: "components/appointments/appointment-form.tsx", code: `import { eachDayOfInterval, startOfMonth } from "date-fns"\nexport const p = [eachDayOfInterval, startOfMonth]`, expect: "eachDayOfInterval builds a day grid" },
   { name: "hand-built grid role", host: "components/shared/date-fields/date-picker.tsx", code: `export function P() { return <table role="grid" /> }`, expect: 'a hand-built day grid (role="grid")' },
   { name: "padded day setting", host: "components/shared/date-fields/year-month-day-selects.tsx", code: `export const p = { dayLabel: "padded" }`, expect: "dayLabel setting" },
 ]

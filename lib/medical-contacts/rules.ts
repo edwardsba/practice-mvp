@@ -7,6 +7,7 @@ import {
   professionalOptionLabel,
   type ProfessionalOption,
 } from "@/lib/client-background/professionals"
+import { professionalName } from "@/lib/client-background/professionals"
 
 export type MedicalContactRecord = {
   medicalContactId: string
@@ -87,25 +88,13 @@ export const MEDICAL_CONTACT_SUPERVISES_MEDICATION_MESSAGE =
 export function formatMedicalContactLabel(
   professional: ProfessionalOption
 ): string {
-  const name = [
-    professional.title?.trim(),
-    professional.firstName.trim(),
-    professional.lastName.trim(),
-  ]
-    .filter(Boolean)
-    .join(" ")
+  const name = professionalName(professional)
   const profession = professional.professionName?.trim()
   return profession ? `${name} · ${profession}` : name
 }
 
 function supervisedByLabel(professional: ProfessionalOption): string {
-  const name = [
-    professional.title?.trim(),
-    professional.firstName.trim(),
-    professional.lastName.trim(),
-  ]
-    .filter(Boolean)
-    .join(" ")
+  const name = professionalName(professional)
   const profession = professional.professionName?.trim()
   return profession ? `${name} (${profession})` : name
 }

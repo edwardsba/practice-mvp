@@ -4,23 +4,13 @@
  */
 
 import { PERSON_NAME_TITLES } from "@/lib/client-background/intake-link-match"
+import { professionalName } from "@/lib/client-background/professionals"
 
 export type IntakeProfessionalName = {
   title: string | null
   firstName: string
   lastName: string
   display: string
-}
-
-function displayOf(parts: {
-  title: string | null
-  firstName: string
-  lastName: string
-}): string {
-  return [parts.title, parts.firstName, parts.lastName]
-    .map((part) => part?.trim())
-    .filter(Boolean)
-    .join(" ")
 }
 
 /**
@@ -65,7 +55,7 @@ export function intakeProfessionalName(input: {
     const firstName = (input.firstName ?? "").trim()
     const lastName = input.lastName.trim()
     const parts = { title: null as string | null, firstName, lastName }
-    return { ...parts, display: displayOf(parts) }
+    return { ...parts, display: professionalName(parts) }
   }
 
   const undivided = (input.firstName ?? "").trim()
@@ -73,5 +63,5 @@ export function intakeProfessionalName(input: {
     return { title: null, firstName: "", lastName: "", display: "" }
   }
   const parts = namePartsFromTypedName(undivided)
-  return { ...parts, display: displayOf(parts) }
+  return { ...parts, display: professionalName(parts) }
 }

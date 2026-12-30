@@ -183,7 +183,6 @@ export const treeMetaClass = "text-zinc-600"
 export const treeLayer4TitleInkClass = "text-zinc-700"
 export const treeHoverClass = "hover:bg-zinc-100"
 export const treeTagFillClass = "bg-zinc-100"
-export const panelGroupHeadingClass = "text-slate-500"
 export const fundingProgressClass = "bg-slate-600"
 /** Secondary button hover. Same mix the button already used. */
 export const buttonSecondaryHoverClass =

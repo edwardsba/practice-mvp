@@ -2,17 +2,11 @@ import Link from "next/link"
 
 import { AppNav } from "@/components/app-nav"
 import { PanelHost } from "@/components/shared/record-panel/panel-host"
-import { cn } from "@/lib/utils"
 
-export function AppShell({
-  children,
-  className,
-}: {
-  children: React.ReactNode
-  className?: string
-}) {
+/** The app's name, menu and grey page, down to the bottom of the screen. */
+export function AppFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-full bg-muted/30">
+    <div className="flex-1 bg-muted/30">
       <header className="border-b bg-background">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
           <Link
@@ -24,10 +18,17 @@ export function AppShell({
           <AppNav />
         </div>
       </header>
-      <main className={cn("mx-auto max-w-6xl px-4 py-8", className)}>
-        {children}
-      </main>
-      <PanelHost />
+      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
     </div>
+  )
+}
+
+/** The frame, and the side panel the address asks for. */
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <AppFrame>{children}</AppFrame>
+      <PanelHost />
+    </>
   )
 }

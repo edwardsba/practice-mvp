@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { usePageMove } from "@/components/shared/leaving"
 
 import { startBackgroundInterviewAction } from "@/app/clients/[client_id]/background/actions"
@@ -11,7 +11,6 @@ import {
   BACKGROUND_INTERVIEW_START_CODE,
   startActionButtonLabel,
 } from "@/lib/assessments/start-list"
-import { cn } from "@/lib/utils"
 
 export type StartAssessmentListItem = {
   assessmentCode: string
@@ -26,7 +25,7 @@ export type StartAssessmentListItem = {
  * Shared Start assessment list (AS-7):
  * - Without `?preselect=`: tap any row to start it (Background interview starts/resumes).
  * - With a valid `?preselect=`: row shows selected and scrolls into view; tapping any
- *   other enabled row switches selection; a fixed bottom bar shows one primary button.
+ *   other enabled row switches selection; its button is straight under it (BT-14).
  */
 export function StartAssessmentList({
   clientId,
@@ -47,18 +46,6 @@ export function StartAssessmentList({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const selectedRowRef = useRef<HTMLLIElement | null>(null)
-
-  const allRows = useMemo(
-    () => [...practitionerRows, ...clientRows],
-    [practitionerRows, clientRows]
-  )
-  const selectedRow = useMemo(
-    () =>
-      selectedCode
-        ? allRows.find((row) => row.assessmentCode === selectedCode && row.enabled) ?? null
-        : null,
-    [allRows, selectedCode]
-  )
 
   useEffect(() => {
     if (!selectableMode) return
@@ -124,6 +111,30 @@ export function StartAssessmentList({
             setError(null)
             setSelectedCode(row.assessmentCode)
           }}
+          action={
+            isSelected ? (
+              <ButtonRow
+                pending={pending}
+                error={error}
+                main={
+                  <Button
+                    kind="main"
+                    type="button"
+                    disabled={pending}
+                    pending={pending}
+                    pendingWords={STARTING}
+                    onClick={() => void launchRow(row)}
+                  >
+                    {startActionButtonLabel({
+                      assessmentCode: row.assessmentCode,
+                      assessmentName: row.assessmentName,
+                      backgroundInterviewInProgress,
+                    })}
+                  </Button>
+                }
+              />
+            ) : null
+          }
         />
       )
     }
@@ -151,16 +162,8 @@ export function StartAssessmentList({
     )
   }
 
-  const buttonLabel = selectedRow
-    ? startActionButtonLabel({
-        assessmentCode: selectedRow.assessmentCode,
-        assessmentName: selectedRow.assessmentName,
-        backgroundInterviewInProgress,
-      })
-    : null
-
   return (
-    <div className={cn(selectableMode && "pb-24")}>
+    <div>
       <section className="mb-8 space-y-3">
         <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
           Practitioner assessments
@@ -178,29 +181,6 @@ export function StartAssessmentList({
           {clientRows.map(renderRow)}
         </ul>
       </section>
-
-      {selectableMode && selectedRow && buttonLabel ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 py-3 backdrop-blur">
-          <div className="mx-auto max-w-3xl">
-            <ButtonRow
-              pending={pending}
-              error={error}
-              main={
-                <Button
-                  kind="main"
-                  type="button"
-                  disabled={pending}
-                  pending={pending}
-                  pendingWords={STARTING}
-                  onClick={() => void launchRow(selectedRow)}
-                >
-                  {buttonLabel}
-                </Button>
-              }
-            />
-          </div>
-        </div>
-      ) : null}
     </div>
   )
 }

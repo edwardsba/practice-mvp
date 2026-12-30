@@ -45,3 +45,12 @@ The review found these. Each is fixed in the shared part.
 Found while checking the fixes in the whole app: the blank session note crashed instead of opening, because lists couldn't be drawn on that kind of page. Fixed in the list's shared rule, and `record-list-guard` now checks every page a list is given.
 
 Checked in Chrome with the whole app running on made-up data, a real database and the real router, at 390 and 1200 px: saving, Back, Discard, rows, new notes, assessments from a blank note, drafts deleted, forms. 75 pages opened with no crash and nothing scrolling sideways. Not checked: Safari, an iPhone, sending, and stored PDFs.
+
+## BT.2.2: no floating buttons on a page
+
+Agreed by Ben, 30 Dec 2026, during his phone test. BT-14 is the one rule; PG-5, FM-14 and PH-5 point to it.
+
+- Start assessment, opened with an assessment chosen: its button sits straight under the chosen one. Removed: the bar fixed to the bottom of that page, the only one in the app.
+- Side panels and the full-size view keep their strip.
+- New guard `floating-guard`, with 8 planted faults and no page exceptions.
+- Privacy: no change.

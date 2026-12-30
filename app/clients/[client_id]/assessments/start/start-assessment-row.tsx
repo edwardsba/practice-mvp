@@ -1,5 +1,5 @@
 import Link from "next/link"
-import type { RefObject } from "react"
+import type { ReactNode, RefObject } from "react"
 
 import { ActionWithMessage } from "@/components/shared/messages"
 import { cn } from "@/lib/utils"
@@ -18,6 +18,7 @@ export function StartAssessmentRow({
   selectableMode = false,
   disabled = false,
   error,
+  action,
   rowRef,
 }: {
   name: string
@@ -31,6 +32,8 @@ export function StartAssessmentRow({
   selectableMode?: boolean
   disabled?: boolean
   error?: string | null
+  /** The chosen row's button, straight under it. */
+  action?: ReactNode
   rowRef?: RefObject<HTMLLIElement | null>
 }) {
   const rowClasses = cn(
@@ -82,6 +85,7 @@ export function StartAssessmentRow({
         ) : (
           button
         )}
+        {action ? <div className="p-4">{action}</div> : null}
       </li>
     )
   }

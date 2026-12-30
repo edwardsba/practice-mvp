@@ -444,7 +444,7 @@ Every screen is designed for a 390 px phone first, then widened for desktop.
 
 - **PH-1 Touch targets** are at least 44 × 44 px: buttons, radio rows, ⊕, value links and list rows.
 - **PH-2 One column** on phones. Side by side only for parts of one value, each at least 100 px wide at 375 px (for example Year | Age and Month | Day on a flexible date, or Year / Month / Day on a date of birth).
-- **PH-3 Inputs** use 16 px text, so iOS doesn't zoom in.
+- **PH-3 Anything typed in** uses 16 px text on a phone: every field, the text of a report and the letter editor. Under 16 px, an iPhone zooms the whole page in when it's tapped and leaves it zoomed, which pushes the buttons off the screen. The size comes from `lib/ui/field-look.ts`, and `lib/ui/fields-guard.selftest.ts` fails anything smaller.
 - **PH-4 Side panels and pop-ups.** Side panels follow PN-2: full screen on a phone, 560 px from 640 px up. A pop-up leaves 16 px at each side of a phone screen.
 - **PH-5 Footers** follow BT-14, so buttons never cover a question or ride on top of the keyboard.
 - **PH-6 Typing** never closes the keyboard or moves the page. Fields keep focus while typing.
@@ -1023,7 +1023,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
-| 30 Dec 2026 | DP-13, DP-11, PN-8, CP-12, TX-5 | One source for what each document says, used by its form, page and PDF. One request sends every document. The agreement's PDF is in the shared store. The old report format, the session note's hidden print copy and four send routes are retired | DOC.2 |
+| 30 Dec 2026 | DP-13, DP-11, PN-8, CP-12, TX-5, PH-3 | One source for what each document says, used by its form, page and PDF. One request sends every document. The agreement's PDF is in the shared store. The old report format, the session note's hidden print copy and four send routes are retired | DOC.2 |
 | 30 Dec 2026 | BT-1, BT-3, BT-5, BT-7, BT-8, BT-10, BT-12, BT-13, BT-14, TX-5, FM-8, FM-17, DP-11, DP-12, 13B | Two buttons sit side by side on a phone, main on the right; two at most, plus Remove; adding is always dashed; sentence case is checked; one part asks before unsaved work is lost; Add session note creates nothing until it's saved; Delete draft. The ☰ beside buttons is retired; no floating buttons on a page, only in a panel or the full-size view | BT.2 |
 | 29 Dec 2026 | DP-11, DP-10, PG-7, PG-8, BT-9, BT-10, BT-12, CP-12, MS-2, PV-5 | One process for every document: drafts, finalised versions, Update needed, Previous versions, and one preview that finalises, sends and downloads. The document menu, "Save and download" and "Save and send" are retired. No document is ever deleted | DOC.1 |
 | 29 Dec 2026 | DP-10 | A document is saved one way, and its own page does the download or opens the send panel; an older version's edit page opens that version | PD.1 |

@@ -47,3 +47,9 @@ A review by an agent that didn't build this found no high-severity fault. Fixed 
 - An ASSIST that wasn't done says "Not completed this session" in the PDF, not dashes.
 
 Not changed: choosing another funding approval on a saved acknowledgement keeps "Dear ..." as it was, because the letter may have been edited. Correct it in the letter.
+
+## After Ben's phone test, 30 Dec
+
+- **Buttons lost at the bottom of the preview.** The letter editor and the text of a SAGE-SR report were typed at 14 px. An iPhone zooms the page in for anything under 16 px and leaves it zoomed, so the preview that opened next had its edges and its buttons off the screen. Both are now 16 px on a phone, from the shared field look. The guard fails any smaller typing size, and any text editor without the shared one.
+- **ASSIST in the session note's PDF.** One that wasn't done printed "Not completed this session" with no name beside it. It now says ASSIST.
+- Measured in Chrome: no typing box under 16 px on 110 pages at 390 px, and the preview's buttons on screen at 320, 375, 390 and 844 px wide. The zoom itself happens only on an iPhone, so Ben checks that.

@@ -109,12 +109,14 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
             label: SCORE_WORDS.riskLevel,
             share: 165,
           }),
-          rows: !note.assistResult.assessmentResultId ? [] : [
+          rows: [
             {
               key: "ASSIST",
               cells: [
                 "ASSIST",
-                formatScore(note.assistResult.score, note.assistResult.maxScore),
+                note.assistResult.assessmentResultId
+                  ? formatScore(note.assistResult.score, note.assistResult.maxScore)
+                  : NOT_THIS_SESSION,
                 scoreTableText(note.assistResult.severity),
               ],
             },

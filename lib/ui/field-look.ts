@@ -118,13 +118,19 @@ export const fieldRadioLook =
   "block aspect-square size-4 shrink-0 rounded-full border border-muted-foreground text-primary shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
 
 /** Session notes long text. Inline is its own look, with no box. */
-export const fieldLongInlineLook = "w-full h-full min-h-[280px] resize-none border-0 p-0 shadow-none outline-none focus-visible:ring-0"
+export const fieldLongInlineLook = "w-full h-full min-h-[280px] text-base lg:text-sm resize-none border-0 p-0 shadow-none outline-none focus-visible:ring-0"
 
 export const fieldLongExpandedLook = "min-h-0 flex-1 resize-none"
 
+/**
+ * The size of anything typed (PH-3). Under 16 px, an iPhone zooms the whole page in and
+ * leaves it there, which pushes the buttons off the screen.
+ */
+export const fieldTypedTextLook = "text-base lg:text-sm"
+
 /** Typing in a document (FD-14). No box. */
 export const fieldDocumentLook =
-  "w-full resize-none overflow-hidden whitespace-pre-wrap rounded-md border border-transparent bg-transparent p-0 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground hover:border-input/50 focus-visible:border-input focus-visible:ring-3 focus-visible:ring-ring/50 print:border-none print:p-0 print:shadow-none"
+  "w-full resize-none overflow-hidden whitespace-pre-wrap rounded-md border border-transparent bg-transparent p-0 text-base leading-relaxed lg:text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input/50 focus-visible:border-input focus-visible:ring-3 focus-visible:ring-ring/50 print:border-none print:p-0 print:shadow-none"
 
 function borderColour(error?: boolean): string {
   return error ? fieldErrorLook : fieldBorderLook

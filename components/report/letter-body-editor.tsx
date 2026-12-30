@@ -11,6 +11,7 @@ import {
   letterToolbarButtonLook,
   letterToolbarIdleLook,
 } from "@/lib/ui/button-look"
+import { fieldTypedTextLook } from "@/lib/ui/field-look"
 import { cn } from "@/lib/utils"
 
 const NumberedHeading = Heading.extend({
@@ -80,8 +81,9 @@ export function LetterBodyEditor({
     editorProps: {
       attributes: {
         class: cn(
-          "report-letter-body prose prose-sm max-w-none text-sm leading-relaxed focus:outline-none",
-          "[&_h2]:text-sm [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2",
+          "report-letter-body max-w-none leading-relaxed focus:outline-none",
+          editable ? fieldTypedTextLook : "text-sm",
+          "[&_h2]:text-[1em] [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2",
           "[&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
         ),
       },

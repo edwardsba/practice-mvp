@@ -120,6 +120,8 @@ const LABEL_OWNERS = new Set([
 const LOOK_OWNERS = new Set([
   ...CONTROL_OWNERS,
   "components/shared/fields/answer-row.tsx",
+  // The letter is typed in a text editor of its own, at the shared size (PH-3).
+  "components/report/letter-body-editor.tsx",
   "components/shared/date-fields/date-field.tsx",
   "components/shared/date-fields/date-picker.tsx",
   "components/shared/date-fields/month-grid.tsx",
@@ -258,6 +260,12 @@ function primitiveSpecifier(specifier: string): boolean {
   return PRIMITIVE_IMPORTS.some((part) => specifier === `@/${part}` || specifier.endsWith(`/${part}`))
 }
 
+/** A phone's size comes from a class with no screen width in front of it. */
+function tooSmallToType(look: string): boolean {
+  const tokens = look.split(/\s+/)
+  return !tokens.includes("text-base") || tokens.some((token) => /^text-(xs|sm)$|^text-\[/.test(token))
+}
+
 export function checkFieldsSource(rel: string, source: string): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
   if (rel.endsWith(".selftest.ts") || rel.endsWith(".selftest.tsx")) return []
@@ -291,6 +299,17 @@ export function checkFieldsSource(rel: string, source: string): string[] {
     if (!fieldBaseLook.includes("lg:text-sm") || !fieldBaseLook.includes("text-base")) {
       hits.push(`${rel}: text size is not 16 px then 14 px from 1024 px`)
     }
+  }
+
+  // Under 16 px, an iPhone zooms the page in when a field is tapped, and leaves it there (PH-3).
+  if (rel === LOOK_FILE) {
+    for (const { name, parts } of fieldLookCombinations()) {
+      if (/^(answer|file)/.test(name)) continue
+      if (tooSmallToType(parts.join(" "))) hits.push(`${rel}: ${name} is typed in at under 16 px on a phone`)
+    }
+  }
+  if (/\buseEditor\(|contentEditable=/.test(source) && !/editable \? fieldTypedTextLook/.test(source)) {
+    hits.push(`${rel}: a text editor without the shared typing size`)
   }
 
   if (rel !== LOOK_FILE) {
@@ -498,6 +517,12 @@ function caught(source: string, needle: string, rel = "app/broken/page.tsx") {
 caught(`export function F() { return <input type="text" /> }`, "raw input")
 caught(`export function F() { return <select /> }`, "raw select")
 caught(`export function F() { return <textarea /> }`, "raw textarea")
+caught(`export function F() { const e = useEditor({ class: "text-sm" }); return <EditorContent editor={e} /> }`, "typing size", "components/report/broken.tsx")
+caught(`export function F() { return <div contentEditable={true} className="text-sm" /> }`, "typing size", "components/report/broken.tsx")
+assert.ok(tooSmallToType("w-full text-sm leading-relaxed"), "14 px typing")
+assert.ok(tooSmallToType("w-full leading-relaxed"), "typing with no size of its own")
+assert.ok(tooSmallToType("text-base text-sm"), "a second, smaller size")
+assert.ok(!tooSmallToType("text-base lg:text-sm"), "16 px on a phone")
 caught(`export function F() { return <input type="text" /> }`, "raw input", "components/client-background/broken.tsx")
 caught(`export function F() { return <select /> }`, "raw select", "components/shared/date-fields/broken.tsx")
 caught(`export function F() { return <textarea /> }`, "raw textarea", "app/q/broken.tsx")

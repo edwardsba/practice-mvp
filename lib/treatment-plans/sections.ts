@@ -14,6 +14,7 @@ import type { TreatmentPlanRow } from "@/lib/treatment-plans/types"
 
 /** Every heading and label of a treatment plan: its form, its page and its PDF (DP-13). */
 export const TREATMENT_PLAN_WORDS = {
+  document: "Treatment plan",
   details: "Treatment plan details",
   startDate: "Start date",
   endDate: "End date",

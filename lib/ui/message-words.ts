@@ -197,6 +197,15 @@ export function notCompletedThisSession(): string {
   return "Not completed this session"
 }
 
+/** A report from before letters were saved with it. */
+export function reportNeedsLetter(): string {
+  return "This report has no letter yet. Open Edit and save it, then finalise."
+}
+
+export function clientEmailChanged(): string {
+  return couldNot("send", "the email", "The client’s email address has changed. Open the page again.")
+}
+
 export function noTreatmentPlan(): string {
   return "No treatment plan"
 }

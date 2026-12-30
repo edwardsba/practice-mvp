@@ -94,7 +94,7 @@ async function main() {
     mseResults: [],
     assistResults: [],
     btpResults: [],
-    letterBodyJson: null,
+    letterBodyJson: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Made-up letter" }] }] },
     therapeuticTarget: null,
     behaviouralTargets: [],
     assistEnabled: false,
@@ -161,9 +161,15 @@ async function main() {
     testContext.practiceId = practiceId
     assert.equal(mails.length, before, `${kind}: a refusal sends nothing`)
 
-    assert.deepEqual(await (await sendDocumentEmail(post(words), kind, id)).json(), { sent: true })
+    const onlyTo = kind === "crisis_plan" || kind === "treatment_plan"
+    if (onlyTo) {
+      assert.equal((await sendDocumentEmail(post(words), kind, id)).status, 409, `${kind}: only to the client`)
+      assert.equal(mails.length, before)
+    }
+    const sendTo = onlyTo ? to : words.to
+    assert.deepEqual(await (await sendDocumentEmail(post({ ...words, to: sendTo }), kind, id)).json(), { sent: true })
     const mail = mails.at(-1)!
-    assert.equal(mail.to, "someone@example.com")
+    assert.equal(mail.to, sendTo)
     assert.equal(mail.subject, "From Test practice")
     assert.equal(mail.text.replace(/\{\w+\}/, "").trim(), `${greeting}\n\nPat Test`)
     const stored = await documentPdf(kind, id, practiceId)
@@ -176,6 +182,17 @@ async function main() {
     (await loadDocumentSend("sage_sr_report", sage!.sageSrDiagnosticReportId, context))!.templateVariables.report_title_lower,
     "SAGE-SR diagnostic report"
   )
+
+  // A report from before letters can be read, but is never finalised without one.
+  const older = await report("client")
+  await db
+    .update(s.simpleReports)
+    .set({ valuesSnapshotJson: { ...snapshot, letterBodyJson: null } } as never)
+    .where(eq(s.simpleReports.simpleReportId, older))
+  const { seen } = await previewPdf("report", older, practiceId)
+  const stored = files.size
+  assert.match(JSON.stringify(await finaliseVersion(context, "report", older, seen).catch((error) => String(error))), /no letter yet/)
+  assert.equal(files.size, stored, "nothing is stored")
 
   // What never leaves by email, and what doesn't exist.
   const nowhere = "00000000-0000-4000-8000-000000000000"

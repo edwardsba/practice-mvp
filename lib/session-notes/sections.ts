@@ -7,6 +7,7 @@ import { noTreatmentPlan } from "@/lib/ui/message-words"
 
 /** Every heading and label of a session note: its page and its PDF (DP-13). */
 export const SESSION_NOTE_WORDS = {
+  document: "Confidential session note",
   mse: "Mental status examination",
   lramp: "LRAMP",
   mood: "Mood assessment",

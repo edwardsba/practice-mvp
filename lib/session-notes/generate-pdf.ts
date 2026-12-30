@@ -29,7 +29,7 @@ export function generateSessionNotePdf(
 
   return makePdf(
     {
-      title: "Confidential session note",
+      title: SESSION_NOTE_WORDS.document,
       draft,
       clientName: clientNameOnRecord({
         firstName: note.clientFirstName,

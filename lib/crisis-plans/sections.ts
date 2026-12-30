@@ -13,6 +13,7 @@ import { chosenWords, type DocumentContact, type DocumentSection } from "@/lib/d
 
 /** Every heading and label of a crisis plan: its form, its page and its PDF (DP-13). */
 export const CRISIS_PLAN_WORDS = {
+  document: "Crisis plan",
   details: "Crisis plan details",
   dateOfPlan: "Date of plan",
   contacts: "Emergency contacts",
@@ -30,7 +31,7 @@ export const CRISIS_PLAN_WORDS = {
 } as const
 
 /** The crisis plan, as another document names it. */
-export const CRISIS_PLAN_LINE = { label: "Crisis plan", empty: "No current crisis plan" } as const
+export const CRISIS_PLAN_LINE = { label: CRISIS_PLAN_WORDS.document, empty: "No current crisis plan" } as const
 
 export function crisisPlanLine(
   plan: { versionNumber: number; dateOfPlan: string } | null | undefined

@@ -299,7 +299,8 @@ export function SuicideAttemptsFields({
             label="Notes"
             value={item.notes ?? ""}
             onChange={(notes) => updateRow(index, { notes })}
-            placeholder="Method, circumstances, etc. These notes print in the plan’s PDF"
+            placeholder="Method, circumstances, etc."
+            hint="These notes print in the plan’s PDF."
           />
           <RemoveEntry entry="suicide attempt" onClick={() => removeRow(index)} />
         </CardGroup>

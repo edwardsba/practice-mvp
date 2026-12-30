@@ -26,7 +26,7 @@ export function SessionNotesEditor({
   const openButtonRef = useRef<HTMLButtonElement | null>(null)
 
   const sharedFieldProps = {
-    label: "Practitioner notes",
+    label: SESSION_NOTE_WORDS.notes,
     hideLabel: true as const,
     value: notes,
     onChange: onNotesChange,

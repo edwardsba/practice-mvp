@@ -1,5 +1,6 @@
 "use client"
 
+import { CONTACT_WORDS } from "@/lib/documents/sections"
 import { emptyList } from "@/lib/ui/message-words"
 import { EmptyLine } from "@/components/shared/messages"
 import { useState } from "react"
@@ -140,14 +141,14 @@ export function EmergencyContactsFormFields({
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField
               id={`contact_role_${index}`}
-              label="Role"
+              label={CONTACT_WORDS.role}
               value={contact.role}
               onChange={(role) => updateRow(index, "role", role)}
               placeholder="e.g. Partner"
             />
             <TextField
               id={`contact_name_${index}`}
-              label="Name"
+              label={CONTACT_WORDS.name}
               value={contact.name}
               onChange={(name) => updateRow(index, "name", name)}
               placeholder="Full name"
@@ -155,14 +156,14 @@ export function EmergencyContactsFormFields({
             />
             <TextField
               id={`contact_phone_${index}`}
-              label="Phone"
+              label={CONTACT_WORDS.phone}
               value={contact.phone}
               onChange={(phone) => updateRow(index, "phone", phone)}
               placeholder="Phone number"
             />
             <TextField
               id={`contact_email_${index}`}
-              label="Email"
+              label={CONTACT_WORDS.email}
               value={contact.email}
               onChange={(email) => updateRow(index, "email", email)}
               placeholder="Email address"

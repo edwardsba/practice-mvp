@@ -14,6 +14,7 @@ import type { AgreementBlock } from "@/lib/agreement/types"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { db } from "@/lib/db"
 import { readPdf, storePdf } from "@/lib/documents/pdf-store"
+import { InternalError } from "@/lib/ui/user-message"
 
 function sha256Hex(buffer: Buffer): string {
   return createHash("sha256").update(buffer).digest("hex")
@@ -93,6 +94,8 @@ export async function ensureAgreementPdfStored(
       buffer: await readPdf("agreement", row.pdfStoragePath),
     }
   }
+
+  if (row.pdfStoragePath) throw new InternalError("An agreement PDF has no fingerprint")
 
   const buffer = await generateAgreementPdf({
     practiceName: row.practiceName,

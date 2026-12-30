@@ -57,7 +57,7 @@ export async function generateTreatmentPlanPdf(
 
   return makePdf(
     {
-      title: "Treatment plan",
+      title: TREATMENT_PLAN_WORDS.document,
       draft,
       clientName: clientNameOnRecord({ firstName: client.firstName, lastName: client.lastName }),
       dateOfBirth: client.dateOfBirth,

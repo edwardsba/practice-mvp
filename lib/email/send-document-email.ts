@@ -11,7 +11,7 @@ import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 import { sendClientEmail } from "@/lib/email/send-email"
 import { buildResolvedPlainEmailBodies } from "@/lib/email/templates"
 import { logError } from "@/lib/log-error"
-import { couldNot } from "@/lib/ui/message-words"
+import { clientEmailChanged, couldNot } from "@/lib/ui/message-words"
 import { messageForUser } from "@/lib/ui/user-message"
 
 type Signed = Pick<PractitionerContext, "practiceId" | "practitionerProfileId">
@@ -69,9 +69,10 @@ export async function sendDocumentEmail(
     const version = await findVersion(kind, id, context.practiceId)
     if (!version) return refuse("Not found.", 404)
 
-    const { templateVariables } = await email.load(version, sender)
+    const { to: theirs, templateVariables } = await email.load(version, sender)
     // Only ever the stored PDF of a finalised document. A draft is refused here.
     const { pdf, filename, clientId } = await documentPdf(kind, id, context.practiceId)
+    if (email.onlyTo && to !== theirs) return refuse(clientEmailChanged(), 409)
     const result = await sendClientEmail({
       practiceId: context.practiceId,
       practitionerProfileId: context.practitionerProfileId,

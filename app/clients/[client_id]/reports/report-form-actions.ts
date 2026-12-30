@@ -75,6 +75,7 @@ async function buildReportValues(
   }
 
   const letterBodyJson = await resolveLetterBodyJson({
+    practiceId,
     templateKey: parsed.values.snapshot.templateKey,
     snapshot: parsed.values.snapshot,
     existingDraftReportId,

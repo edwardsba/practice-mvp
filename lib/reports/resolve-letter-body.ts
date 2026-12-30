@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 
 import { simpleReports } from "@/db/schema"
 import { db } from "@/lib/db"
@@ -12,12 +12,14 @@ import type { ReportSnapshot } from "@/lib/reports/snapshot"
 import { resolveTemplateKey } from "@/lib/reports/templates"
 
 export async function resolveLetterBodyJson({
+  practiceId,
   templateKey,
   snapshot,
   existingDraftReportId,
   previousVersionId,
   formLetterBodyJson,
 }: {
+  practiceId: string
   templateKey: string
   snapshot: ReportSnapshot
   existingDraftReportId: string | null
@@ -33,7 +35,12 @@ export async function resolveLetterBodyJson({
     const [row] = await db
       .select({ letterBodyJson: simpleReports.letterBodyJson })
       .from(simpleReports)
-      .where(eq(simpleReports.simpleReportId, existingDraftReportId))
+      .where(
+        and(
+          eq(simpleReports.simpleReportId, existingDraftReportId),
+          eq(simpleReports.practiceId, practiceId)
+        )
+      )
       .limit(1)
     const draftBody = parseLetterBodyJson(row?.letterBodyJson)
     if (draftBody) {
@@ -45,7 +52,9 @@ export async function resolveLetterBodyJson({
     const [row] = await db
       .select({ letterBodyJson: simpleReports.letterBodyJson })
       .from(simpleReports)
-      .where(eq(simpleReports.simpleReportId, previousVersionId))
+      .where(
+        and(eq(simpleReports.simpleReportId, previousVersionId), eq(simpleReports.practiceId, practiceId))
+      )
       .limit(1)
     const previousBody = parseLetterBodyJson(row?.letterBodyJson)
     if (previousBody) {

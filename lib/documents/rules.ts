@@ -50,6 +50,7 @@ import {
 } from "@/lib/treatment-plans/generate-pdf"
 import type { TreatmentPlanLinked } from "@/lib/treatment-plans/sections"
 import { rowToTreatmentPlan } from "@/lib/treatment-plans/serialize"
+import { reportNeedsLetter } from "@/lib/ui/message-words"
 import { UserMessage } from "@/lib/ui/user-message"
 
 /** A document made from what is saved: how to draw it, its file name, and what to freeze. */
@@ -77,6 +78,8 @@ export type EmailSender = { practiceId: string; practiceName: string; practition
 export type DocumentEmail = {
   type: DocumentSend["kind"]
   emailed: Extract<AuditEventKind, { eventType: `${string}.emailed` }>
+  /** It only ever goes to the client's own address, so no other is accepted. */
+  onlyTo?: true
   /** Said when there is no address, or null when one can be typed in. */
   noAddress: string | null
   load: (
@@ -85,9 +88,16 @@ export type DocumentEmail = {
   ) => Promise<Pick<DocumentSend, "to" | "addressOptions" | "templateVariables">>
 }
 
+/** Nothing is emailed about a client who has been archived. */
+async function emailClientOf(clientId: string, practiceId: string) {
+  const client = await clientOf(clientId, practiceId)
+  if (!client.isActive) throw missing()
+  return client
+}
+
 /** A plan goes to the client. */
 async function planEmail(version: VersionRow, sender: EmailSender) {
-  const client = await clientOf(version.clientId, sender.practiceId)
+  const client = await emailClientOf(version.clientId, sender.practiceId)
   return {
     to: client.email?.trim() ?? "",
     addressOptions: [],
@@ -101,7 +111,7 @@ async function planEmail(version: VersionRow, sender: EmailSender) {
 
 /** A title inside a sentence. SAGE-SR and other initials keep their capitals. */
 const inSentence = (title: string) =>
-  title.replace(/\S+/g, (word) => (/^[A-Z]{2,}(-[A-Z]+)*$/.test(word) ? word : word.toLowerCase()))
+  title.replace(/\S+/g, (word) => (/[A-Z]{2}/.test(word) ? word : word.toLowerCase()))
 
 const reportWords = (client: Client, title: string, recipient: string, sender: EmailSender) => ({
   recipient_name: recipient,
@@ -125,7 +135,7 @@ async function reportEmail(version: VersionRow, sender: EmailSender) {
     .limit(1)
   const snapshot = parseReportSnapshot(row?.valuesSnapshotJson)
   if (!row || !snapshot) throw missing()
-  const client = await clientOf(version.clientId, sender.practiceId)
+  const client = await emailClientOf(version.clientId, sender.practiceId)
   const toReferrer = row.recipientType === "referrer"
   const addressOptions =
     toReferrer && row.fundingApprovalId
@@ -152,7 +162,7 @@ async function sageSrEmail(version: VersionRow, sender: EmailSender) {
     to: "",
     addressOptions: [],
     templateVariables: reportWords(
-      await clientOf(version.clientId, sender.practiceId),
+      await emailClientOf(version.clientId, sender.practiceId),
       REPORT_TEMPLATE_LABELS.sage_sr_diagnostic,
       "Colleague",
       sender
@@ -169,6 +179,7 @@ async function clientOf(clientId: string, practiceId: string) {
       preferredName: clients.preferredName,
       lastName: clients.lastName,
       email: clients.email,
+      isActive: clients.isActive,
       dateOfBirth: clients.dateOfBirth,
     })
     .from(clients)
@@ -266,6 +277,7 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
     email: {
       type: "crisis_plan",
       emailed: { eventType: "crisis_plan.emailed", entityType: "crisis_plan" },
+      onlyTo: true,
       noAddress: "No email on file",
       load: planEmail,
     },
@@ -305,6 +317,7 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
     email: {
       type: "treatment_plan",
       emailed: { eventType: "treatment_plan.emailed", entityType: "treatment_plan" },
+      onlyTo: true,
       noAddress: "No email on file",
       load: planEmail,
     },
@@ -359,7 +372,11 @@ export const DOCUMENT_RULES: Record<VersionedKind, DocumentRule> = {
       if (!snapshot) throw missing()
       const client = await clientOf(version.clientId, practiceId)
       return {
-        draw: () => generateReportPdf(snapshot, draft),
+        draw: async () => {
+          // The PDF is kept for good, so a report from before letters is never kept without one.
+          if (!draft && !snapshot.letterBodyJson) throw new UserMessage(reportNeedsLetter())
+          return generateReportPdf(snapshot, draft)
+        },
         filename: buildReportFilename(
           snapshot,
           row?.reportDate ?? null,

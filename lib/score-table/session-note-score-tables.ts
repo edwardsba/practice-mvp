@@ -41,7 +41,7 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
   mood: ScoreTableData
   asq: ScoreTableData
   btp: ScoreTableData
-  /** Left out when the ASSIST wasn't done this session. */
+  /** Left out when the client's plan doesn't include the ASSIST. */
   assist: ScoreTableData | null
 } {
   return {
@@ -109,7 +109,7 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
             label: SCORE_WORDS.riskLevel,
             share: 165,
           }),
-          rows: [
+          rows: !note.assistResult.assessmentResultId ? [] : [
             {
               key: "ASSIST",
               cells: [

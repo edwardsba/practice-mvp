@@ -18,7 +18,7 @@ export function generateCrisisPlanPdf(
 ): Promise<Buffer> {
   return makePdf(
     {
-      title: "Crisis plan",
+      title: CRISIS_PLAN_WORDS.document,
       draft,
       clientName,
       details: [

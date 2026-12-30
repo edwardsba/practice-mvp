@@ -10,7 +10,7 @@ Built by Claude on `test/doc-2`, from `main` at `74fc7922`. Agreed by Ben, 30 De
 - **The LRAMP's summary** prints in the session note's PDF.
 - **Suicide attempt notes** still print in the treatment plan's PDF. The field now says so. It used to say they didn't.
 - **A referral acknowledgement's letter** can be edited. The Edit page showed the letter open to write, but Save kept none of it.
-- **Wording.** "Treatment plan details" (was "Meta details"); "Therapeutic target and goals" and "Practitioner notes" in the PDFs too; "Things to do when I am unwell"; a crisis plan's PDF gives its version; a progress report's PDF has the heading "Treatment plan progress"; the same empty words everywhere; "Practise" as a verb; support services in sentence case; emergency numbers written "Lifeline: 13 11 14". No number or address changed.
+- **Wording.** "Treatment plan details" (was "Meta details"); "Therapeutic target and goals" and "Practitioner notes" in the PDFs too; "Things to do when I am unwell"; a crisis plan's PDF gives its version; a progress report's PDF has the heading "Treatment plan progress"; the same empty words everywhere; "Practise" as a verb; support services in sentence case, with "inpatient stay" for "instay"; "MindSpot"; the session note's score columns are "Severity" and "Screen outcome", not "Rating" and "Details"; emergency numbers written "Lifeline: 13 11 14". No number or address changed.
 - An email about a SAGE-SR report says "SAGE-SR", not "sage-sr".
 
 ## Removed
@@ -31,5 +31,19 @@ The LRAMP's summary now prints in a session note's PDF. That PDF is never emaile
 ## Checked
 
 - `lib/documents/send-document.db.selftest.ts` sends every kind on a database in memory: a draft is refused, another practice's document isn't found, and what is sent is the stored PDF. For the agreement: three requests at once keep one PDF, a changed file is refused, and a missing one is never made again.
-- `lib/documents/document-words-guard.selftest.ts`: 12 planted faults, no page exceptions. `document-guard` gained four.
+- `lib/documents/document-words-guard.selftest.ts`: 26 planted faults, no page exceptions. `document-guard` gained four.
 - The whole app in Chrome at 390 px, with stand-in storage and email: each document written, previewed, finalised and sent.
+
+## After the separate review
+
+A review by an agent that didn't build this found no high-severity fault. Fixed in the shared parts:
+
+- The words guard knew only the headings that existed, and missed new ones. It now fails any typed heading, through a constant, a choice of two, or nested words.
+- Two sets of field names were still typed: the notes box and the emergency contacts.
+- "These notes print in the plan's PDF" was grey text that went once you typed. It is now a line under the field that stays.
+- A test report from before letters could have been finalised with no letter in it. Finalise now says to open Edit and save first.
+- A plan is emailed only to the client's address on file. The server used to accept whatever the page sent.
+- Finding a report's earlier letter checks the practice. No email goes out about an archived client.
+- An ASSIST that wasn't done says "Not completed this session" in the PDF, not dashes.
+
+Not changed: choosing another funding approval on a saved acknowledgement keeps "Dear ..." as it was, because the letter may have been edited. Correct it in the letter.

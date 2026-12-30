@@ -131,7 +131,7 @@ export function getBtpResultsFromSnapshot(snapshot: ReportSnapshot): BtpReportRe
   return snapshot.btpResults ?? []
 }
 
-export const REPORT_TITLE = "Progress report"
+export const REPORT_TITLE = "Progress Report"
 
 /** Report list display: prefer the stored report type name, fall back to legacy label. */
 export function formatReportType(reportTypeName: string | null | undefined): string {

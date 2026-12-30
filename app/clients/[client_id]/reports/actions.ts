@@ -711,7 +711,7 @@ export async function buildSnapshot(
   const crisisPlanDate = activeCrisisPlan?.dateOfPlan ?? null
 
   return {
-    reportTitle: reportTitle?.trim() || "Progress report",
+    reportTitle: reportTitle?.trim() || "Progress Report",
     templateKey: resolveTemplateKey(templateKey),
     generatedAt: new Date().toISOString(),
     reportDate: reportDate?.trim() || todayDateString(),

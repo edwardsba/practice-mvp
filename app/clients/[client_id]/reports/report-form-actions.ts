@@ -116,7 +116,7 @@ async function parseReportForm(
     String(formData.get("template_key") ?? "")
   )
   const reportTitle =
-    String(formData.get("report_title") ?? "").trim() || "Progress report"
+    String(formData.get("report_title") ?? "").trim() || "Progress Report"
   const reportDate =
     String(formData.get("report_date") ?? "").trim() || todayDateString()
 

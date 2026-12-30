@@ -238,7 +238,7 @@ export function ReportForm({
   const selectedReportType =
     reportTypes.find((rt) => rt.reportTypeId === reportTypeId) ?? null
   const templateKey = resolveTemplateKey(selectedReportType?.templateKey)
-  const reportTitle = selectedReportType?.name ?? "Progress report"
+  const reportTitle = selectedReportType?.name ?? "Progress Report"
   const isReferralAck = templateKey === "referral_acknowledgement"
   const isSageDiagnostic = templateKey === "sage_sr_diagnostic"
   const isBackground = templateKey === "background_report"

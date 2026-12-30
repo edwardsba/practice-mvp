@@ -1,6 +1,6 @@
 # DOC.2: one source for each document
 
-Built by Claude on `test/doc-2`, from `main` at `74fc7922`. Agreed by Ben, 30 Dec 2026. No migration. One change to saved data, the report type names, waits for Ben's own go ahead.
+Built by Claude on `test/doc-2`, from `main` at `74fc7922`. Agreed by Ben, 30 Dec 2026. No migration and no change to saved data. Report type names keep their capitals (Ben, 30 Dec).
 
 ## What changed
 

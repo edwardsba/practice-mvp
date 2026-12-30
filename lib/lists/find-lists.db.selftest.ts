@@ -94,13 +94,14 @@ async function main() {
       .organisationId
   const bay = await organisation(mine, "Bay Rooms")
   const harbour = await organisation(mine, "Harbour Clinic")
-  for (const organisationId of [bay, harbour]) {
+  for (const organisationId of [bay, harbour, bay]) {
     await db.insert(s.professionalOrganisationLinks).values({ professionalId: robin, organisationId })
   }
   const people = await find("professionals", { count: 50 })
   assert.deepEqual(people.keys, [zoe, robin])
   assert.equal(people.total, 2)
   assert.ok(JSON.stringify(people.list.items[1]).includes("Dr Robin Sample"))
+  assert.ok(JSON.stringify(people.list.items[1]).includes('"Bay Rooms, Harbour Clinic"'), "a clinic linked twice is named once")
   assert.deepEqual((await find("professionals", { search: "harbour", count: 50 })).keys, [robin])
   assert.deepEqual((await find("organisations", { search: "bay", count: 50 })).keys, [bay])
 
@@ -118,6 +119,19 @@ async function main() {
   assert.equal(await missingFromPractice(mine, { client: ola, appointment: past }), "Appointment not found.", "another client's")
   assert.equal(await missingFromPractice(mine, { organisation: [bay, "not-an-id"] }), "Organisation not found.")
   assert.equal(await clientInPractice("", mine), false)
+  const requirement = async (practiceId: string) => {
+    const [approvalType] = await db.insert(s.fundingApprovalTypes).values({ practiceId, name: "Plan" }).returning()
+    const [line] = await db
+      .insert(s.fundingApprovalTypeReports)
+      .values({ fundingApprovalTypeId: approvalType!.fundingApprovalTypeId, appointmentNumber: 6, reportType: "Progress" } as never)
+      .returning()
+    return line!.reportRequirementId
+  }
+  assert.equal(await missingFromPractice(mine, { reportRequirement: await requirement(mine) }), null)
+  assert.equal(
+    await missingFromPractice(mine, { reportRequirement: await requirement(other) }),
+    "Reporting requirement not found."
+  )
 
   // --- and the saves themselves ---
   const { upsertClaim, upsertFundingApproval } = await import("@/lib/actions/funding")

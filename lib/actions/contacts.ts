@@ -253,7 +253,12 @@ export async function getProfessionals(practiceId: string, ask?: ListAsk) {
 
   return rows.map((row) => ({
     ...row,
-    organisations: links.filter((link) => link.professionalId === row.professionalId),
+    // One line for a clinic, however many times they are linked to it.
+    organisations: links.filter(
+      (link, index) =>
+        link.professionalId === row.professionalId &&
+        links.findIndex((other) => other.professionalId === link.professionalId && other.name === link.name) === index
+    ),
   }))
 }
 

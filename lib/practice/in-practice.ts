@@ -1,6 +1,6 @@
 import "server-only"
 
-import { and, eq, sql, type AnyColumn } from "drizzle-orm"
+import { and, eq, sql, type AnyColumn, type SQL } from "drizzle-orm"
 import type { PgTable } from "drizzle-orm/pg-core"
 
 import {
@@ -12,6 +12,7 @@ import {
   clientRelationshipRecords,
   clients,
   fundingApprovals,
+  fundingApprovalTypeReports,
   fundingApprovalTypes,
   practitionerPracticeMemberships,
   professionalOrganisations,
@@ -36,6 +37,13 @@ const RECORDS = {
   historyEntry: { table: clientEventRecords, id: clientEventRecords.eventRecordId, practice: clientEventRecords.practiceId, client: clientEventRecords.clientId, called: "History entry" },
   claimType: { table: claimTypes, id: claimTypes.claimTypeId, practice: claimTypes.practiceId, called: "Claim type" },
   fundingApprovalType: { table: fundingApprovalTypes, id: fundingApprovalTypes.fundingApprovalTypeId, practice: fundingApprovalTypes.practiceId, called: "Funding approval type" },
+  // A line of a funding approval type, so the practice is the type's.
+  reportRequirement: {
+    table: fundingApprovalTypeReports,
+    id: fundingApprovalTypeReports.reportRequirementId,
+    practice: sql`(select t.practice_id from ${fundingApprovalTypes} t where t.funding_approval_type_id = ${fundingApprovalTypeReports.fundingApprovalTypeId})`,
+    called: "Reporting requirement",
+  },
   reportType: { table: reportTypes, id: reportTypes.reportTypeId, practice: reportTypes.practiceId, called: "Report type" },
   appointmentType: { table: appointmentTypes, id: appointmentTypes.appointmentTypeId, practice: appointmentTypes.practiceId, called: "Appointment type" },
   membership: { table: practitionerPracticeMemberships, id: practitionerPracticeMemberships.membershipId, practice: practitionerPracticeMemberships.practiceId, called: "Practice" },
@@ -44,7 +52,7 @@ const RECORDS = {
   profession: { table: professions, id: professions.professionId, practice: professions.practiceId, called: "Profession" },
 } satisfies Record<
   string,
-  { table: PgTable; id: AnyColumn; practice: AnyColumn; client?: AnyColumn; called: string }
+  { table: PgTable; id: AnyColumn; practice: AnyColumn | SQL; client?: AnyColumn; called: string }
 >
 
 type RecordKind = keyof typeof RECORDS
@@ -58,7 +66,7 @@ export async function missingFromPractice(
 ): Promise<string | null> {
   const clientId = typeof wanted.client === "string" ? wanted.client : null
   for (const [kind, ids] of Object.entries(wanted) as [RecordKind, Ids][]) {
-    const record: { table: PgTable; id: AnyColumn; practice: AnyColumn; client?: AnyColumn; called: string } =
+    const record: { table: PgTable; id: AnyColumn; practice: AnyColumn | SQL; client?: AnyColumn; called: string } =
       RECORDS[kind]
     for (const id of new Set([ids].flat())) {
       if (!id) continue
@@ -69,7 +77,7 @@ export async function missingFromPractice(
             .where(
               and(
                 eq(record.id, id),
-                eq(record.practice, practiceId),
+                sql`${record.practice} = ${practiceId}`,
                 record.client && clientId ? eq(record.client, clientId) : undefined,
                 kind === "client" ? eq(clients.isActive, true) : undefined
               )

@@ -52,21 +52,3 @@ export function clientNameOnRecord(
   const last = trimName(client.lastName)
   return [first, last].filter(Boolean).join(" ")
 }
-
-/** Clients search: first, last, preferred, and first last without brackets. */
-export function clientNameMatchesSearch(client: ClientNameFields, query: string): boolean {
-  const needle = query.trim().toLowerCase()
-  if (!needle) return true
-  const first = trimName(client.firstName).toLowerCase()
-  const last = trimName(client.lastName).toLowerCase()
-  const preferred = trimName(client.preferredName).toLowerCase()
-  const firstLast = [first, last].filter(Boolean).join(" ")
-  const screen = clientNameOnScreen(client).toLowerCase()
-  return (
-    first.includes(needle) ||
-    last.includes(needle) ||
-    preferred.includes(needle) ||
-    firstLast.includes(needle) ||
-    screen.includes(needle)
-  )
-}

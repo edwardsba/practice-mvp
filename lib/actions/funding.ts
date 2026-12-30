@@ -2052,17 +2052,20 @@ export async function attachFundingApprovalToClaim(
   })
   if (missing) return { error: missing }
 
-  await db.transaction(async (tx) => {
-    await tx
+  const attached = await db.transaction(async (tx) => {
+    const [updated] = await tx
       .update(fundingApprovals)
       .set({ claimId, updatedAt: new Date() })
       .where(
         and(
           eq(fundingApprovals.fundingApprovalId, fundingApprovalId),
           eq(fundingApprovals.practiceId, context.practiceId),
-          eq(fundingApprovals.clientId, clientId)
+          eq(fundingApprovals.clientId, clientId),
+          eq(fundingApprovals.isActive, true)
         )
       )
+      .returning({ id: fundingApprovals.fundingApprovalId })
+    if (!updated) return false
     await recordAudit(tx, {
       practiceId: context.practiceId,
       userId: context.userId,
@@ -2071,7 +2074,9 @@ export async function attachFundingApprovalToClaim(
       entityType: "funding_approval",
       entityId: fundingApprovalId,
     })
+    return true
   })
+  if (!attached) return { error: "Funding approval not found." }
 
   revalidatePath(`/clients/${clientId}`)
   revalidatePath(`/clients/${clientId}/claims`)

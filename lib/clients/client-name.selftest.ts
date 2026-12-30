@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 
 import {
   clientFirstNameOnScreen,
-  clientNameMatchesSearch,
   clientNameOnRecord,
   clientNameOnScreen,
   clientNameToGreet,
@@ -48,10 +47,6 @@ assert.equal(clientNameOnRecord({ firstName: "Alexandra", lastName: "Sample" }),
 assert.doesNotMatch(clientNameOnScreen(withPreferred), /,/)
 assert.doesNotMatch(clientNameOnRecord(withPreferred), /,/)
 
-assert.equal(clientNameMatchesSearch(withPreferred, "alex"), true)
-assert.equal(clientNameMatchesSearch(withPreferred, "sample"), true)
-assert.equal(clientNameMatchesSearch(withPreferred, "alexandra sample"), true)
-assert.equal(clientNameMatchesSearch(withPreferred, "nobody"), false)
 
 const greeting = resolveTemplate("Hi {client_first_name},", {
   client_first_name: clientNameToGreet(withPreferred),

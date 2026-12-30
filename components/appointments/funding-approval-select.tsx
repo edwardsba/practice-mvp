@@ -26,7 +26,11 @@ export function FundingApprovalSelect({
 }) {
   const [options, setOptions] = useState<FundingApprovalOption[]>([])
   const [loading, setLoading] = useState(false)
-  const [selectedValue, setSelectedValue] = useState(defaultValue ?? "")
+  const [chosen, setChosen] = useState(defaultValue ?? "")
+  // An approval chosen for one client is let go once another client's have loaded.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  const selectedValue =
+    loadedFor !== clientId || options.some((option) => option.fundingApprovalId === chosen) ? chosen : ""
 
   useEffect(() => {
     if (!clientId) {
@@ -41,6 +45,7 @@ export function FundingApprovalSelect({
       .then((results) => {
         if (!cancelled) {
           setOptions(results)
+          setLoadedFor(clientId)
         }
       })
       .finally(() => {
@@ -83,7 +88,7 @@ export function FundingApprovalSelect({
         label="Funding approval"
         name="funding_approval_id"
         value={selectedValue}
-        onChange={setSelectedValue}
+        onChange={setChosen}
         disabled={loading}
       >
         <option value="">No funding approval (private)</option>

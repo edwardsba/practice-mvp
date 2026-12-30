@@ -131,6 +131,7 @@ async function parseReportForm(
   const missing = await missingFromPractice(practiceId, {
     client: clientId,
     fundingApproval: fundingApprovalId,
+    reportRequirement: reportRequirementId,
     reportType: reportTypeId,
     appointment: appointmentIds,
   })

@@ -39,3 +39,12 @@ Less is sent: a long list sends 50 rows, not every client. The words typed in a 
 - `components/shared/record-list/find-list.dom.selftest.tsx` presses the search, Show more, a filter, a failed load and the menu.
 - New guards, each shown planted faults: `one-part-guard`, `in-practice-guard`, and new rules in `record-list-guard` and `client-name-guard`.
 - The whole app in Chrome at 390 and 1280 px: 52 addresses photographed, 90 pages crawled with no errors, the panel forms pressed through again, a list of 133 clients, slow pages, and a database that was down and came back.
+
+## Found when checking it over
+
+The separate review was stopped before it reported, so Claude, who built the round, compared each list and save with `main` instead. Fixed:
+
+- A professional linked to one clinic twice showed it twice in the list.
+- A deleted funding approval could have been attached to a claim.
+- A report could name another practice's reporting requirement.
+- Changing the client on an appointment kept the first client's funding approval behind the scenes. It is let go now, and the new check would have refused it.

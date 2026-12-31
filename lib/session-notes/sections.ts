@@ -19,6 +19,16 @@ export const SESSION_NOTE_WORDS = {
   next: "Next appointment",
   signature: "Practitioner signature",
   noNext: "No upcoming appointment",
+  // Only on the page. The PDF keeps its own sections.
+  assessments: "Assessments",
+  plans: "Plans",
+  plan: "Plan",
+  treatmentPlan: "Treatment plan",
+  details: "Details",
+  kind: "Session note",
+  last: "Last session's note",
+  thisSession: "This session",
+  questionnaire: "Pre-session questionnaire",
 } as const
 
 /** When the LRAMP was done, as its card and the PDF say it. */

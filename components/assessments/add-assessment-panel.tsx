@@ -12,6 +12,7 @@ import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-
 import { SidePanel } from "@/components/shared/side-panel"
 import { whatNext, type AddAssessmentRow } from "@/lib/assessments/add-assessment-rows"
 import { loadAddAssessment } from "@/lib/assessments/load-add-assessment"
+import type { AssessmentNote } from "@/lib/navigation/panel-url"
 import { couldNot, emptyList, LOADING, STARTING } from "@/lib/ui/message-words"
 import { panelTextLinkLook } from "@/lib/ui/button-look"
 
@@ -27,10 +28,13 @@ const midSentence = (row: AddAssessmentRow) => ("interview" in row.start! ? "bac
 export function AddAssessmentPanel({
   clientId,
   preselect,
+  note,
   onClose,
 }: {
   clientId: string
   preselect: string | null
+  /** Opened from a session note, what is started goes with that note. */
+  note: AssessmentNote | null
   onClose: () => void
 }) {
   const move = usePageMove()
@@ -42,9 +46,11 @@ export function AddAssessmentPanel({
   const [starting, setStarting] = useState(false)
   const [onTop, setOnTop] = useState<"send" | "report" | null>(null)
 
+  // The address is read afresh each time the page is drawn, so compare what it says.
+  const forNote = JSON.stringify(note)
   useEffect(() => {
     let current = true
-    loadAddAssessment(clientId)
+    loadAddAssessment(clientId, JSON.parse(forNote) as AssessmentNote | null)
       .then((found) => {
         if (!current) return
         if (!found) return setError(couldNot("find", { object: "this client", tryAgain: false }))
@@ -60,7 +66,7 @@ export function AddAssessmentPanel({
     return () => {
       current = false
     }
-  }, [clientId, preselect])
+  }, [clientId, preselect, forNote])
 
   useEffect(() => {
     // Only the one it opened with: a tick must not move the page.

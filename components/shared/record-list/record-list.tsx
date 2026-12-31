@@ -568,11 +568,12 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
   }
 
   return (
-    <div className="min-w-0">
-      <div className="sm:hidden" data-record-list={design.phone}>
+    // A table needs 512 px of its own, so a narrow column keeps the phone's rows.
+    <div className="@container min-w-0">
+      <div className="@lg:hidden" data-record-list={design.phone}>
         {phone}
       </div>
-      <div className="hidden overflow-x-auto sm:block" data-record-list="table">
+      <div className="hidden overflow-x-auto @lg:block" data-record-list="table">
         <TableView items={drawn} columns={columns} empty={empty} />
       </div>
       {rest}

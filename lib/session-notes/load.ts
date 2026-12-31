@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gt, notInArray, or, sql } from "drizzle-orm"
 import type { AnyPgColumn } from "drizzle-orm/pg-core"
 
 import { appointments, clients, practices, sessionNotes } from "@/db/schema"
@@ -186,6 +186,30 @@ export async function loadLatestSessionNoteForClient(
     .orderBy(desc(sessionNotes.sessionDate), desc(sessionNotes.sessionTime))
     .limit(1)
 
+  return row ?? null
+}
+
+/** The last note with anything written in it, from before this session. Which note it is, never its words. */
+export async function loadNoteBefore(
+  note: Pick<SessionNoteRow, "sessionNoteId" | "clientId" | "practiceId" | "sessionDate" | "sessionTime" | "previousVersionId">
+) {
+  const when = sql`(${sessionNotes.sessionDate}, coalesce(${sessionNotes.sessionTime}, '00:00'))`
+  const [row] = await db
+    .select({ sessionNoteId: sessionNotes.sessionNoteId, sessionDate: sessionNotes.sessionDate })
+    .from(sessionNotes)
+    .where(
+      and(
+        eq(sessionNotes.clientId, note.clientId),
+        eq(sessionNotes.practiceId, note.practiceId),
+        eq(sessionNotes.isActive, true),
+        eq(sessionNotes.isCurrentVersion, true),
+        notInArray(sessionNotes.sessionNoteId, [note.sessionNoteId, note.previousVersionId ?? note.sessionNoteId]),
+        sql`btrim(coalesce(${sessionNotes.practitionerNotes}, '')) <> ''`,
+        sql`${when} < (${note.sessionDate}::date, coalesce(${note.sessionTime}::time, '23:59'))`
+      )
+    )
+    .orderBy(desc(sessionNotes.sessionDate), desc(sessionNotes.sessionTime))
+    .limit(1)
   return row ?? null
 }
 

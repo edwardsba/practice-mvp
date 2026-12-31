@@ -207,6 +207,11 @@ export function noTreatmentPlan(): string {
   return "No treatment plan"
 }
 
+/** After a positive ASQ, on the session note. A prompt, never a rule. */
+export function considerLramp(): string {
+  return "The ASQ was positive. Consider an LRAMP."
+}
+
 export function noTargetsThisSession(): string {
   return "No behavioural target results for this session"
 }
@@ -240,7 +245,7 @@ export function emailNotSent(): string {
 }
 
 export function draftSavedAt(time: string): string {
-  return `Draft saved at ${time}`
+  return `Saved ${time}`
 }
 
 export function automationsRan(reminders: number, batteries: number, errors: string[]): string {

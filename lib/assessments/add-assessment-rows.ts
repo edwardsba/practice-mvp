@@ -29,6 +29,8 @@ const USED_BEFORE = 5
 export function addAssessmentGroups(input: {
   clientId: string
   sessionNoteId: string | null
+  /** That note isn't saved yet (DP-12). */
+  newNote?: { appointmentId: string | null }
   definitions: (Omit<StartListDefinition, "assessmentName"> & { nickname: string })[]
   /** Codes the send panel offers. */
   sendable: readonly string[]
@@ -54,6 +56,7 @@ export function addAssessmentGroups(input: {
               clientId: input.clientId,
               assessmentCode: row.assessmentCode,
               sessionNoteId: input.sessionNoteId,
+              newNote: input.newNote,
             }),
           }
         : null,

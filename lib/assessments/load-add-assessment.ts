@@ -15,12 +15,13 @@ import { formatDate } from "@/lib/dates/format"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { db } from "@/lib/db"
 import { loadClientSendSetup } from "@/lib/email/client-send-setup"
+import type { AssessmentNote } from "@/lib/navigation/panel-url"
 import { isUuid } from "@/lib/is-uuid"
 
 /** What the Add assessment panel shows for one client (AS-7), or null when they aren't this practice's. */
-export async function loadAddAssessment(clientId: string) {
+export async function loadAddAssessment(clientId: string, forNote: AssessmentNote | null = null) {
   const context = await requirePractitionerContext()
-  if (!isUuid(clientId)) return null
+  if (!isUuid(clientId) || (forNote && !isUuid(forNote.id))) return null
   const [client] = await db
     .select({
       firstName: clients.firstName,
@@ -84,14 +85,17 @@ export async function loadAddAssessment(clientId: string) {
   }
 
   const today = todayDateString()
-  const note = chooseTodaysSessionNote(notes, today)
+  // A note that isn't saved yet is checked when the assessment creates it.
+  if (forNote && !forNote.newNote && !notes.some((note) => note.sessionNoteId === forNote.id)) return null
+  const sessionNoteId = forNote?.id ?? chooseTodaysSessionNote(notes, today)?.sessionNoteId ?? null
   return {
     clientName: clientNameOnScreen(client),
-    /** Whether what is started now goes with today's session note. */
-    attachment: startAttachmentLine(note),
+    /** Which session note what is started now goes with. */
+    attachment: startAttachmentLine(forNote ? "this" : sessionNoteId ? "today" : null),
     groups: addAssessmentGroups({
       clientId,
-      sessionNoteId: note?.sessionNoteId ?? null,
+      sessionNoteId,
+      newNote: forNote?.newNote,
       definitions,
       sendable: send.templateVariables ? send.defaultAssessments.map((item) => item.code) : [],
       lastDone: [...lastDone].map(([code, words]) => ({ code, words })),

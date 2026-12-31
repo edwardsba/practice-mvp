@@ -74,7 +74,7 @@ const BADGE_STATUS_FILES = new Set([
   "components/ui/badge.tsx",
 ])
 const LOOK = ["className", "style", "size", "variant"]
-const BADGES = new Set(["StatusBadge", "PsqStatusBadge", "AsqStatusBadge", "Badge", "MseStatusBadge"])
+const BADGES = new Set(["StatusBadge", "PsqStatusBadge", "AsqStatusBadge", "Badge"])
 
 function routeForFile(rel: string): string | null {
   const match = rel.match(/^app(\/.*)\/page\.tsx$/)

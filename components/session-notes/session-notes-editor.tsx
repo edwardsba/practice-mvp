@@ -6,16 +6,20 @@ import { SESSION_NOTE_WORDS } from "@/lib/session-notes/sections"
 import { LongTextField } from "@/components/shared/fields"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { CardCornerButton } from "@/components/shared/card-corner"
+import { DocumentCorner } from "@/components/shared/document"
 import { DraftWordsBody } from "@/components/shared/document/draft-words"
 import { FullSizeView } from "@/components/shared/full-size"
 import { SectionCard } from "@/components/shared/section-card"
+import type { DocumentPage } from "@/lib/documents/kinds"
 
 export function SessionNotesEditor({
+  page,
   notes,
   onNotesChange,
   readOnly,
   locked,
 }: {
+  page: DocumentPage
   notes: string
   onNotesChange: (value: string) => void
   readOnly: boolean
@@ -46,7 +50,9 @@ export function SessionNotesEditor({
             >
               Full screen
             </CardCornerButton>
-          ) : undefined
+          ) : (
+            <DocumentCorner page={page} />
+          )
         }
       >
         {expanded ? (

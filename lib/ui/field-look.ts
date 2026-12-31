@@ -123,7 +123,7 @@ export const fieldRadioLook =
   "block aspect-square size-4 shrink-0 rounded-full border border-muted-foreground text-primary shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
 
 /** Session notes long text. Inline is its own look, with no box. */
-export const fieldLongInlineLook = "w-full h-full min-h-[280px] text-base lg:text-sm resize-none border-0 p-0 shadow-none outline-none focus-visible:ring-0"
+export const fieldLongInlineLook = "block w-full min-h-[160px] read-only:min-h-0 text-base leading-relaxed lg:text-sm resize-none overflow-hidden border-0 p-0 shadow-none outline-none focus-visible:ring-0"
 
 export const fieldLongExpandedLook = "min-h-0 flex-1 resize-none"
 

@@ -270,9 +270,12 @@ async function loadAssessmentForSession(
   code: string,
   impairmentElementKey?: string
 ): Promise<SessionNoteAssessmentResult> {
-  const row = note.appointmentId
-    ? await loadResultByAppointment(note.appointmentId, code)
-    : null
+  // Sent before the session, or started from the note: the later one counts.
+  const [sent, started] = await Promise.all([
+    note.appointmentId ? loadResultByAppointment(note.appointmentId, code) : null,
+    loadResultBySessionNote(note, code),
+  ])
+  const row = sent && started ? (sent.assessmentDate > started.assessmentDate ? sent : started) : sent ?? started
 
   if (!row) {
     const names: Record<string, string> = {

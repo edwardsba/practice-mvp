@@ -17,7 +17,7 @@ import {
   walkRepoFiles,
 } from "@/lib/ui/guard-tools"
 
-const BADGES = new Set(["StatusBadge", "DocumentBadge", "PsqStatusBadge", "AsqStatusBadge", "MseStatusBadge"])
+const BADGES = new Set(["StatusBadge", "DocumentBadge", "PsqStatusBadge", "AsqStatusBadge"])
 const DRAWERS = new Set([
   "components/shared/details/name-with-status.tsx",
   "components/shared/details/record-status-line.tsx",
@@ -27,7 +27,6 @@ const DRAWERS = new Set([
   "components/ui/status-badge.tsx",
   "components/ui/status-transition-control.tsx",
   "components/session-notes/asq-status-badge.tsx",
-  "components/session-notes/mse-status-badge.tsx",
   "components/session-notes/psq-status-badge.tsx",
 ])
 
@@ -39,7 +38,6 @@ const NAMED: { file: string; badge: string; reason: string }[] = [
   { file: "app/clients/[client_id]/reports/new/report-form.tsx", badge: "AsqStatusBadge", reason: "decided with cards and sections" },
   { file: "components/clients/referral-funding-quick-view.tsx", badge: "StatusBadge", reason: "decided with cards and sections" },
   { file: "components/funding/claims-funding-page.tsx", badge: "StatusBadge", reason: "decided with cards and sections" },
-  { file: "app/session-notes/[session_note_id]/page.tsx", badge: "MseStatusBadge", reason: "decided with cards and sections" },
 ]
 
 const PROP_HOMES: Record<string, string> = {

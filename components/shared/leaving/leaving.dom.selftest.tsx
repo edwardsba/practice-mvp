@@ -7,6 +7,8 @@
 import { count, find, settle, show, tap } from "@/lib/testing/real-dom"
 
 import assert from "node:assert/strict"
+
+import { newDocumentPage } from "@/lib/documents/kinds"
 import Module from "node:module"
 
 const went: string[] = []
@@ -255,9 +257,59 @@ async function main() {
   assert.equal(asking(), false)
   await close()
 
+  // A draft that saves itself is saved on the way out, and nobody is asked. If it can't be, they are.
+  let saves = 0
+  let works = true
+  function SavesItself() {
+    useUnsaved(true, async () => {
+      saves += 1
+      return works
+    })
+    return null
+  }
+  const leaves = (
+    <>
+      <LeaveQuestion />
+      <a href="/clients">Clients</a>
+      <SavesItself />
+    </>
+  )
+  went.length = 0
+  close = await show(leaves)
+  await tap(find("link", "Clients"))
+  await pause()
+  assert.equal(saves, 1)
+  assert.equal(asking(), false)
+  assert.match(went.splice(0).join(), /\/clients$/)
+  await close()
+  works = false
+  close = await show(leaves)
+  await tap(find("link", "Clients"))
+  await pause()
+  assert.equal(asking(), true, "it couldn't be saved, so it asks")
+  assert.equal(went.length, 0)
+  await tap(find("button", "Keep editing"))
+  await close()
+  // One that saves itself beside one that doesn't: asked, and nothing is half saved.
+  works = true
+  saves = 0
+  close = await show(
+    <>
+      {leaves}
+      <Draft />
+    </>
+  )
+  await tap(find("link", "Clients"))
+  await pause()
+  assert.equal(asking(), true)
+  assert.equal(saves, 0)
+  await tap(find("button", "Keep editing"))
+  await close()
+
   // Full screen locks with the box while the first save moves the page (DOC.1's last gap).
+  const notePage = { ...newDocumentPage("session_note", { id: "n1", clientId: "c1" }) }
   const editor = (locked: boolean) => (
-    <SessionNotesEditor notes="Words" onNotesChange={() => {}} readOnly={false} locked={locked} />
+    <SessionNotesEditor page={notePage} notes="Words" onNotesChange={() => {}} readOnly={false} locked={locked} />
   )
   close = await show(editor(true))
   assert.ok(document.querySelector("textarea")!.matches(":disabled"))

@@ -11,11 +11,20 @@ import { recordView } from "@/lib/audit/record-opened"
 import { requirePractitionerContext } from "@/lib/auth"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday } from "@/lib/dates/format"
+import { loadDocumentPage } from "@/lib/documents/documents"
 import { newDocumentPage } from "@/lib/documents/kinds"
 import { isUuid } from "@/lib/is-uuid"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
+import { loadSessionNoteForPractice, type SessionNoteRow } from "@/lib/session-notes/load"
 import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
 import { loadNewSessionNote } from "@/lib/session-notes/new-note"
+
+async function savedHere(opens: string, id: string, practiceId: string) {
+  if (opens !== id) return null
+  const note = await loadSessionNoteForPractice(id, practiceId)
+  const page = note ? await loadDocumentPage("session_note", id, practiceId) : null
+  return note && page?.status === "draft" ? { note, page } : null
+}
 
 /** A blank session note (DP-12). Opening it creates nothing. */
 export default async function NewSessionNotePage({
@@ -23,10 +32,10 @@ export default async function NewSessionNotePage({
   searchParams,
 }: {
   params: Promise<{ client_id: string }>
-  searchParams: Promise<{ id?: string; appointment_id?: string }>
+  searchParams: Promise<{ note_id?: string; appointment_id?: string }>
 }) {
   const { client_id: clientId } = await params
-  const { id, appointment_id: appointmentId = null } = await searchParams
+  const { note_id: id, appointment_id: appointmentId = null } = await searchParams
   const context = await requirePractitionerContext()
   if (!isUuid(clientId) || (appointmentId && !isUuid(appointmentId))) notFound()
 
@@ -37,11 +46,14 @@ export default async function NewSessionNotePage({
   const start = { id, clientId, appointmentId }
   const loaded = await loadNewSessionNote(context, start)
   if (!loaded) notFound()
-  if ("opens" in loaded) redirect(`/session-notes/${loaded.opens}`)
   if ("usedUp" in loaded) redirect(another)
 
-  const { note } = loaded
-  const page = newDocumentPage("session_note", start)
+  // Once its first words are saved, the note stays here while it's written, so saving never
+  // interrupts the typing. Any other note, or one that is finalised, opens on its own page.
+  const saved = "opens" in loaded ? await savedHere(loaded.opens, id, context.practiceId) : null
+  if ("opens" in loaded && !saved) redirect(`/session-notes/${loaded.opens}`)
+  const note = saved ? saved.note : (loaded as { note: SessionNoteRow }).note
+  const page = saved ? saved.page : newDocumentPage("session_note", start)
   // Results from before the session show here already, so opening it is recorded.
   recordView(context, {
     eventType: "session_note.viewed",
@@ -56,7 +68,7 @@ export default async function NewSessionNotePage({
         <PageHeader
           page="/clients/[client_id]/session-notes/new"
           data={{ clientId: note.clientId }}
-          identifyingSearchKeys={["id", "appointment_id"]}
+          identifyingSearchKeys={["note_id", "appointment_id"]}
           kicker="Session note"
           title={clientNameOnScreen({
             firstName: note.clientFirstName,
@@ -72,7 +84,8 @@ export default async function NewSessionNotePage({
           page={page}
           writing
           viewContext={await loadSessionNoteViewContext(note)}
-          start={start}
+          start={saved ? undefined : start}
+          address={newSessionNoteHref(clientId, { appointmentId, id })}
           practiceId={context.practiceId}
         />
       </PageBody>

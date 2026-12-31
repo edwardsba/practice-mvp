@@ -124,9 +124,8 @@ export function chooseTodaysSessionNote(
   return todays[0]
 }
 
-/** Whether one started now goes with today's session note. */
-export function startAttachmentLine(note: SessionNoteForStart | null): string {
-  return note
-    ? "One you start now goes with today's session note."
-    : "One you start now won't be attached to a session note."
+/** Which session note one started now goes with: the one it's opened from, today's, or none. */
+export function startAttachmentLine(note: "this" | "today" | null): string {
+  if (!note) return "One you start now won't be attached to a session note."
+  return `One you start now goes with ${note === "this" ? "this" : "today's"} session note.`
 }

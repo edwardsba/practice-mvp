@@ -9,6 +9,7 @@ import {
   hasUnsaved,
   letUnsavedGo,
   onUnsavedChange,
+  saveUnsaved,
 } from "@/components/shared/leaving/unsaved"
 import { ConfirmDialog, discardChangesCopy } from "@/components/ui/confirm-dialog"
 
@@ -102,11 +103,23 @@ export function LeaveQuestion() {
   const leave = useRef<{ go: () => void; stay?: () => void } | null>(null)
 
   useEffect(() => {
-    function ask(next: { go: () => void; stay?: () => void }) {
+    let saving = false
+    /** A draft that saves itself is saved on the way out. Anything else is asked about. */
+    async function ask(next: { go: () => void; stay?: () => void }) {
+      if (saving) return
+      saving = true
+      const saved = await saveUnsaved().finally(() => {
+        saving = false
+      })
+      if (saved) {
+        letUnsavedGo()
+        next.go()
+        return
+      }
       leave.current = next
       setOpen(true)
     }
-    askFirst = (go) => ask({ go })
+    askFirst = (go) => void ask({ go })
 
     function onClick(event: MouseEvent) {
       const leaving = leavesFor(event)
@@ -117,12 +130,12 @@ export function LeaveQuestion() {
       if (link.closest('[role="menu"], [data-slot="sheet-content"]')) {
         link.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))
       }
-      setTimeout(() => ask({ go: () => openPage(router, href) }), 0)
+      setTimeout(() => void ask({ go: () => openPage(router, href) }), 0)
     }
 
     function onPopState(event: PopStateEvent) {
       if (afterBack(event.state) !== "ask") return
-      ask({ go: () => goBack(router), stay: guardHistory })
+      void ask({ go: () => goBack(router), stay: guardHistory })
     }
 
     function onBeforeUnload(event: BeforeUnloadEvent) {

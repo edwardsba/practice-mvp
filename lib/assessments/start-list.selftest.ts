@@ -135,7 +135,7 @@ const defs = [
   )
   check(
     "attachment line with note",
-    startAttachmentLine({ sessionNoteId: "b", sessionDate: today }),
+    startAttachmentLine("today"),
     "One you start now goes with today's session note."
   )
   check(

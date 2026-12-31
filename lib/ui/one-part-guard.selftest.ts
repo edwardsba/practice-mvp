@@ -30,13 +30,12 @@ const HEADING_OWNERS: Record<string, string> = {
 
 /**
  * AS-7: an assessment is added in one panel. What it is made of, and who may use each part.
- * The session note and the interview still start their own MSE and LRAMP (known gaps).
+ * The interview still starts its own LRAMP (a known gap).
  */
 const ADDING_OWNERS: Record<string, string[]> = {
   startBackgroundInterviewAction: ["components/assessments/add-assessment-panel.tsx"],
   buildPractitionerStartHref: [
     "lib/assessments/add-assessment-rows.ts",
-    "components/session-notes/session-note-screen.tsx",
     "app/clients/[client_id]/background/interview/page.tsx",
   ],
   buildSendAssessmentChips: ["lib/email/client-send-setup.ts"],

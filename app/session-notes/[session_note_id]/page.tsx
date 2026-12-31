@@ -67,6 +67,7 @@ export default async function SessionNoteViewPage({
         />
         <SessionNoteScreen
           listPage="/session-notes/[session_note_id]"
+          address={`/session-notes/${sessionNoteId}${writing && page.status !== "draft" ? "?edit=1" : ""}`}
           note={note}
           page={page}
           writing={writing}

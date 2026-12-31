@@ -1,6 +1,7 @@
 "use server"
 
 import { recordAuditOnce } from "@/lib/audit/record"
+import { recordView } from "@/lib/audit/record-opened"
 import { messageForUser, UserMessage } from "@/lib/ui/user-message"
 import { and, asc, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
@@ -19,6 +20,7 @@ import { deleteDraft } from "@/lib/delete/delete-draft"
 import { documentPdfHref } from "@/lib/documents/kinds"
 import { isUuid } from "@/lib/is-uuid"
 import { saveTogether } from "@/lib/save-together"
+import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
 import type { NewNote } from "@/lib/session-notes/new-note"
 import { startSessionNote } from "@/lib/session-notes/start-note"
 
@@ -43,6 +45,21 @@ export async function saveNewSessionNote(
   revalidatePath("/session-notes", "layout")
   revalidatePath(`/clients/${start.clientId}`, "layout")
   return { id: start.id }
+}
+
+/** Last session's note, read beside the one being written. Reading it is recorded like opening it (PV-6). */
+export async function readSessionNote(sessionNoteId: string): Promise<{ words: string } | null> {
+  const context = await requirePractitionerContext()
+  if (!isUuid(sessionNoteId)) return null
+  const note = await loadSessionNoteForPractice(sessionNoteId, context.practiceId)
+  if (!note) return null
+  recordView(context, {
+    clientId: note.clientId,
+    eventType: "session_note.viewed",
+    entityType: "session_note",
+    entityId: sessionNoteId,
+  })
+  return { words: note.practitionerNotes ?? "" }
 }
 
 export type UpdateSessionNoteNotesState = {

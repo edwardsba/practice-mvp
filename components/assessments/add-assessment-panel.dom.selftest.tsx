@@ -121,7 +121,7 @@ async function main() {
   const { AddAssessmentPanel } = await import("@/components/assessments/add-assessment-panel")
   let closed = 0
   const panel = (preselect: string | null, clientId = "c1") => (
-    <AddAssessmentPanel clientId={clientId} preselect={preselect} onClose={() => (closed += 1)} />
+    <AddAssessmentPanel clientId={clientId} preselect={preselect} note={null} onClose={() => (closed += 1)} />
   )
 
   let close = await show(panel(null))

@@ -1,11 +1,12 @@
 "use client"
 
-import { forwardRef, type ForwardedRef, type ReactNode } from "react"
+import { forwardRef, useImperativeHandle, type ForwardedRef, type ReactNode } from "react"
 
 import { Field } from "@/components/shared/fields/field"
+import { useGrowing } from "@/components/shared/fields/use-growing"
 import { Textarea } from "@/components/ui/textarea"
 
-/** Session notes only. Inline has no border; expanded keeps one. */
+/** Session notes only. Inline has no border and grows with its words; expanded keeps one. */
 export type LongTextFullHeight = "inline" | "expanded"
 
 export const LongTextField = forwardRef(function LongTextField({
@@ -57,9 +58,11 @@ export const LongTextField = forwardRef(function LongTextField({
 ref: ForwardedRef<HTMLTextAreaElement>) {
   const showInvalid = Boolean(invalid || error)
   const controlled = value !== undefined
+  const box = useGrowing(value, fullHeight === "inline")
+  useImperativeHandle(ref, () => box.current!)
   const frameClassName =
     fullHeight === "inline"
-      ? "h-full"
+      ? undefined
       : fullHeight === "expanded"
         ? "flex min-h-0 flex-1 flex-col"
         : undefined
@@ -79,7 +82,7 @@ ref: ForwardedRef<HTMLTextAreaElement>) {
     >
       {(control) => (
         <Textarea
-          ref={ref}
+          ref={box}
           {...control}
           name={name}
           {...(controlled

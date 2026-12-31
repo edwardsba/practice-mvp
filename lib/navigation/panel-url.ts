@@ -34,7 +34,7 @@ export type PanelStart = {
 }
 
 export const PANEL_START_KEYS = ["client_id", "claim_id", "kind", "date", "time"] as const
-const PANEL_ONLY_KEYS = ["panel", "id", "client_id", "claim_id", "kind", "time", "preselect"] as const
+const PANEL_ONLY_KEYS = ["panel", "id", "client_id", "claim_id", "kind", "time", "preselect", "for_note", "for_new"] as const
 
 type Query = URLSearchParams | string | undefined
 
@@ -69,25 +69,38 @@ export function panelHref(
   return withQuery(pathname, params)
 }
 
+/** The session note that what is started goes with. `newNote`: nothing about it is saved yet (DP-12). */
+export type AssessmentNote = { id: string; newNote?: { appointmentId: string | null } }
+
 const ADD_ASSESSMENT = "add-assessment"
 
 /** Opens Add assessment for a client over `pathname` (AS-7). `preselect` ticks one, by its fixed code. */
 export function addAssessmentHref(
   pathname: string,
   clientId: string,
-  options: { preselect?: string; current?: Query } = {}
+  options: { preselect?: string; note?: AssessmentNote; current?: Query } = {}
 ): string {
   const params = stripPanel(options.current)
   params.set("panel", ADD_ASSESSMENT)
   params.set("client_id", clientId)
   if (options.preselect) params.set("preselect", options.preselect)
+  if (options.note) params.set("for_note", options.note.id)
+  if (options.note?.newNote) params.set("for_new", options.note.newNote.appointmentId ?? "1")
   return withQuery(pathname, params)
 }
 
-export function readAddAssessment(current: URLSearchParams): { clientId: string; preselect: string | null } | null {
+export function readAddAssessment(
+  current: URLSearchParams
+): { clientId: string; preselect: string | null; note: AssessmentNote | null } | null {
   const clientId = current.get("client_id")
   if (current.get("panel") !== ADD_ASSESSMENT || !clientId) return null
-  return { clientId, preselect: current.get("preselect") }
+  const id = current.get("for_note")
+  const isNew = current.get("for_new")
+  return {
+    clientId,
+    preselect: current.get("preselect"),
+    note: id ? { id, newNote: isNew ? { appointmentId: isNew === "1" ? null : isNew } : undefined } : null,
+  }
 }
 
 function stripPanel(current: Query): URLSearchParams {

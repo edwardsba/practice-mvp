@@ -39,10 +39,14 @@ assert.deepEqual([next.get("time"), next.get("client_id")], [null, null], "one p
 
 // --- Add assessment (AS-7) ---
 const adding = addAssessmentHref("/clients/x", id, { preselect: "LRAMP", current: `tab=2&panel=edit-claim&id=${id}` })
-assert.deepEqual(readAddAssessment(query(adding)), { clientId: id, preselect: "LRAMP" })
+assert.deepEqual(readAddAssessment(query(adding)), { clientId: id, preselect: "LRAMP", note: null })
 assert.equal(readPanel(query(adding)), null, "it isn't a record")
 assert.equal(withoutPanel("/clients/x", query(adding)), "/clients/x?tab=2")
 assert.equal(readAddAssessment(query("/x?panel=add-assessment")), null, "nobody to add it for")
+const forNote = addAssessmentHref("/x", id, { note: { id, newNote: { appointmentId: null } }, current: "note_id=n" })
+assert.deepEqual(readAddAssessment(query(forNote))?.note, { id, newNote: { appointmentId: null } })
+assert.deepEqual(readAddAssessment(query(addAssessmentHref("/x", id, { note: { id } })))?.note, { id, newNote: undefined })
+assert.equal(withoutPanel("/x", query(forNote)), "/x?note_id=n", "a new note keeps its own id under the panel")
 const oldStart = MOVED_FORMS.find(([from]) => from.endsWith("/assessments/start"))![1]
 assert.ok(readAddAssessment(query(oldStart)), "the old Start assessment page opens it")
 

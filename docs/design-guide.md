@@ -209,7 +209,7 @@ A button does something; a link goes somewhere.
 | Where | Buttons |
 | --- | --- |
 | Form, or a panel's form | Cancel, Save. Remove underneath, on something already saved |
-| Document being written | Cancel, Save draft. Then Preview PDF on its own. Delete draft underneath |
+| Document being written | A draft: Close, Preview PDF. Before there is a draft: Close or Cancel, Save draft (DP-14). Delete draft underneath |
 | Preview of a draft | Cancel, Finalise |
 | Preview of a finalised document | Download, Send |
 | Question in a pop-up | Cancel, then the action in the title's own words |
@@ -358,6 +358,7 @@ Home's Today's appointments are cards at every width, because that list was neve
 - **LS-7 Long lists.** A practice list people look things up in is `FindList`, and its entry in `lib/lists/find-lists.ts` holds its page, columns, filters, what its search looks through, and how its rows load. All of them have the same search, one row of filter buttons (`FilterRow`, 44 px) and 50 rows at a time with "Showing 50 of 212" and Show more. The search looks through the whole practice's list, not only the rows on the screen, in any word order, ignoring capitals and accents. The words typed never go in an address. Any other list longer than 50 gets Show more from `RecordList` itself. Settings lists stay plain. A fixed set of filters, such as All, Upcoming and Past, is the row of buttons. A filter whose choices come from the records grows with them, so it is a dropdown (FD-5): a client's Assessments list offers only the assessments that client has. `FilterRow` chooses between the two; a page can't.
 - **LS-8 One menu.** `Menu` in `components/shared/menu/` is every menu that drops from a button. Each row is 44 px high, with an optional grey line under its name. Nothing else imports `components/ui/dropdown-menu`.
 - **LS-9 Several scores.** A result with no single total shows its scores in a list by name, up to three: "Depression 14 · Anxiety 14 · Stress 14". More than three show how many: "13 scores". `severalScores` in `lib/assessments/several-scores.ts` works it out from the results page's own summary.
+- **LS-10 A table needs room.** A list draws its table only when it has 512 px of its own. In a narrower column, such as the side of a session note, it keeps the phone's rows. The list measures itself; a page never chooses.
 
 ## 7. Colours and status (CL)
 
@@ -497,6 +498,7 @@ Every assessment, client or practitioner, is data in the database, filled in on 
     - **What:** a search, then tick rows in up to three groups: Used before with this client (the five most recent, each with when it was last done and its score), Practitioner assessments, and Client questionnaires. Each assessment is in one group. One that can't be used says why.
     - **How:** one ticked offers Start now, Send to client, or both, as that assessment allows. When it can only be started, the button names it: "Start MSE". Several ticked can only be sent, together in one email. One you complete yourself, ticked with others, gets a line saying what to untick. Send to client opens the shared send panel (PN-7) with those already ticked; nothing goes until Send is pressed there. Once sent, both panels close (MS-7).
     - **Opens from** '+ Add assessment' on the Assessments page, 'Add assessment' in the client page's Actions menu, and any button for one assessment, which opens it with that one ticked. Only `addAssessmentHref` writes its address. A guard stops a second way of starting or choosing.
+    - **From a session note,** what is started goes with that note, saved or not. The note lists every assessment of the session on one kind of row: one that's done opens its result, and one that isn't opens this panel with it ticked. After a positive ASQ with no LRAMP, a yellow line says to consider one. It never starts one.
     - A SAGE-SR report is imported from the link at the bottom.
 - **AS-8 Repeated, unscored assessments** (e.g. Stressors) are dated results like any other. Their summary box lists what's current and shows 'Compared over time': each category against up to six results, newest first (client-completed columns marked ' · client') (Yes / No / —), with changes in bold.
 - **AS-9 One assessment for everyone.** When the client and the practitioner both answer the same thing (e.g. Stressors), it is one assessment with one set of questions, written to the client ("you"), so results compare over time. Each result records who completed it (client by link, or practitioner); the interview prefills from the practitioner's latest result and colours lines from the client's latest (FM-9).
@@ -943,7 +945,7 @@ Saved information is shown with one shared component per kind, in `components/sh
 - **DP-10 After finalising.** Finalising leads to the document's own page, which opens the finalised PDF in the preview, once. The preview that was open does nothing afterwards, because finalising can change the page it is on. Reloading doesn't repeat it. The edit page of an older version opens that version to read, never a 404.
 - **DP-11 One process for documents.** Crisis plans, treatment plans, reports, SAGE-SR reports, session notes and agreements all work the same way, from `lib/documents/`.
   - **Three places.** The edit page is for writing and saves a draft; it says nothing about PDFs. The document's page is for reading, with Edit and Preview PDF in the first card's corner. The preview is the only place to Finalise, Send or Download. A session note and a SAGE-SR report are written on the page they're read on. Their foot has Save draft while something isn't saved, then Preview PDF.
-  - **Only Save saves.** Opening Edit, looking at the preview and Cancel never save or start anything. The first save on a finalised document starts its draft (`saveIntoDraft`). Cancel leaves it exactly as it was.
+  - **Only Save changes a finalised document.** A draft written where it's read saves itself (DP-14). Opening Edit, looking at the preview and Cancel never save or start anything. The first save on a finalised document starts its draft (`saveIntoDraft`). Cancel leaves it exactly as it was.
   - **Status.** Draft (yellow). Update needed (yellow): finalised and still in use, but something it shows has changed elsewhere, with a line saying what. Finalised (green). Replaced (grey). A finalised version never turns back into a draft.
   - **Saving an edit** of a finalised document always starts a draft. There is one draft at a time. If it was saved in another tab or on another device since it was opened, the older words are refused, never saved over the newer ones. The finalised version stays in use until the draft is finalised.
   - **Finalising** freezes what the document shows and stores its PDF, once. Only what the preview showed can be finalised: if the draft, or anything it shows, has changed since, the preview says so and draws it again. Without a PDF, nothing is finalised. A draft nobody could see in the preview can't be finalised.
@@ -956,13 +958,20 @@ Saved information is shown with one shared component per kind, in `components/sh
   - **Writing.** Only the files listed in the guard write to a document's table. Words are saved only while the document is a draft, asked in the same step as the save.
   - **Deleting a draft** says **Delete draft**. Its question says which version stays in use, or that none has been finalised. Afterwards the version in use opens, or the client's list when there is none. `deleteDraft` in `lib/delete/delete-draft.ts` does this for every kind.
   - A new kind of document is added to `kinds.ts` and `rules.ts`, and given its words and sections (DP-13), never a process of its own.
-- **DP-12 Starting a document creates nothing.** "+ Add session note" opens a blank note. The first Save draft creates it, or saving an assessment that was started from it. Leaving before that leaves no note behind. Opening it is still recorded (PV-6), because results from before the session show on it. The note's id is chosen when the page opens, so a save that is tried again never makes a second one. An appointment has one session note: starting another opens the one it has.
+- **DP-12 Starting a document creates nothing.** "+ Add session note" opens a blank note. The first words that are saved create it, or saving an assessment that was started from it. Leaving before that leaves no note behind. Opening it is still recorded (PV-6), because results from before the session show on it. The note's id is chosen when the page opens, so a save that is tried again never makes a second one. An appointment has one session note: starting another opens the one it has.
 - **DP-13 One source for what a document says.** Each kind of document has one file with its headings, labels and empty words, and one function that lists its sections. The page and the PDF both draw that list, and the form takes its headings from the same words. So a heading, an order or a section can't differ between them.
   - The guard fails any heading typed in a document's form, page or PDF, new ones too. Cards round a document that aren't part of what it says, such as Status, are named in the guard.
   - Change a document's words or sections there, never on its page, its form or in its PDF. `DocumentSections` draws them on a page and `drawSections` in a PDF. A report keeps the look of a letter on its page, from the same words.
   - A session note's page has links and buttons its PDF can't have, so it draws its own cards, with the same words. The PDF leaves out an MSE, LRAMP, PHQ-9 or GAD-7 that wasn't done; the page says "Not completed this session".
   - The LRAMP's summary prints in the session note's PDF. Notes on a suicide attempt print in the treatment plan's PDF, and the field says so.
   - A report's letter is only ever what was saved. A new acknowledgement shows the letter that saving will start; it's written after that, in the letter itself.
+- **DP-14 Writing on the page.** For a document written on the page it's read on: a session note and a SAGE-SR report (`useDraftWords` and `DraftWordsRow` in `components/shared/document/draft-words.tsx`).
+  - **A draft saves itself,** two seconds after the last letter, at least every 15 seconds while typing goes on, and when the phone is locked or another app is opened. It says "Saving…", then "Saved 2:14 pm". Its buttons are Close and Preview PDF, and Preview PDF waits for the save.
+  - **A finalised version never saves itself.** Edit, then Save draft, starts the next one. Cancel leaves it as it was.
+  - **A new note** is created by its first saved words, and stays on its page, so saving never interrupts typing. An empty one creates nothing (DP-12).
+  - **If it can't be saved,** a red line says so and Save draft is the button. No answer is tried again every 10 seconds. A refusal, such as words changed somewhere else, isn't repeated by itself.
+  - **Leaving** saves first, and asks only if that fails (FM-17).
+  - **The writing comes first,** on every screen size, with its buttons straight under it. The box grows with its words and never scrolls inside itself. On a session note, last session's note is a fold above it: its words are fetched, and recorded as read, only when it's opened.
 
 ## 18. Messages (MS)
 
@@ -992,7 +1001,6 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | NV-2 | Funding approvals | Hang off a Claim (`details:record`), not a client list; default parent is the claim for now | To decide with Ben: treat Claim as an entity, or allow a record to own records |
 | NV-1 | Professionals, organisations | `details:entity` with no client lists, unlike Client | To decide with Ben (e.g. clients referred) |
 | NV-7 | Background interview | Has its own LRAMP button, but the interview is one assessment in a battery | Battery page, or the Add assessment panel (AS-7), to decide with Ben |
-| NV-7 | Session note | "Schedule appointment" opens the Calendar | Show the next appointment on the note; book in a side panel (mockup first) |
 | PV-5 | Retention | No retention period set; unfinished answers on expired client links are not cleared | Ben to set the policy. Documents are never cleared (DP-11) |
 | DP-11 | Update needed, older documents | A document that already had a PDF before DOC.1 has no record of what it was made from, so it never says Update needed | Finalise a new version |
 | DP-13 | Reports | `clinical_summary_text` and `recommendations_text` are no longer written or read. The columns are still in the database | Drop them in a later migration |
@@ -1009,7 +1017,6 @@ This is where the system doesn't match the guide yet. Add a row when a gap is fo
 | PV-8 | Repo | The repo is public | Make it private before real client data (with the other pre-real-data steps) |
 | FM-11 | Other forms (MSE, LRAMP, scored questionnaires, client forms) | Not yet on the one confirmation process | When each is next worked on |
 | FM-12 | Medication | Medication is recorded only as 'currently taking medication' and the one prescribing doctor (`client_backgrounds.medication_json`). The structure for specific medications (history medication entries with a prescriber) is kept but not used. | An option for future consideration: list specific medications (with Ben) |
-| AS-7 | Session note | Doesn't yet open the Add assessment panel (its MSE and LRAMP blocks start on their own) | Check when the session note is reviewed (with Ben) |
 | — | Main reason for attending | Stored in the old stressors record; no longer shown on the Background page | Move to the intake assessment (with Ben) |
 | PV-9 | Client privacy notice | The client forms' privacy box (from BR.6) isn't part of the templates; its wording isn't agreed, so client forms don't currently meet PV-9 | Agree the wording with Ben (possibly as the intake's collection notice), then revisit PV-9 |
 | PV-11 | Hosting | Vercel Hobby allows one rate-limit rule and doesn't permit commercial use | Upgrade to Pro before real client data; then split the page and submit limits |
@@ -1021,6 +1028,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 31 Dec 2026 | DP-14, DP-11, DP-12, AS-7, LS-10, FM-17, PG-9 | The session note: writing first, drafts save themselves, last session's note in a fold, one Assessments card, Plans and Details cards. A list draws a table only when it has room. The separate MSE, LRAMP, Mood, Risk and Status cards are retired | SN.1 |
 | 31 Dec 2026 | MS-7, PN-7 | A sent email is confirmed by a banner that goes away by itself, everywhere the app sends one from a panel | AP.1 |
 | 31 Dec 2026 | AS-7, LS-9, FD-6, IV-10, PN-1, 13B | Every assessment is added in one side panel: choose what, then start it or send it. The menu under + Add assessment and the Start assessment page are retired. Results with several scores show them in lists | AP.1 |
 | 31 Dec 2026 | LS-7 | A filter made from the records is a dropdown; only a fixed set is buttons | SW.1 phone test |

@@ -188,12 +188,18 @@ export function DocumentPreviewView({
  */
 export function DocumentPreview({
   place,
+  before,
   ...view
 }: ViewProps & {
   /** In a card's corner, or as the main button of the page's row. */
   place: "corner" | "row"
+  /** Saves what is still being saved. False stops the preview opening. */
+  before?: () => Promise<boolean>
 }) {
   const [open, setOpen] = useState(false)
+  async function openIt() {
+    if (!before || (await before())) setOpen(true)
+  }
   const asked = useSearchParams().get("next")
 
   useEffect(() => {
@@ -212,7 +218,7 @@ export function DocumentPreview({
       {place === "corner" ? (
         <CardCornerButton onClick={() => setOpen(true)}>{PREVIEW_PDF}</CardCornerButton>
       ) : (
-        <Button kind="main" type="button" onClick={() => setOpen(true)}>
+        <Button kind="main" type="button" onClick={() => void openIt()}>
           {PREVIEW_PDF}
         </Button>
       )}

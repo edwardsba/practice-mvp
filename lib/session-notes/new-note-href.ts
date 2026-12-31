@@ -9,7 +9,7 @@ export function newSessionNoteHref(
 ): string {
   const query = new URLSearchParams()
   if (appointmentId) query.set("appointment_id", appointmentId)
-  if (id) query.set("id", id)
+  if (id) query.set("note_id", id)
   const search = query.toString()
   const path = `/clients/${clientId}/session-notes/new`
   return search ? `${path}?${search}` : path

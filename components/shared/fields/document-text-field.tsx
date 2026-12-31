@@ -1,7 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
-
+import { useGrowing } from "@/components/shared/fields/use-growing"
 import { statusColours } from "@/lib/ui/status-colours"
 import { fieldDocumentLook } from "@/lib/ui/field-look"
 import { cn } from "@/lib/utils"
@@ -26,14 +25,8 @@ export function DocumentTextField({
   /** Accessible name, taken from the heading of the part being edited. Not visible. */
   label: string
 }) {
-  const ref = useRef<HTMLTextAreaElement>(null)
+  const ref = useGrowing(value)
 
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    el.style.height = "auto"
-    el.style.height = `${el.scrollHeight}px`
-  }, [value])
 
   return (
     <textarea

@@ -7,7 +7,7 @@ import { count, find, settle, show, tap } from "@/lib/testing/real-dom"
 
 import assert from "node:assert/strict"
 import Module from "node:module"
-import { useState } from "react"
+import { act, useState } from "react"
 
 import { InternalError } from "@/lib/ui/user-message"
 
@@ -71,7 +71,7 @@ const pageText = () => document.body.textContent ?? ""
 
 async function main() {
   const { DocumentCorner, DocumentNotices, PreviousVersions } = await import("@/components/shared/document")
-  const { DraftWordsBody, DraftWordsRow, useDraftWords } = await import("@/components/shared/document/draft-words")
+  const { DraftWordsBody, DraftWordsRow, SAVE_AFTER_MS, useDraftWords } = await import("@/components/shared/document/draft-words")
   const { SectionCard } = await import("@/components/shared/section-card")
   const send: DocumentSend = {
     kind: "crisis_plan",
@@ -164,65 +164,105 @@ async function main() {
   assert.match(pageText(), /Saves as a draft. Version 2 stays in use/)
   await close()
 
-  // --- only Save draft saves; Edit, Preview PDF and Cancel never do ---
+  // --- a finalised version is saved only by Save draft; a draft saves itself (DP-14) ---
   const known: string[][] = []
   const savedOn: { id: string; starts: boolean }[] = []
   let answer: () => Promise<{ error?: string; id?: string }> = async () => ({ id: "plan" })
-  function Words({ on }: { on: DocumentPage }) {
+  function Words({ on, worth }: { on: DocumentPage; worth?: (text: string) => boolean }) {
     const [text, setText] = useState("first")
-    const { locked, ...draft } = useDraftWords(on, text, (where, _now, held) => {
-      savedOn.push(where)
-      known.push(held)
-      return answer()
-    })
+    const { locked, ...draft } = useDraftWords(
+      on,
+      text,
+      (where, _now, held) => {
+        savedOn.push(where)
+        known.push(held)
+        return answer()
+      },
+      worth?.(text)
+    )
     return (
       <>
         <DraftWordsBody locked={locked}>
           <button onClick={() => setText(`${text}+`)}>Type</button>
-          <button onClick={() => setText("first")}>Back to first</button>
         </DraftWordsBody>
         <DraftWordsRow {...draft} page={on} cancelHref="/list" />
       </>
     )
   }
-  // A finalised version after Edit: nothing to preview yet, and Cancel goes back to reading it.
+  const aWhile = () => act(() => new Promise<void>((done) => setTimeout(done, SAVE_AFTER_MS + 200)))
+
   close = await show(<Words on={page("finalised", note)} />)
-  assert.deepEqual(words(), ["Type", "Back to first", "Save draft", "Cancel"])
+  assert.deepEqual(words(), ["Type", "Save draft", "Cancel"])
   assert.equal(find("link", "Cancel").getAttribute("href"), "/session-notes/plan")
-  assert.equal(known.length, 0)
+  await tap(find("button", "Type"))
+  await aWhile()
+  assert.equal(known.length, 0, "typing in a finalised version never starts the next one")
   await tap(find("button", "Save draft"))
   assert.deepEqual(savedOn.pop(), { id: "plan", starts: true })
   assert.ok(find("button", "Type").closest("fieldset")?.disabled, "nothing can be typed while the page moves to the draft")
   known.length = 0
   await close()
-  // A draft: Preview PDF while everything is saved, Save draft while it isn't.
+
   close = await show(<Words on={page("draft", note)} />)
-  assert.deepEqual(words(), ["Type", "Back to first", "Preview PDF", "Cancel"])
-  assert.equal(find("link", "Cancel").getAttribute("href"), "/list")
+  assert.deepEqual(words(), ["Type", "Preview PDF", "Close"])
+  assert.equal(find("link", "Close").getAttribute("href"), "/list")
   await tap(find("button", "Preview PDF"))
   assert.ok(document.querySelector("[data-pdf]"))
-  assert.equal(known.length, 0, "looking saves nothing")
+  assert.equal(known.length, 0, "looking saves nothing when nothing changed")
   await tap(find("button", "Close"))
   await tap(find("button", "Type"))
-  assert.deepEqual(words(), ["Type", "Back to first", "Save draft", "Cancel"])
+  assert.deepEqual(words(), ["Type", "Preview PDF", "Close"], "the buttons don't change while typing")
+  assert.equal(known.length, 0, "not on every letter")
+  await aWhile()
+  assert.deepEqual(known, [["first"]])
+  assert.deepEqual(savedOn.pop(), { id: "plan", starts: false })
+  assert.match(pageText(), /Saved \d/)
+  // The preview shows what was typed a moment ago.
+  await tap(find("button", "Type"))
+  await tap(find("button", "Preview PDF"))
+  assert.equal(known.length, 2, "saved before the preview is drawn")
+  assert.ok(document.querySelector("[data-pdf]"))
+  await tap(find("button", "Close"))
   // A save with no answer may have been kept, so the next one names those words too.
   answer = async () => {
     throw new InternalError("offline")
   }
-  await tap(find("button", "Save draft"))
-  assert.deepEqual(words(), ["Type", "Back to first", "Save draft", "Cancel"], "it isn't saved yet")
-  await tap(find("button", "Back to first"))
-  assert.deepEqual(words(), ["Type", "Back to first", "Save draft", "Cancel"], "the server may hold the other words")
   await tap(find("button", "Type"))
+  await aWhile()
+  assert.deepEqual(words(), ["Type", "Save draft", "Close"], "it isn't saved, and says so")
+  assert.match(pageText(), /Couldn.t save/)
   await tap(find("button", "Type"))
   answer = async () => ({ id: "plan" })
   await tap(find("button", "Save draft"))
-  assert.deepEqual(words(), ["Type", "Back to first", "Preview PDF", "Cancel"])
-  assert.match(pageText(), /Draft saved at/)
+  assert.deepEqual(known.at(-1), ["first++", "first+++"])
+  assert.deepEqual(words(), ["Type", "Preview PDF", "Close"])
+  // The server said no: it isn't asked the same thing again and again.
+  answer = async () => ({ error: "This session note was changed somewhere else." })
   await tap(find("button", "Type"))
-  await tap(find("button", "Save draft"))
-  assert.deepEqual(known, [["first"], ["first", "first+"], ["first++"]])
-  assert.deepEqual(savedOn.pop(), { id: "plan", starts: false })
+  await aWhile()
+  const asked = known.length
+  await aWhile()
+  assert.equal(known.length, asked)
+  assert.match(pageText(), /changed somewhere else/)
+  await close()
+
+  // A new one: nothing is created until there is something to keep. Then it stays on its page.
+  answer = async () => ({ id: "plan" })
+  known.length = 0
+  savedOn.length = 0
+  close = await show(<Words on={page("draft", { ...note, isNew: true })} worth={(text) => text.length > 6} />)
+  assert.deepEqual(words(), ["Type", "Save draft", "Close"])
+  await tap(find("button", "Type"))
+  await aWhile()
+  assert.equal(known.length, 0)
+  await tap(find("button", "Type"))
+  await aWhile()
+  assert.deepEqual(savedOn, [{ id: "plan", starts: true }])
+  assert.ok(!find("button", "Type").closest("fieldset")?.disabled, "typing is never interrupted")
+  assert.deepEqual(words(), ["Type", "Preview PDF", "Close"])
+  await tap(find("button", "Type"))
+  await aWhile()
+  assert.deepEqual(savedOn.at(-1), { id: "plan", starts: false }, "created once")
   await close()
 
   // --- a preview that can't be drawn can't be finalised ---

@@ -43,6 +43,8 @@ const OWNED: { name: RegExp; owners: string[]; why: string }[] = [
     owners: [
       "components/shared/section-card/folding-card.tsx",
       "components/shared/document/previous-versions.tsx",
+      // Last session's note, beside the one being written (DP-14). Ben, 31 Dec 2026.
+      "components/session-notes/last-session-note.tsx",
     ],
     why: "folds a card its own way",
   },
@@ -146,6 +148,9 @@ function documentFaults(rel: string, source: string): string[] {
       DOCUMENT_TABLES.test(node.name.text))
   const writer = WRITERS[rel]
 
+  /** A draft that saves itself is saved before its preview is drawn (DP-14). Only its own row does this. */
+  const waitsForDraft = (prop: string) =>
+    rel === "components/shared/document/draft-words.tsx" && prop === "before={saveAll}"
   visit(sf, (node) => {
     if (isTable(node)) {
       const parent: ts.Node = node.parent
@@ -272,8 +277,8 @@ function documentFaults(rel: string, source: string): string[] {
       )
       const said = kind && ts.isJsxAttribute(kind) ? (kind.initializer?.getText(sf).replace(/[{}]/g, "") ?? "") : ""
       if (/^(DocumentPreview|DocumentCorner)$/.test(tag)) {
-        const saves = node.attributes.properties.some((prop) => /save|write|before|action/i.test(prop.name?.getText(sf) ?? ""))
-        if (saves) fault("saves from Edit or Preview PDF; only Save saves")
+        const saves = node.attributes.properties.some((prop) => /save|write|before|action/i.test(prop.name?.getText(sf) ?? "") && !waitsForDraft(prop.getText(sf)))
+        if (saves) fault("saves from Edit or Preview PDF; only a draft being written saves itself")
       }
       if (tag === "SendEmailPanel" && rel !== PREVIEW) {
         if (!said) fault("a send panel that doesn't say what it sends")

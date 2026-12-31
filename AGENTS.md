@@ -128,6 +128,7 @@ Shared mutations that span multiple routes may live under `lib/actions/`.
 
 - Pages are Server Components by default; `"use client"` only at interactive boundaries.
 - Shell/headers: `AppShell`, `PageHeader`. Not found, failed and loading: `components/shared/page-message/` (PG-10); a new folder with pages below it needs the one-line `loading.tsx`.
+- A document written on its own page (session note, SAGE-SR report) uses `useDraftWords` and `DraftWordsRow`: a draft saves itself, a finalised version never does (DP-14).
 - A practice list people look things up in: an entry in `lib/lists/find-lists.ts`, drawn by `FindList` (LS-7). A menu: `Menu` (LS-8). Small headings: `GroupHeading`, `SubHeading` (TX-7).
 - Use existing `components/ui` primitives and `cn()` from `lib/utils.ts`; do not introduce a parallel UI kit.
 - Await params then alias: `const { client_id: clientId } = await params`.

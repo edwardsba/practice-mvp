@@ -61,6 +61,7 @@ const MESSAGE_WORDS = new Set([
   "confirmingWords",
   "copied",
   "emailSentTo",
+  "considerLramp",
   "couldNotConfirm",
   "previewDidNotLoad",
   "notPlaced",

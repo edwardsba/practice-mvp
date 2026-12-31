@@ -7,8 +7,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 
-import { working, SENDING } from "@/lib/ui/message-words"
-import { StatusLine } from "@/components/shared/messages"
+import { emailSentTo, working, SENDING } from "@/lib/ui/message-words"
+import { showDone, StatusLine } from "@/components/shared/messages"
 import {
   applyLoadedCommunicationTemplate,
   communicationHasUnfilledVariables,
@@ -41,14 +41,14 @@ type SharedPanelProps = {
 export type SendEmailPanelProps =
   | (SharedPanelProps & {
       kind: "communication"
-      onSendComplete: (result: CommunicationSendComplete) => void
+      onSendComplete?: (result: CommunicationSendComplete) => void
     } & CommunicationSendData)
   | (SharedPanelProps & {
-      onSendComplete: (result: PlanOrReportSendComplete) => void
+      onSendComplete?: (result: PlanOrReportSendComplete) => void
     } & DocumentSend)
   | (SharedPanelProps & {
       kind: "pre_session"
-      onSendComplete: (result: PreSessionSendComplete) => void
+      onSendComplete?: (result: PreSessionSendComplete) => void
     } & PreSessionSendData)
 
 function kindDataOf(props: SendEmailPanelProps): SendKindData {
@@ -211,14 +211,15 @@ function SendEmailPanelBody(props: SendEmailPanelProps) {
 
     if (result.outcome === "failed") {
       setSendError(result.error)
-      props.onSendComplete(result.result as never)
+      props.onSendComplete?.(result.result as never)
       setFields((current) => ({ ...current, sending: false }))
       sendLock.current = false
       return
     }
 
     onOpenChange(false)
-    props.onSendComplete(result.result as never)
+    if (result.outcome === "sent") showDone(emailSentTo(fields.to.trim()))
+    props.onSendComplete?.(result.result as never)
     setFields((current) => ({ ...current, sending: false }))
     sendLock.current = false
   }

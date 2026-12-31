@@ -17,6 +17,8 @@ const LAYERS = new Set([
   "components/shared/side-panel.tsx",
   "components/shared/full-size/full-size-view.tsx",
   "components/client-background/tree-add-control.tsx",
+  // MS-7: across the top for 6 seconds, with only × on it.
+  "components/shared/messages/done-banner.tsx",
   // The look of the date picker, which opens over the page.
   "lib/ui/field-look.ts",
 ])

@@ -12,7 +12,7 @@ import { MultiChoiceField, SelectField } from "@/components/shared/fields"
 import { pickInitialCommunicationTemplate } from "@/components/shared/send-email-panel/initial-template"
 import { emailChipLook } from "@/lib/ui/button-look"
 import { getAppointmentEmailTemplateVariables } from "@/lib/actions/appointments"
-import { couldNot } from "@/lib/ui/message-words"
+import { couldNot, emailNotSent } from "@/lib/ui/message-words"
 import {
   getEmailTemplateById,
   getEmailTemplatesForDropdown,
@@ -682,7 +682,7 @@ async function sendDocument(
 ): Promise<SendKindResult> {
   const failed = (error?: string): SendKindResult => ({
     outcome: "failed",
-    error: error ?? couldNot("send", "the email"),
+    error: error ?? emailNotSent(),
     result: { sent: false },
   })
   if (!isDocument(data)) return failed()

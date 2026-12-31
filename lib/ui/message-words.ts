@@ -180,16 +180,8 @@ export function copied(): string {
   return "Copied"
 }
 
-export function emailSent(): string {
-  return "Email sent."
-}
-
 export function emailSentTo(address: string): string {
   return `Email sent to ${address}.`
-}
-
-export function questionnaireEmailSent(): string {
-  return "Questionnaire email sent."
 }
 
 /** Confirm dialog failure uses the title's own verb. */

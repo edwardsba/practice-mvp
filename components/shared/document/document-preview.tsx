@@ -24,8 +24,6 @@ import {
   couldNot,
   documentReplaced,
   documentUpdateNeeded,
-  emailNotSent,
-  emailSent,
   FINALISING,
   working,
 } from "@/lib/ui/message-words"
@@ -73,7 +71,6 @@ export function DocumentPreviewView({
   /** A draft nobody could see can't be finalised. */
   const [notDrawn, setNotDrawn] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
-  const [sentLine, setSentLine] = useState<string | null>(null)
   const error = useLatestError([state.error])
 
   useEffect(() => {
@@ -161,7 +158,6 @@ export function DocumentPreviewView({
             <Notice tone="attention" heading={documentUpdateNeeded()} items={page.changes} />
           ) : null}
           {!isDraft && send?.blocked ? <StatusLine>{send.blocked}</StatusLine> : null}
-          {sentLine ? <StatusLine>{sentLine}</StatusLine> : null}
         </div>
         {pdf ? (
           <div className="min-h-0 flex-1">
@@ -178,10 +174,7 @@ export function DocumentPreviewView({
           {...send}
           open={sending}
           onOpenChange={setSending}
-          onSendComplete={({ sent }: { sent: boolean }) => {
-            setSentLine(sent ? emailSent() : emailNotSent())
-            router.refresh()
-          }}
+          onSendComplete={() => router.refresh()}
         />
       ) : null}
     </>,

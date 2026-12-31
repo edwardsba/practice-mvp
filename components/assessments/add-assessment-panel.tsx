@@ -9,10 +9,10 @@ import { MultiChoiceField, SearchField } from "@/components/shared/fields"
 import { usePageMove } from "@/components/shared/leaving"
 import { EmptyLine, StatusLine } from "@/components/shared/messages"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
-import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
+import { SidePanel } from "@/components/shared/side-panel"
 import { whatNext, type AddAssessmentRow } from "@/lib/assessments/add-assessment-rows"
 import { loadAddAssessment } from "@/lib/assessments/load-add-assessment"
-import { couldNot, emailSentTo, emptyList, LOADING, STARTING } from "@/lib/ui/message-words"
+import { couldNot, emptyList, LOADING, STARTING } from "@/lib/ui/message-words"
 import { panelTextLinkLook } from "@/lib/ui/button-look"
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadAddAssessment>>>
@@ -41,7 +41,6 @@ export function AddAssessmentPanel({
   const [ticked, setTicked] = useState<string[]>([])
   const [starting, setStarting] = useState(false)
   const [onTop, setOnTop] = useState<"send" | "report" | null>(null)
-  const [sentTo, setSentTo] = useState<string | null>(null)
 
   useEffect(() => {
     let current = true
@@ -102,9 +101,7 @@ export function AddAssessmentPanel({
         error={error}
         bodyRef={bodyRef}
         footer={
-          sentTo ? (
-            <SidePanelFooter saveLabel="Done" onSave={onClose} />
-          ) : loaded ? (
+          loaded ? (
             <div className="space-y-3">
               <StatusLine>{next.words}</StatusLine>
               {next.start || next.send ? (
@@ -140,9 +137,7 @@ export function AddAssessmentPanel({
           ) : undefined
         }
       >
-        {sentTo ? (
-          <StatusLine>{emailSentTo(sentTo)}</StatusLine>
-        ) : !loaded ? (
+        {!loaded ? (
           error ? null : <StatusLine>{LOADING}</StatusLine>
         ) : (
           <div className="space-y-6">
@@ -193,9 +188,8 @@ export function AddAssessmentPanel({
           templateVariables={send.templateVariables}
           defaultAssessments={send.defaultAssessments.map((item) => ({ ...item, selected: ticked.includes(item.code) }))}
           initialTemplateKey="send_assessment"
-          onSendComplete={({ sent, email }) => {
-            if (sent) setSentTo(email)
-            else setError(couldNot("send", "the email"))
+          onSendComplete={({ sent }) => {
+            if (sent) onClose()
           }}
         />
       ) : null}

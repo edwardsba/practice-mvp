@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react"
 
 import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
 import { ActionWithMessage } from "@/components/shared/messages"
-import { emailSentTo, noSessionNotePdfs, PREPARING, sessionNotePdfsReady } from "@/lib/ui/message-words"
+import { noSessionNotePdfs, PREPARING, sessionNotePdfsReady } from "@/lib/ui/message-words"
 import {
   exportSessionNotePdfs,
   type ExportSessionNotesState,
@@ -155,11 +155,6 @@ export function ClientSummaryPanel({
           practitionerProfileId={practitionerProfileId}
           templateVariables={templateVariables}
           defaultAssessments={defaultAssessments}
-          onSendComplete={({ sent, email }) => {
-            if (sent) {
-              setStatusMessage(emailSentTo(email))
-            }
-          }}
         />
       ) : null}
     </>

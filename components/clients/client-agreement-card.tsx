@@ -100,9 +100,6 @@ export function ClientAgreementCard({
           practitionerProfileId={practitionerProfileId}
           templateVariables={templateVariables}
           defaultAssessments={agreementChips}
-          onSendComplete={() => {
-            setSendOpen(false)
-          }}
         />
       ) : null}
     </>

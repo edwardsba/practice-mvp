@@ -27,6 +27,9 @@ export const statusLineLook = `no-print text-sm text-muted-foreground ${wrap}`
 /** Kind 6: one grey line. Empty lines stay on the printed page. */
 export const emptyLineLook = `text-sm text-muted-foreground ${wrap}`
 
+/** Kind 7: the banner that says it's done. */
+export const doneBannerLook = `pointer-events-auto flex w-full max-w-lg items-center gap-2 pr-1 pl-3 text-sm shadow-md ${wrap} ${statusColours.done.soft}`
+
 /** Red outline on a missed field or question (kind 1). */
 export const fieldErrorBorderLook = "border-destructive focus-visible:border-ring"
 

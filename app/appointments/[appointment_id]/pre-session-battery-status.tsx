@@ -5,7 +5,7 @@ import { useState } from "react"
 import { Button } from "@/components/shared/buttons"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { ActionWithMessage } from "@/components/shared/messages"
-import { couldNot, questionnaireEmailSent, questionnaireNoEmail, questionnaireOptedOut } from "@/lib/ui/message-words"
+import { couldNot, questionnaireNoEmail, questionnaireOptedOut } from "@/lib/ui/message-words"
 
 export function PreSessionBatteryStatus({
   appointmentId,
@@ -17,8 +17,7 @@ export function PreSessionBatteryStatus({
   autoOpen?: boolean
 }) {
   const [modalOpen, setModalOpen] = useState(autoOpen)
-  const [message, setMessage] = useState<string | null>(null)
-  const [isError, setIsError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   if (sentAtLabel) return null
 
@@ -27,15 +26,14 @@ export function PreSessionBatteryStatus({
       <ActionWithMessage
         control={
           <Button kind="secondary" type="button" onClick={() => {
-            setMessage(null)
+            setError(null)
             setModalOpen(true)
           }}
           >
             Send pre-session questionnaire
           </Button>
         }
-        error={isError ? message : null}
-        status={!isError ? message : null}
+        error={error}
       />
 
       <SendEmailPanel
@@ -44,19 +42,15 @@ export function PreSessionBatteryStatus({
         onOpenChange={setModalOpen}
         appointmentId={appointmentId}
         onSendComplete={(result) => {
-          if (result.sent) {
-            setIsError(false)
-            setMessage(questionnaireEmailSent())
-          } else if (result.skipped && result.reason) {
-            setIsError(true)
-            setMessage(
+          if (result.sent) return
+          if (result.skipped && result.reason) {
+            setError(
               result.reason === "opted_out"
                 ? questionnaireOptedOut()
                 : questionnaireNoEmail()
             )
           } else {
-            setIsError(true)
-            setMessage(result.error ?? couldNot("send", "the email"))
+            setError(result.error ?? couldNot("send", "the email"))
           }
         }}
       />

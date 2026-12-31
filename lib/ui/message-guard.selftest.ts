@@ -1,5 +1,5 @@
 /**
- * Guard (MS): six kinds of message, one shared part.
+ * Guard (MS): seven kinds of message, one shared part.
  * Fails by default. Owner entries name one element, never a whole file.
  * Reads code with the shared TypeScript tools (GU-10).
  * Plants stay in memory. A rewrite keeps every plant in PLANTS.
@@ -60,9 +60,7 @@ const MESSAGE_WORDS = new Set([
   "GENERATING_PREVIEW",
   "confirmingWords",
   "copied",
-  "emailSent",
   "emailSentTo",
-  "questionnaireEmailSent",
   "couldNotConfirm",
   "previewDidNotLoad",
   "notPlaced",
@@ -126,6 +124,7 @@ const LOOK_IMPORT_OWNERS = new Set([
   "components/shared/messages/notice.tsx",
   "components/shared/messages/status-line.tsx",
   "components/shared/messages/empty-line.tsx",
+  "components/shared/messages/done-banner.tsx",
   "components/shared/fields/field.tsx",
   "components/shared/fields/tick-field.tsx",
   "components/shared/date-fields/date-field.tsx",
@@ -143,12 +142,23 @@ const ROLE_OWNERS = new Set([
   "components/shared/messages/field-error.tsx",
   "components/shared/messages/action-error.tsx",
   "components/shared/messages/status-line.tsx",
+  "components/shared/messages/done-banner.tsx",
 ])
 
 const ACTION_ERROR_DRAWERS = new Set([
   "components/shared/buttons/button-row.tsx",
   "components/shared/messages/action-with-message.tsx",
 ])
+
+/**
+ * MS-7: the send panel alone says an email was sent, so every place that sends one says it
+ * the same way, and the banner is drawn once.
+ */
+const BANNER_OWNERS: Record<string, string> = {
+  showDone: "components/shared/send-email-panel/send-email-panel.tsx",
+  emailSentTo: "components/shared/send-email-panel/send-email-panel.tsx",
+  DoneBanner: "app/layout.tsx",
+}
 
 const NOTICE_PROBLEM_OWNER = "app/clients/[client_id]/communication-preferences-card.tsx"
 
@@ -379,6 +389,12 @@ export function checkMessageSource(rel: string, source: string): string[] {
   if (rel === "lib/ui/status-colours.ts" || rel === "lib/ui/message-look.ts" || rel === "lib/ui/guard-tools.ts") return hits
 
   const parsed = parseSource(rel, source)
+
+  for (const { imported } of collectImports(parsed)) {
+    if (imported && BANNER_OWNERS[imported] && BANNER_OWNERS[imported] !== rel) {
+      hits.push(`${rel}: ${imported} outside its one place`)
+    }
+  }
 
   for (const part of collectAllStringParts(parsed)) {
     const match = part.match(PALETTE)
@@ -736,6 +752,8 @@ const PLANTS: Plant[] = [
   { name: "<p>Saved.</p>", rel: "app/practice/practice-form.tsx", source: `export function Page() { return <p>Saved.</p> }`, reason: "hand-written done line" },
   { name: "<Notice tone=\"problem\"> in a new place", rel: "app/practice/practice-form.tsx", source: `export function Page() { return <Notice tone="problem">x</Notice> }`, reason: "Notice tone=problem" },
   { name: "actionErrorLook imported in a page", rel: "app/login/page.tsx", source: `import { actionErrorLook } from "@/lib/ui/message-look"\nexport function Page() { return null }`, reason: "message-look imported" },
+  { name: "own banner", rel: "app/practice/practice-form.tsx", source: `import { showDone } from "@/components/shared/messages"\nexport function go() { showDone("Done") }`, reason: "showDone outside" },
+  { name: "own email sent line", rel: "app/practice/practice-form.tsx", source: `import { emailSentTo } from "@/lib/ui/message-words"\nexport function Page() { return <StatusLine>{emailSentTo("a")}</StatusLine> }`, reason: "emailSentTo outside" },
   { name: "text-destructive in app/q", rel: "app/q/client-assessment-form.tsx", source: `export function Page() { return <p className="text-destructive">x</p> }`, reason: "text-destructive" },
   { name: "text-destructive in components/shared/fields/", rel: "components/shared/fields/field.tsx", source: `export function Page() { return <p className="text-destructive">x</p> }`, reason: "text-destructive" },
   { name: "text-destructive in components/shared/messages/", rel: "components/shared/messages/action-error.tsx", source: `export function Page() { return <p className="text-destructive">x</p> }`, reason: "text-destructive" },
@@ -779,6 +797,8 @@ const REQUIRED = [
   "<p>Saved.</p>",
   "<Notice tone=\"problem\"> in a new place",
   "actionErrorLook imported in a page",
+  "own banner",
+  "own email sent line",
   "text-destructive in app/q",
   "text-destructive in components/shared/fields/",
   "text-destructive in components/shared/messages/",

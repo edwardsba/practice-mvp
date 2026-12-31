@@ -10,6 +10,9 @@ Built by Claude on `test/ap-1`, from `main` at `3e42190d`. Design agreed by Ben,
 - Start background interview and Start stressors assessment open the panel with theirs ticked.
 - **The Assessments list** shows results that have several scores (LS-9): "Depression 14 · Anxiety 14 · Stress 14", or "13 scores". Before, it showed nothing.
 
+- **A sent email** is confirmed by a slim banner across the top that goes after 6 seconds, or with × (MS-7). Every email panel shows it: assessments, communications, the agreement, the welcome email, pre-session questionnaires, plans, reports. The agreement and the welcome email said nothing before.
+- The Communications list shows the new email straight away. Before, it needed a reload.
+
 ## What was removed (agreed)
 
 - The three-choice menu under + Add assessment.
@@ -17,6 +20,8 @@ Built by Claude on `test/ap-1`, from `main` at `3e42190d`. Design agreed by Ben,
 - "Start assessment" in the client page's Actions menu is now "Add assessment".
 - "Score:" in front of a score that is words, on the phone list. A number keeps it.
 - Send from the Assessments page no longer starts with the treatment plan's usual assessments ticked: only what was ticked in the panel is. Send from the client menu and Communications still does.
+
+- The small grey "Email sent" lines on the client page, Communications, session notes, appointments and the PDF preview. The banner replaces them.
 
 ## Behind the scenes
 
@@ -27,6 +32,8 @@ Built by Claude on `test/ap-1`, from `main` at `3e42190d`. Design agreed by Ben,
 ## Privacy impact
 
 No new data is collected. The panel shows one client's own past results to the practitioner who can already see them, loads them only when it is opened, and checks the client belongs to the practice. The address holds a record id and an assessment's code, as the old page's did.
+
+The banner shows the address the email went to for 6 seconds, as the lines it replaces did. It is held in the page only, never stored or logged.
 
 ## Known and left alone
 

@@ -154,10 +154,10 @@ async function main() {
   await tap(box("mse"))
   assert.ok(text().includes("MSE is completed by you, one at a time. Untick the others to start."))
   assert.ok(!has("Start now") && !has("Send to client"))
+  await act(async () => sendDone({ sent: false, email: "alex@example.test" }))
+  assert.equal(closed, 0, "one that didn't send leaves everything open")
   await act(async () => sendDone({ sent: true, email: "alex@example.test" }))
-  assert.ok(text().includes("alex@example.test") && has("Done"))
-  await tap(find("button", "Done"))
-  assert.equal(closed, 1)
+  assert.equal(closed, 1, "once it's sent the panel closes by itself")
   await close()
 
   close = await show(panel("lramp"))

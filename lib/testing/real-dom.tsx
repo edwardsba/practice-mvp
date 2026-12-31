@@ -49,6 +49,12 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 const router = { push() {}, refresh() {}, replace() {}, prefetch() {} }
 const searchParams = new URLSearchParams()
 const params = {}
+let pathname = "/"
+
+/** The page a test is on. */
+export function onPage(next: string) {
+  pathname = next
+}
 
 type Load = (request: string, ...rest: unknown[]) => unknown
 const loader = Module as unknown as { _load: Load }
@@ -58,7 +64,7 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
   if (request === "next/navigation") {
     return {
       useRouter: () => router,
-      usePathname: () => "/",
+      usePathname: () => pathname,
       useSearchParams: () => searchParams,
       useParams: () => params,
     }

@@ -66,7 +66,7 @@ import {
 import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
 import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
 import { ATTENDANCE_RISK_CONFIG, CLIENT_STATUS_CONFIG } from "@/lib/status"
-import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
+import { formatDateTimeWithWeekday, formatDate } from "@/lib/dates/format"
 import { currentPracticeYear } from "@/lib/dates/practice-time"
 import { NOT_RECORDED } from "@/lib/ui/empty-words"
 
@@ -242,9 +242,7 @@ export default async function ClientDetailPage({
                     <ValueLink
                       href={`/appointments/${nextAppointment.appointmentId}`}
                     >
-                      {formatDateWithWeekday(nextAppointment.appointmentDate)}{" "}
-                      at{" "}
-                      {formatTime(nextAppointment.appointmentTime)}
+                      {formatDateTimeWithWeekday(nextAppointment.appointmentDate, nextAppointment.appointmentTime)}
                       {nextAppointment.location?.trim()
                         ? ` — ${nextAppointment.location.trim()}`
                         : ""}

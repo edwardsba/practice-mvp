@@ -45,3 +45,13 @@ Nothing new is collected. The Background is fetched and recorded as read only wh
 - The BTP can only be sent, not started on screen: on the to-do list.
 - A note with no appointment has nothing to link to, so what is sent from it shows only on the client's Assessments page.
 - A note's date and time can't be changed.
+
+## What a side panel shows (PN-9, 1 Jan)
+
+The appointment was the only record whose panel drew its whole page. Now its heading, back arrow and main button are on its page only. `SidePanel` works out the page underneath, and everything in a panel follows it: `ValueLink`, `Button` and `RecordList` lead nowhere over a document.
+
+Removed from the appointment panel, with Ben's yes: the second name, the date under it, the back arrow, the corner Edit, and the main session note button. Over the calendar the session note is a line in Details, or "+ Add session note". Over a session note there is neither.
+
+Also removed, over a session note only: "Resume" in the Background's interview line, and "View results" and "Start stressors assessment" in Current stressors. All three left the note. They are still on the Background page.
+
+The professional's and organisation's own settings for their panels are gone. Background opens from its address. Dates with a time say ", " and not " at " on the appointment, Client details, the session note and its PDF. The guards for all of this were proven on planted faults.

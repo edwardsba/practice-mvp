@@ -6,6 +6,7 @@ import { ClientBackgroundPage } from "@/components/client-background/client-back
 import { ActionWithMessage, StatusLine } from "@/components/shared/messages"
 import { SidePanel } from "@/components/shared/side-panel"
 import type { BackgroundPageData } from "@/lib/client-background/load-page"
+import { BACKGROUND_TITLE } from "@/lib/client-background/background-title"
 import { openBackground } from "@/lib/client-background/open-background"
 import { couldNot, LOADING } from "@/lib/ui/message-words"
 
@@ -15,14 +16,10 @@ import { couldNot, LOADING } from "@/lib/ui/message-words"
  */
 export function BackgroundPanel({
   clientId,
-  title,
   onClose,
-  returnFocusRef,
 }: {
   clientId: string
-  title: string
   onClose: () => void
-  returnFocusRef: React.RefObject<HTMLElement | null>
 }) {
   const [data, setData] = useState<BackgroundPageData | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -41,7 +38,7 @@ export function BackgroundPanel({
   }, [clientId])
 
   return (
-    <SidePanel title={title} summary={data?.clientName} onDismiss={onClose} returnFocusRef={returnFocusRef}>
+    <SidePanel title={BACKGROUND_TITLE} summary={data?.clientName} onDismiss={onClose}>
       {error ? (
         <ActionWithMessage error={error} />
       ) : data ? (

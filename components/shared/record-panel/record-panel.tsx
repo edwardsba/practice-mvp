@@ -349,7 +349,6 @@ export function RecordPanel(props: RecordPanelProps) {
         details ? (
           <div className="space-y-3">
             {entry.renderDetails?.(details, {
-              onEdit: startEdit,
               detailsFlags: state.detailsFlags,
             })}
           </div>

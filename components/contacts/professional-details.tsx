@@ -1,6 +1,9 @@
+"use client"
+
 import { professionalName } from "@/lib/client-background/professionals"
 import { EmptyLine } from "@/components/shared/messages"
 import { CardEditLink } from "@/components/shared/card-corner"
+import { useOnItsOwnPage } from "@/components/shared/panel-place"
 import { RecordList } from "@/components/shared/record-list"
 import { emptyList } from "@/lib/ui/message-words"
 import {
@@ -58,14 +61,13 @@ export type ProfessionalDetailsData = {
 export function ProfessionalDetails({
   data,
   page,
-  showReferrals = true,
   editHref,
 }: {
   data: ProfessionalDetailsData
   page: PageRegistryKey
-  showReferrals?: boolean
   editHref?: string
 }) {
+  const onItsOwnPage = useOnItsOwnPage()
   const { professional, organisationLinks, referrals = [] } = data
   const displayName = professionalName(professional)
 
@@ -133,7 +135,7 @@ export function ProfessionalDetails({
         )}
       </SectionCard>
 
-      {showReferrals ? (
+      {onItsOwnPage ? (
         <SectionCard title="Referrals">
           <RecordList
             page={page}

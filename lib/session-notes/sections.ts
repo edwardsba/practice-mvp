@@ -1,3 +1,4 @@
+import { BACKGROUND_TITLE } from "@/lib/client-background/background-title"
 import { CRISIS_PLAN_LINE, crisisPlanLine } from "@/lib/crisis-plans/sections"
 import { formatDateTime } from "@/lib/dates/format"
 import type { DocumentSection } from "@/lib/documents/sections"
@@ -27,7 +28,7 @@ export const SESSION_NOTE_WORDS = {
   name: "Name",
   result: "Result",
   btp: "BTP",
-  background: "Background and history",
+  background: BACKGROUND_TITLE,
   last: "Last session's note",
   details: "Details",
   thisAppointment: "This appointment",

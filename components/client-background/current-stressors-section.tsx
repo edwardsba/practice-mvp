@@ -3,6 +3,7 @@
 import { addAssessmentHref } from "@/lib/navigation/panel-url"
 import { emptyList } from "@/lib/ui/message-words"
 
+import { LeadsAway } from "@/components/shared/panel-place"
 import { EmptyLine } from "@/components/shared/messages"
 
 import Link from "next/link"
@@ -68,6 +69,7 @@ export function CurrentStressorsSection({
       ) : (
         <EmptyLine>{emptyList("current stressors recorded", { yet: false })}</EmptyLine>
       )}
+      <LeadsAway>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-2">
         <Link
           href={`/clients/${clientId}/results/${latestStressors.assessmentResultId}`}
@@ -82,10 +84,12 @@ export function CurrentStressorsSection({
           Start stressors assessment
         </Link>
       </div>
+      </LeadsAway>
     </div>
   ) : (
     <div className="space-y-2">
       <EmptyLine>{emptyList("stressors assessments")}</EmptyLine>
+      <LeadsAway>
       <div>
         <Link
           href={startHref}
@@ -94,6 +98,7 @@ export function CurrentStressorsSection({
           Start stressors assessment
         </Link>
       </div>
+      </LeadsAway>
     </div>
   )
 

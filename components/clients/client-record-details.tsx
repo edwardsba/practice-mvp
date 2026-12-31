@@ -1,8 +1,8 @@
 "use client"
 
-import Link from "next/link"
-
 import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
+import { ValueLink } from "@/components/shared/details"
+import { LeadsAway } from "@/components/shared/panel-place"
 import { SectionCards } from "@/components/shared/section-card"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { IdentityFields } from "@/lib/client-background/types"
@@ -23,12 +23,9 @@ export function ClientRecordDetails({
         contact={contact}
         identity={identity}
       />
-      <Link
-        href={`/clients/${clientId}`}
-        className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-      >
-        Open client
-      </Link>
+      <LeadsAway>
+        <ValueLink href={`/clients/${clientId}`}>Open client</ValueLink>
+      </LeadsAway>
     </SectionCards>
   )
 }

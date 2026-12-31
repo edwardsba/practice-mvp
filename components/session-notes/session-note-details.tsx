@@ -5,12 +5,11 @@ import { EmptyLine } from "@/components/shared/messages"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
-import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
+import { formatDateTimeWithWeekday } from "@/lib/dates/format"
 import type { DocumentPage } from "@/lib/documents/kinds"
 import { DOCUMENT_WORDS } from "@/lib/documents/sections"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
 import { panelHref } from "@/lib/navigation/panel-url"
-import { formatAppointmentWhen } from "@/lib/session-notes/format"
 import type { SessionNoteRow } from "@/lib/session-notes/load"
 import type { SessionNoteNextAppointment } from "@/lib/session-notes/load-context"
 import { SESSION_NOTE_WORDS } from "@/lib/session-notes/sections"
@@ -38,9 +37,7 @@ export async function SessionNoteDetails({
   addAppointmentHref?: string
 }) {
   const appointment = note.appointmentId ? await loadAppointmentForPractice(note.appointmentId, practiceId) : null
-  const when = [formatDateWithWeekday(note.sessionDate), note.sessionTime ? formatTime(note.sessionTime) : null]
-    .filter(Boolean)
-    .join(", ")
+  const when = formatDateTimeWithWeekday(note.sessionDate, note.sessionTime)
   const [path, current] = address.split("?") as [string, string?]
   const opens = (id: string) => panelHref(path, "appointment", { id, current })
   return (
@@ -66,7 +63,7 @@ export async function SessionNoteDetails({
           <AppointmentSummary
             row={{
               id: appointment.appointmentId,
-              when: formatAppointmentWhen(appointment.appointmentDate, appointment.appointmentTime),
+              when: formatDateTimeWithWeekday(appointment.appointmentDate, appointment.appointmentTime),
               about: appointment.appointmentTypeNickname ?? null,
               appointment,
             }}

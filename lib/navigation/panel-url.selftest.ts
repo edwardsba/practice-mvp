@@ -4,7 +4,16 @@ import assert from "node:assert/strict"
 
 import { MOVED_FORMS } from "@/lib/navigation/moved-forms"
 import nextConfig from "../../next.config"
-import { addAssessmentHref, panelHref, readAddAssessment, readPanel, readStart, withoutPanel } from "@/lib/navigation/panel-url"
+import {
+  addAssessmentHref,
+  backgroundPanelHref,
+  panelHref,
+  readAddAssessment,
+  readBackground,
+  readPanel,
+  readStart,
+  withoutPanel,
+} from "@/lib/navigation/panel-url"
 
 const query = (href: string) => new URLSearchParams(href.split("?")[1])
 const id = "00000000-0000-4000-8000-000000000001"
@@ -76,5 +85,13 @@ void (async () => {
 assert.equal(readStart(new URLSearchParams("clientId=a&date=2026-12-31")).client_id, "a")
 assert.equal(readStart(new URLSearchParams("claimId=b")).claim_id, "b")
 assert.equal(readStart(new URLSearchParams("client_id=new&clientId=old")).client_id, "new")
+
+// --- the client's Background ---
+const background = backgroundPanelHref("/session-notes/n1", "c1", "panel=appointment&id=a1")
+assert.equal(background, "/session-notes/n1?panel=background&client_id=c1")
+assert.deepEqual(readBackground(query(background)), { clientId: "c1" })
+assert.equal(readBackground(query("/calendar?panel=background")), null)
+assert.equal(readPanel(query(background)), null)
+assert.equal(withoutPanel("/session-notes/n1", query(background)), "/session-notes/n1")
 
 console.log("panel-url.selftest.ts: ok")

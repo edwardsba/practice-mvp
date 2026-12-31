@@ -1,4 +1,7 @@
+"use client"
+
 import { CardEditLink } from "@/components/shared/card-corner"
+import { useOnItsOwnPage } from "@/components/shared/panel-place"
 import { RecordList } from "@/components/shared/record-list"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import { DetailLine, DetailList, EmptyValue } from "@/components/shared/details"
@@ -36,14 +39,13 @@ export type OrganisationDetailsData = {
 export function OrganisationDetails({
   data,
   page,
-  showLinkedProfessionals = true,
   editHref,
 }: {
   data: OrganisationDetailsData
   page: PageRegistryKey
-  showLinkedProfessionals?: boolean
   editHref?: string
 }) {
+  const onItsOwnPage = useOnItsOwnPage()
   const { organisation, linkedProfessionals = [] } = data
 
   return (
@@ -95,7 +97,7 @@ export function OrganisationDetails({
         </DetailList>
       </SectionCard>
 
-      {showLinkedProfessionals ? (
+      {onItsOwnPage ? (
         <SectionCard title="Linked professionals">
           <RecordList
             page={page}

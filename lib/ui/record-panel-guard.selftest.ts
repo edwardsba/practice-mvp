@@ -124,12 +124,56 @@ function jsxHasChildNamed(
   return parent.children.some((child) => visit(child))
 }
 
+const HEADER_IMPORT = /(?:^|\/)page-header(?:\/index|\/page-header)?$/
+const PLACE_IMPORT = /(?:^|\/)panel-place$/
+/** One address opens each of these, wherever it is asked for. */
+const HOSTED_PANELS = /(?:^|\/)(?:background-panel|add-assessment-panel)$/
+
+/** PN-9: what a panel shows is worked out from the page underneath, never set by a record or a page. */
+function placeHits(rel: string, parsed: ReturnType<typeof parseSource>): string[] {
+  const hits: string[] = []
+  const isPage = rel.startsWith("app/") || rel.startsWith("components/shared/page-header/")
+  const specifiers = [...collectImports(parsed).map((binding) => binding.specifier), ...collectDynamicImports(parsed)]
+  for (const specifier of new Set(specifiers)) {
+    if (!isPage && HEADER_IMPORT.test(specifier)) hits.push(`${rel}: a page heading belongs to its page, in app/`)
+    if (HOSTED_PANELS.test(specifier) && rel !== "components/shared/record-panel/panel-host.tsx") {
+      hits.push(`${rel}: this panel opens from its address, in PanelHost`)
+    }
+  }
+  if (rel !== "components/shared/side-panel.tsx") {
+    for (const binding of collectImports(parsed)) {
+      if (PLACE_IMPORT.test(binding.specifier) && /PanelPlaceProvider/.test(parsed.sf.text)) {
+        hits.push(`${rel}: only SidePanel says where a panel is`)
+        break
+      }
+    }
+  }
+  if (rel === "components/shared/record-panel/record-types.tsx") {
+    const look = (node: ts.Node) => {
+      if (ts.isPropertyAssignment(node) && node.name.getText() === "renderDetails") {
+        const inside = (child: ts.Node) => {
+          if (ts.isJsxAttribute(child) && /^(show|hide|with|without|in[A-Z]|edit|onEdit)/.test(child.name.getText())) {
+            hits.push(`${rel}: ${child.name.getText()} sets what one record's panel shows`)
+          }
+          ts.forEachChild(child, inside)
+        }
+        inside(node.initializer)
+      }
+      ts.forEachChild(node, look)
+    }
+    look(parsed.sf)
+  }
+  return hits
+}
+
 export function checkPanelSource(rel: string, source: string): string[] {
   if (!/\.(ts|tsx)$/.test(rel)) return []
   if (isSelftest(rel)) return []
   const parsed = parseSource(rel, source)
   const hits: string[] = []
   const owner = OWNERS.has(rel)
+
+  hits.push(...placeHits(rel, parsed))
 
   if (!owner) {
     for (const binding of collectImports(parsed)) {
@@ -672,6 +716,30 @@ const PLANTS: Plant[] = [
     rel: "components/shared/overlay-stack.ts",
     source: `export function useOverlayLayer() { useState(() => { registerOverlay({}) }) }`,
     reason: "stack registration outside a layout effect",
+  },
+  {
+    name: "page heading in a record's details",
+    rel: "components/broken.tsx",
+    source: `import { PageHeader } from "@/components/shared/page-header"\nexport function P() { return <PageHeader page="/calendar" title="A" /> }`,
+    reason: "a page heading belongs to its page",
+  },
+  {
+    name: "a setting for one record's panel",
+    rel: "components/shared/record-panel/record-types.tsx",
+    source: `export const T = { renderDetails: (data) => <ProfessionalDetails data={data} showReferrals={false} /> }`,
+    reason: "sets what one record's panel shows",
+  },
+  {
+    name: "a page that says where its panel is",
+    rel: "components/broken.tsx",
+    source: `import { PanelPlaceProvider } from "@/components/shared/panel-place"\nexport function P() { return <PanelPlaceProvider>x</PanelPlaceProvider> }`,
+    reason: "only SidePanel says where a panel is",
+  },
+  {
+    name: "Background opened its own way",
+    rel: "components/broken.tsx",
+    source: `import { BackgroundPanel } from "@/components/client-background/background-panel"\nexport function P() { return <BackgroundPanel /> }`,
+    reason: "opens from its address",
   },
 ]
 

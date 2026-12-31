@@ -124,6 +124,49 @@ function plusBuildsDateWords(node: ts.BinaryExpression): boolean {
   return false
 }
 
+const DAY_FORMATTERS = new Set(["formatDate", "formatDateWithWeekday"])
+
+function calls(expr: ts.Expression | undefined, names: ReadonlySet<string>): boolean {
+  if (!expr) return false
+  let found = false
+  const look = (node: ts.Node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && names.has(node.expression.text)) found = true
+    if (!found) ts.forEachChild(node, look)
+  }
+  look(expr)
+  return found
+}
+
+const CLOCK_FORMATTER: ReadonlySet<string> = new Set(["formatTime"])
+
+/** A day straight before a time is one thing, and one function writes it. */
+function joinsDayAndTime(pieces: readonly (ts.Expression | undefined)[]): boolean {
+  return pieces.some((piece, i) => calls(piece, DAY_FORMATTERS) && calls(pieces[i + 1], CLOCK_FORMATTER))
+}
+
+function dayAndTimeByHand(node: ts.Node): boolean {
+  if (ts.isTemplateExpression(node)) return joinsDayAndTime(node.templateSpans.map((span) => span.expression))
+  if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
+    // Only text and values side by side. Two elements are two things.
+    const values: (ts.Expression | undefined)[] = []
+    for (const child of node.children) {
+      if (ts.isJsxText(child)) continue
+      if (!ts.isJsxExpression(child)) values.push(undefined)
+      else if (child.expression && !ts.isStringLiteral(child.expression)) values.push(child.expression)
+    }
+    return joinsDayAndTime(values)
+  }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    return joinsDayAndTime(plusPieces(node).filter((piece) => !ts.isStringLiteral(piece)))
+  }
+  if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "join") {
+    let from: ts.Expression = unwrapExpression(node.expression.expression)
+    while (ts.isCallExpression(from) && ts.isPropertyAccessExpression(from.expression)) from = unwrapExpression(from.expression.expression)
+    return ts.isArrayLiteralExpression(from) && joinsDayAndTime([...from.elements])
+  }
+  return false
+}
+
 function receiverName(expr: ts.Expression): string {
   const inner = unwrapExpression(expr)
   if (ts.isIdentifier(inner)) return inner.text
@@ -294,6 +337,7 @@ export function checkDateFormatSource(rel: string, source: string): string[] {
       if (months >= 3) at(node, "a map of month names")
     }
 
+    if (dayAndTimeByHand(node)) at(node, "a date and a time put together by hand")
     if (ts.isTemplateExpression(node) && templateBuildsDateWords(node)) at(node, "date words built from their parts")
     if (ts.isBinaryExpression(node) && plusBuildsDateWords(node)) at(node, "date words built from their parts")
     if (ts.isCallExpression(node) && joinBuildsDateWords(node)) at(node, "date words built from their parts")
@@ -338,6 +382,10 @@ const plants: Array<{ name: string; code: string; expect: string }> = [
   { name: "date words from a lookup", code: "const NAMES = [\"x\"]\nexport const a = (p: { day: number; month: number }) => `${p.day} ${NAMES[p.month - 1]}`", expect: "date words built from their parts" },
   { name: "date words with slashes", code: "export const a = (dd: string, mm: string, yyyy: string) => `${dd}/${mm}/${yyyy}`", expect: "date words built from their parts" },
   { name: "date words joined", code: `export const a = (day: number, monthName: string, year: number) => [day, monthName, year].join(" ")`, expect: "date words built from their parts" },
+  { name: "date at time", code: "export const a = (d: string, t: string) => `${formatDate(d)} at ${formatTime(t)}`", expect: "put together by hand" },
+  { name: "date at time with a fallback", code: "export const a = (d: string, t: string) => `${formatDateWithWeekday(d) || \"-\"} at ${formatTime(t) || \"-\"}`", expect: "put together by hand" },
+  { name: "date and time joined", code: `export const a = (d: string, t: string) => [formatDateWithWeekday(d), t ? formatTime(t) : null].filter(Boolean).join(", ")`, expect: "put together by hand" },
+  { name: "date and time with +", code: `export const a = (d: string, t: string) => formatDate(d) + ", " + formatTime(t)`, expect: "put together by hand" },
 ]
 
 const missed: string[] = []
@@ -349,7 +397,14 @@ for (const plant of plants) {
 }
 assert.deepEqual(missed, [], `Plants the guard missed: ${missed.join(", ")}`)
 
+const jsxPlant = `export const A = () => <a>{formatDateWithWeekday(x)}{" "}at{" "}{formatTime(y)}</a>`
+assert.ok(
+  checkDateFormatSource("components/broken.tsx", jsxPlant).some((hit) => hit.includes("put together by hand")),
+  "a date and a time side by side on a page"
+)
+
 const allowed = [
+  `export const a = (d: string, t: string) => ({ date: formatDate(d), time: formatTime(t) })`,
   `export const a = (n: number) => n.toLocaleString("en-AU", { style: "currency", currency: "AUD" })`,
   `export const a = (count: number) => count.toLocaleString("en-AU")`,
   `import { addDays, startOfWeek } from "date-fns"\nexport const a = [addDays, startOfWeek]`,

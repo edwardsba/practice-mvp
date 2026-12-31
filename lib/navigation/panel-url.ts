@@ -104,6 +104,21 @@ export function readAddAssessment(
   }
 }
 
+const BACKGROUND = "background"
+
+/** Opens a client's Background over `pathname`, to read or bring up to date (DP-14). */
+export function backgroundPanelHref(pathname: string, clientId: string, current?: Query): string {
+  const params = stripPanel(current)
+  params.set("panel", BACKGROUND)
+  params.set("client_id", clientId)
+  return withQuery(pathname, params)
+}
+
+export function readBackground(current: URLSearchParams): { clientId: string } | null {
+  const clientId = current.get("client_id")
+  return current.get("panel") === BACKGROUND && clientId ? { clientId } : null
+}
+
 function stripPanel(current: Query): URLSearchParams {
   const params = new URLSearchParams(typeof current === "string" ? current : current?.toString())
   for (const key of PANEL_ONLY_KEYS) params.delete(key)

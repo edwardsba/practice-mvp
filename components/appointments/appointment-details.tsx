@@ -1,7 +1,6 @@
 "use client"
 
 import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
-import { PageHeader } from "@/components/shared/page-header"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -17,10 +16,11 @@ import {
   LongTextValue,
   ValueLink,
 } from "@/components/shared/details"
+import { LeadsAway, useOnItsOwnPage } from "@/components/shared/panel-place"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
-import { CardEditButton } from "@/components/shared/card-corner"
+import { CardEditLink } from "@/components/shared/card-corner"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
-import { Button, ButtonRow } from "@/components/shared/buttons"
+import { AddButton, Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import {
   APPOINTMENT_MODE_LABELS,
@@ -30,7 +30,7 @@ import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { getAppointmentDetails } from "@/lib/actions/appointments"
 import { WELCOME_TEMPLATE_KEY } from "@/lib/email/templates"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
-import { formatDate, formatDateTime, formatTime } from "@/lib/dates/format"
+import { formatDate, formatDateTime, formatDateTimeWithWeekday } from "@/lib/dates/format"
 
 export type AppointmentDetailsData = NonNullable<
   Awaited<ReturnType<typeof getAppointmentDetails>>
@@ -47,24 +47,23 @@ function welcomeSendBlockedReason(
   return null
 }
 
-function formatAppointmentDateTime(date: string, time: string): string {
-  return `${formatDate(date)} at ${formatTime(time)}`
-}
-
 export function AppointmentDetails({
   details,
   page,
   autoOpenPreSession,
   offerWelcome = false,
-  onEdit,
+  editHref,
 }: {
   details: AppointmentDetailsData
   page: PageRegistryKey
   autoOpenPreSession: boolean
   offerWelcome?: boolean
-  onEdit: () => void
+  /** Given by its page. In the panel, Edit is at the bottom (PN-9). */
+  editHref?: string
 }) {
   const router = useRouter()
+  // Its page has the session note as the main button at the top.
+  const inPanel = !useOnItsOwnPage()
   const [seenDetails, setSeenDetails] = useState(details)
   const [refreshed, setRefreshed] = useState<AppointmentDetailsData | null>(
     null,
@@ -133,38 +132,10 @@ export function AppointmentDetails({
         </div>
       ) : null}
 
-      <PageHeader
-        page="/appointments/[appointment_id]"
-        data={{
-          clientId: appointment.clientId,
-          appointmentId,
-          appointmentDate: appointment.appointmentDate,
-        }}
-        kicker="Appointment"
-        title={clientName}
-        summary={formatAppointmentDateTime(
-          appointment.appointmentDate,
-          appointment.appointmentTime,
-        )}
-        action={
-          linkedSessionNote ? (
-            <ButtonRow main={<Button kind="main" href={`/session-notes/${linkedSessionNote.sessionNoteId}`}>View session note</Button>} />
-          ) : (
-            <ButtonRow
-              main={
-                <Button kind="main" href={newSessionNoteHref(appointment.clientId, { appointmentId })}>
-                  + Add session note
-                </Button>
-              }
-            />
-          )
-        }
-      />
-
       <SectionCards>
         <SectionCard
           title="Details"
-          corner={<CardEditButton onClick={onEdit} />}
+          corner={editHref ? <CardEditLink href={editHref} /> : undefined}
         >
           <DetailList>
             <DetailLine
@@ -177,7 +148,7 @@ export function AppointmentDetails({
             />
             <DetailLine
               label="Date & time"
-              value={formatAppointmentDateTime(
+              value={formatDateTimeWithWeekday(
                 appointment.appointmentDate,
                 appointment.appointmentTime,
               )}
@@ -202,7 +173,22 @@ export function AppointmentDetails({
                     )
               }
             />
+            {inPanel && linkedSessionNote ? (
+              <LeadsAway>
+                <DetailLine
+                  label="Session note"
+                  value={
+                    <ValueLink href={`/session-notes/${linkedSessionNote.sessionNoteId}`}>View session note</ValueLink>
+                  }
+                />
+              </LeadsAway>
+            ) : null}
           </DetailList>
+          {inPanel && !linkedSessionNote ? (
+            <LeadsAway>
+              <AddButton href={newSessionNoteHref(appointment.clientId, { appointmentId })}>+ Add session note</AddButton>
+            </LeadsAway>
+          ) : null}
         </SectionCard>
 
         <SectionCard title="Fees">

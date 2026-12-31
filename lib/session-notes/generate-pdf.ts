@@ -1,5 +1,5 @@
 import { clientNameOnRecord } from "@/lib/clients/client-name"
-import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
+import { formatDateTimeWithWeekday } from "@/lib/dates/format"
 import { drawSections } from "@/lib/pdf/draw-sections"
 import { makePdf } from "@/lib/pdf/pdf-document"
 import type { SessionNoteRow } from "@/lib/session-notes/load"
@@ -25,7 +25,7 @@ export function generateSessionNotePdf(
   { practiceName, note, context }: SessionNotePdfData,
   draft = false
 ): Promise<Buffer> {
-  const session = `${formatDateWithWeekday(note.sessionDate)}, ${formatTime(note.sessionTime) || "time not recorded"}`
+  const session = `${formatDateTimeWithWeekday(note.sessionDate, note.sessionTime)}${note.sessionTime ? "" : ", time not recorded"}`
 
   return makePdf(
     {

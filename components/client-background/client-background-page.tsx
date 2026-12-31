@@ -7,6 +7,7 @@ import {
   BackgroundSectionsView,
   type BackgroundMedicalContactLine,
 } from "@/components/client-background/background-sections-view"
+import { LeadsAway } from "@/components/shared/panel-place"
 import type { LatestStressorsSummary } from "@/components/client-background/current-stressors-section"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
@@ -194,13 +195,16 @@ export function ClientBackgroundPage({
       {inProgressCounts ? (
         <p className={cn("text-sm", statusColours.attention.text)}>
           Interview in progress · {inProgressCounts.toAnswer} to answer ·{" "}
-          {inProgressCounts.toCheck} to check ·{" "}
-          <Link
-            href={`/clients/${clientId}/background/interview`}
-            className="font-semibold underline"
-          >
-            Resume
-          </Link>
+          {inProgressCounts.toCheck} to check
+          <LeadsAway>
+            {" · "}
+            <Link
+              href={`/clients/${clientId}/background/interview`}
+              className="font-semibold underline"
+            >
+              Resume
+            </Link>
+          </LeadsAway>
         </p>
       ) : null}
 

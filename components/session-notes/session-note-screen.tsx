@@ -13,7 +13,7 @@ import { SessionNoteEditorPanel } from "@/components/session-notes/session-note-
 import { SessionNoteQuestionnaires } from "@/components/session-notes/session-note-questionnaires"
 import { DocumentNotices, PreviousVersions } from "@/components/shared/document"
 import type { DocumentPage } from "@/lib/documents/kinds"
-import { addAssessmentHref, panelHref } from "@/lib/navigation/panel-url"
+import { addAssessmentHref, backgroundPanelHref, panelHref } from "@/lib/navigation/panel-url"
 import { loadNoteBefore, type SessionNoteRow } from "@/lib/session-notes/load"
 import type { SessionNoteViewContext } from "@/lib/session-notes/load-context"
 import type { NewNote } from "@/lib/session-notes/new-note"
@@ -83,7 +83,7 @@ export async function SessionNoteScreen({
         }
         after={
           <>
-            {writing ? <SessionNoteBackground clientId={clientId} /> : null}
+            {writing ? <SessionNoteBackground href={backgroundPanelHref(path, clientId, query)} /> : null}
             {last ? <LastSessionNote id={last.sessionNoteId} date={last.sessionDate} /> : null}
             <SessionNoteDetails
               listPage={listPage}

@@ -1,4 +1,4 @@
-import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
+import { formatDateTimeWithWeekday } from "@/lib/dates/format"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import {
   SESSION_NOTE_STATUS_LABELS,
@@ -13,11 +13,6 @@ export function formatSessionNoteStatus(status: string): string {
   return status
 }
 
-/** "Thu, 31 Dec 2026 at 2:00 pm" */
-export function formatAppointmentWhen(date: string, time: string): string {
-  return `${formatDateWithWeekday(date) || "—"} at ${formatTime(time) || "—"}`
-}
-
 /** When and where the next appointment is: two parts on the note, one line in its PDF. */
 export function nextAppointmentWords(
   appointmentDate: string,
@@ -28,7 +23,7 @@ export function nextAppointmentWords(
   practiceAddress: string | null,
   practiceName: string
 ): { when: string; where: string; label: string } {
-  const when = formatAppointmentWhen(appointmentDate, appointmentTime)
+  const when = formatDateTimeWithWeekday(appointmentDate, appointmentTime)
   const where =
     mode === "online"
       ? "Online"

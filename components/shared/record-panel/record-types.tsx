@@ -85,7 +85,6 @@ type FormProps<Context> = {
 }
 
 type DetailsOptions = {
-  onEdit: () => void
   detailsFlags: RecordDetailsFlags | null
 }
 
@@ -263,7 +262,6 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
       <ProfessionalDetails
         data={data}
         page="/contacts/professionals/[professional_id]"
-        showReferrals={false}
       />
     ),
     remove: { kind: "professional", action: deleteProfessional },
@@ -277,7 +275,6 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
       <OrganisationDetails
         data={data}
         page="/contacts/organisations/[organisation_id]"
-        showLinkedProfessionals={false}
       />
     ),
     remove: { kind: "organisation", action: deleteOrganisation },
@@ -292,14 +289,13 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
       }),
     loadFormContext: loadAppointmentForm,
     renderForm: (props) => <AppointmentRecordForm {...props} />,
-    renderDetails: (data, { onEdit, detailsFlags }) => (
+    renderDetails: (data, { detailsFlags }) => (
       <AppointmentDetails
         key={data.appointment.appointmentId}
         details={data}
         page="/appointments/[appointment_id]"
         autoOpenPreSession={Boolean(detailsFlags?.promptPreSession)}
         offerWelcome={Boolean(detailsFlags?.offerWelcome)}
-        onEdit={onEdit}
       />
     ),
     remove: { kind: "appointment", action: deleteAppointment },

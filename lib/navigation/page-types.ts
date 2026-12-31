@@ -21,6 +21,11 @@ export const PAGE_TYPES = [
 
 export type PageType = (typeof PAGE_TYPES)[number]
 
+/** A document or an assessment: a page you are in the middle of (PN-9). */
+export function isWorkedOn(type: PageType): boolean {
+  return type.startsWith("document:") || type === "assessment:fill"
+}
+
 /** Forms are never a parent (NV-2). */
 export const NEVER_PARENT_TYPES: ReadonlySet<PageType> = new Set([
   "document:write",

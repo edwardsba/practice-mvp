@@ -10,6 +10,7 @@ import {
 } from "react"
 import Link from "next/link"
 
+import { useLeadsNowhere } from "@/components/shared/panel-place"
 import { useButtonRowPending } from "@/components/shared/buttons/button-row-context"
 import { buttonLabelLook, buttonLook, type ButtonKind } from "@/lib/ui/button-look"
 
@@ -50,6 +51,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, SharedBu
     ref,
   ) {
     const rowPending = useButtonRowPending()
+    const leadsNowhere = useLeadsNowhere()
     const busy = pending || rowPending
     const inactive = disabled || busy
     const label = busy && pendingWords ? pendingWords : children
@@ -84,6 +86,8 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, SharedBu
           </a>
         )
       }
+      // In a panel over a document, nothing leads away from it (PN-9).
+      if (leadsNowhere) return null
       return (
         <Link
           ref={ref as Ref<HTMLAnchorElement>}

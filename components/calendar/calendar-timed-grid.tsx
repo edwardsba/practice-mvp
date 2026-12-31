@@ -22,7 +22,7 @@ import type { CalendarAppointment } from "@/lib/appointments/load"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { todayDateString } from "@/lib/appointments/format"
 import {
-  formatDateWithWeekday,
+  formatDateTimeWithWeekday, formatDateWithWeekday,
   formatDayOfMonth,
   formatTime,
   formatWeekday,
@@ -301,7 +301,7 @@ function TimedGridTable({
                             : "bg-muted/30 hover:bg-muted/40"
                         )}
                         style={{ height: row.heightPx }}
-                        aria-label={`Add appointment on ${formatDateWithWeekday(day)} at ${formatTime(row.time)}`}
+                        aria-label={`Add appointment, ${formatDateTimeWithWeekday(day, row.time)}`}
                       />
                     )
                   })}

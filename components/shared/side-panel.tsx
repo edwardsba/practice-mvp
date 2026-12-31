@@ -12,6 +12,7 @@ import {
 
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { useOverlayLayer } from "@/components/shared/overlay-stack"
+import { PanelPlaceProvider } from "@/components/shared/panel-place"
 import { OverlayHeader } from "@/components/shared/overlay-header"
 import { SidePanelDismissContext, useSidePanelDismiss } from "@/components/shared/side-panel-dismiss"
 import { SidePanelErrorContext } from "@/components/shared/side-panel-error"
@@ -257,7 +258,7 @@ export function SidePanel({
               className="min-h-0 flex-1 overflow-y-auto p-4"
             >
               <SidePanelFooterHostContext.Provider value={hostValue}>
-                {children}
+                <PanelPlaceProvider>{children}</PanelPlaceProvider>
               </SidePanelFooterHostContext.Provider>
             </div>
             <div

@@ -13,6 +13,7 @@ import {
   type RecordPart,
 } from "@/components/shared/details"
 import { EmptyLine } from "@/components/shared/messages"
+import { useLeadsNowhere } from "@/components/shared/panel-place"
 import { ListMore } from "@/components/shared/record-list/list-more"
 import { StatusBadge } from "@/components/ui/status-badge"
 import {
@@ -505,13 +506,14 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
   }
   const design = recordListDesignOrThrow(entry.type, page)
   const findList = design.phone === "slim"
-  const drawn = (more ? items : items.slice(0, shown)) as readonly DrawnItem[]
+  const leadsNowhere = useLeadsNowhere()
+  const listed = (more ? items : items.slice(0, shown)) as readonly DrawnItem[]
 
   if (process.env.NODE_ENV !== "production") {
-    const opensSomething = drawn.some(
+    const opensSomething = listed.some(
       (item) => opens(item) || Boolean(item.replace),
     )
-    if (findList && drawn.some((item) => item.parts?.length)) {
+    if (findList && listed.some((item) => item.parts?.length)) {
       throw new InternalError("A Find list keeps every row the same size (LS-9)")
     }
     const hides = columns.some(
@@ -530,6 +532,9 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
       throw new InternalError("A card shows everything")
     }
   }
+
+  // In a panel over a document, an item is only read (PN-9).
+  const drawn = leadsNowhere ? listed.map((item) => ({ ...item, href: undefined })) : listed
 
   const phone =
     drawn.length === 0 ? (

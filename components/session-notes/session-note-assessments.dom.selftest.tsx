@@ -121,8 +121,24 @@ async function main() {
       btpTargets: [{ target: "Walk", score: 4, ratingLabel: "Effective most of the time" }],
       assistResult: questionnaire("ASSIST", "ASSIST", 16),
       otherResults: [
-        { code: "PCL5", name: "PTSD PCL-5", assessmentResultId: "result-PCL5", score: "30 / 80", severity: null },
-        { code: "DASS21", name: "DASS-21", assessmentResultId: "result-DASS21", score: "Depression 14", severity: null },
+        {
+          code: "PCL5",
+          name: "PTSD PCL-5",
+          assessmentResultId: "result-PCL5",
+          score: "30 / 80",
+          severity: null,
+          completedAt: "2026-12-30T02:00:00.000Z",
+          parts: [],
+        },
+        {
+          code: "DASS21",
+          name: "DASS-21",
+          assessmentResultId: "result-DASS21",
+          score: "Depression 14",
+          severity: null,
+          completedAt: "2026-12-30T02:00:00.000Z",
+          parts: [{ label: "Depression", value: "14 / 42" }],
+        },
       ],
     })
   )
@@ -141,6 +157,8 @@ async function main() {
   }
   assert.ok(said.includes("4 / 5 · Effective most of the time") && said.includes("Completed Wed, 30 Dec 2026"))
   for (const code of ["BTP", "PCL5", "DASS21"]) assert.ok(links().includes(`/clients/c1/results/result-${code}`))
+  const btpCard = [...document.querySelectorAll("li")].find((card) => card.textContent!.startsWith("BTP"))!
+  assert.ok(btpCard.querySelector("dl")!.textContent!.includes("Walk"), "the targets are inside the BTP's own card")
   await close()
 
   // The line goes when the LRAMP is done, when the ASQ is negative, and on a version that takes no results.

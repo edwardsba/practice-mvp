@@ -6,6 +6,7 @@ Built by Claude on `test/sn-1`, from `main` at `764b799a`. First version 31 Dec 
 
 - One column on every screen, in Ben's six sections (DP-14): Mood, Treatment plan, Risk, Mental status, Practitioner notes, Details. The questionnaires' line is above them.
 - Each section is a card with the shared list. Tapping an assessment that isn't done opens Add assessment with it ticked, for this note.
+- A result with several scores is one card with a dividing line and a line for each score (LS-11): the BTP's targets, the DASS-21. In lists it stays one line (LS-9). The Assessments page showed every BTP with a score of 0; it now says "3 targets: 4, 3, 1".
 - Another questionnaire done for the session (DASS-21, PCL-5 and so on) has a row when it was done.
 - Background and history opens the client's Background in a side panel over the note, to read or edit.
 - Details has the appointment page's Fees and Claim lists, and the next appointment.

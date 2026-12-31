@@ -535,6 +535,14 @@ export function checkRecordListSource(
     if (onList && (!entry || !recordListDesign(entry.type))) hits.push(`${rel}: a list can't be drawn on ${page}`)
   }
 
+  // LS-9, LS-11: a list people look things up in keeps every row the same size.
+  if (elements.some((element) => element.realName === "RecordList") && /\bparts\s*:/.test(source)) {
+    for (const [, page] of source.matchAll(/\bpage="(\/[^"]*)"/g)) {
+      const entry = listRegistryEntries().find((item) => item.route === page)
+      if (entry && recordListDesign(entry.type)?.phone === "slim") hits.push(`${rel}: parts in a list that keeps one size`)
+    }
+  }
+
   // LS-7: one search over a list. The other is the picker's, in the panel.
   if (elements.some((element) => element.realName === "SearchField") && !SEARCH_OWNERS.has(rel)) {
     hits.push(`${rel}: a search of its own`)
@@ -609,6 +617,8 @@ const brokenBadgeCondition = `export function Pill({ active }) { const w = activ
 const brokenCardStatus = `export function Page() { return <RecordList page="/funding/approvals/[approval_id]" columns={[{ id: "no", label: "No.", part: "name" }, { id: "psq", label: "PSQ", part: "fact" }]} items={[{ key: "1", href: "/appointments/sample", cells: { no: "1", psq: { status: "completed", statusMap: {} } } }]} empty="x" /> }`
 const correct = `export function Page() { return <RecordList page="/clients" items={[]} columns={[]} empty={emptyList("clients")} /> }`
 
+const brokenParts = `export function Page() { return <RecordList page="/clients" items={[{ key: "1", cells: { n: "A" }, parts: [{ label: "B", value: "1" }] }]} columns={[{ id: "n", label: "Name", part: "name" }]} empty="x" /> }`
+assert.ok(checkRecordListSource("app/clients/page.tsx", brokenParts).some((hit) => hit.includes("keeps one size")))
 assert.ok(checkRecordListSource("app/clients/page.tsx", brokenTable).some((hit) => hit.includes("table")))
 assert.ok(checkRecordListSource("app/clients/page.tsx", brokenLook).some((hit) => hit.includes("look")))
 assert.ok(checkRecordListSource("app/clients/page.tsx", brokenSpread).some((hit) => hit.includes("look") || hit.includes("spread")))

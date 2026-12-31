@@ -6,16 +6,33 @@
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 
-import { severalScores } from "@/lib/assessments/several-scores"
+import { partsInCard, resultParts, severalScores, severalTargets, targetParts } from "@/lib/assessments/several-scores"
 import { calculateDass21SubscaleScores } from "@/lib/assessments/dass21"
 import { startTestDb, testContext } from "@/lib/testing/real-db"
 
-assert.equal(severalScores("DASS21", null), null)
+assert.equal(severalScores(resultParts("DASS21", null)), null)
 const dass = calculateDass21SubscaleScores(
   Array.from({ length: 21 }, (_, index) => ({ elementKey: `dass21_q${index + 1}`, scoreValue: 1 }))
 )
-assert.equal(severalScores("DASS21", dass), "Depression 14 · Anxiety 14 · Stress 14")
-assert.equal(severalScores("PHQ9", { anything: 3 }), null, "no scores of its own, nothing to say")
+assert.equal(severalScores(resultParts("DASS21", dass)), "Depression 14 · Anxiety 14 · Stress 14")
+assert.equal(severalScores(resultParts("PHQ9", { anything: 3 })), null, "no scores of its own, nothing to say")
+// The same scores in full, for a card (LS-11).
+assert.deepEqual(resultParts("DASS21", dass).map((part) => [part.label, part.value.slice(0, 7)]), [
+  ["Depression", "14 / 42"],
+  ["Anxiety", "14 / 42"],
+  ["Stress", "14 / 42"],
+])
+const targets = targetParts([
+  { target: "Walk three times a week", score: 4, ratingLabel: "Effective most of the time" },
+  { target: "Call a friend", score: 1, ratingLabel: "Not effective at all" },
+])
+assert.equal(targets[0]!.value, "4 / 5 · Effective most of the time")
+assert.equal(severalTargets(targets), "2 targets: 4, 1", "one line, never the targets' own words")
+assert.equal(severalTargets(targets.slice(0, 1)), "1 target: 4")
+assert.equal(severalTargets([...targets, ...targets]), "4 targets")
+assert.equal(severalTargets([]), null)
+const many = Array.from({ length: 11 }, () => targets[0]!)
+assert.deepEqual([partsInCard(many).length, partsInCard(targets).length], [0, 2])
 
 async function main() {
   await startTestDb()

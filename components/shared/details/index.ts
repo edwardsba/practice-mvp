@@ -8,6 +8,7 @@ export {
   OpensArrow,
   RecordCard,
   RecordSummary,
+  type RecordPart,
 } from "@/components/shared/details/record-card"
 export { NameWithStatus } from "@/components/shared/details/name-with-status"
 export { RecordStatusLine } from "@/components/shared/details/record-status-line"

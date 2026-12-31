@@ -4,7 +4,8 @@ import { RecordList } from "@/components/shared/record-list"
 import { SectionCard } from "@/components/shared/section-card"
 import { formatScore } from "@/lib/assessments/format-score"
 import { buildPractitionerEditHref } from "@/lib/assessments/practitioner-routes"
-import { ASQ_MAX_SCORE, BTP_MAX_SCORE } from "@/lib/assessments/score-maximums"
+import { ASQ_MAX_SCORE } from "@/lib/assessments/score-maximums"
+import { partsInCard, targetParts, type ResultPart } from "@/lib/assessments/several-scores"
 import { CRISIS_PLAN_LINE, crisisPlanLine } from "@/lib/crisis-plans/sections"
 import { formatDate, formatDateWithWeekday } from "@/lib/dates/format"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
@@ -25,7 +26,11 @@ type Row = {
   href?: string
   /** An assessment that isn't done opens Add assessment with it ticked (AS-7). */
   add?: string
+  /** Each score of a result with several (LS-11). */
+  parts?: readonly ResultPart[]
 }
+
+const completed = (at: string) => `Completed ${formatDateWithWeekday(at)}`
 
 /** What each row of the note's four assessment sections says, in the order they are listed (DP-14). */
 export function sessionNoteRows(
@@ -55,7 +60,9 @@ export function sessionNoteRows(
       .map((item) => ({
         key: item.code,
         name: item.name,
-        facts: [item.score, item.severity],
+        // Its scores are in the card, or on its one line when there are too many (LS-11).
+        facts: [partsInCard(item.parts).length > 0 ? completed(item.completedAt) : item.score, item.severity],
+        parts: partsInCard(item.parts),
         href: result(item.assessmentResultId),
       }))
   const btp = context.preSession?.btp
@@ -67,15 +74,11 @@ export function sessionNoteRows(
       {
         key: "BTP",
         name: words.btp,
-        facts: btp ? [`Completed ${formatDateWithWeekday(btp.completedAt)}`] : rated ? ["Completed"] : [],
+        facts: btp ? [completed(btp.completedAt)] : rated ? ["Completed"] : [],
         href: result(btp?.assessmentResultId),
         add: rated ? undefined : "BTP",
+        parts: partsInCard(targetParts(context.btpTargets)),
       },
-      ...context.btpTargets.map((row, index) => ({
-        key: `target ${index}`,
-        name: row.target,
-        facts: [formatScore(row.score, BTP_MAX_SCORE), row.ratingLabel],
-      })),
       ...(assistResult ? [scored(assistResult)] : []),
       ...others(false),
       {
@@ -150,6 +153,7 @@ function Rows({ listPage, clientId, context, addHref, of }: Section & { of: keyo
       items={sessionNoteRows(clientId, context)[of].map((row) => ({
         key: row.key,
         href: row.href ?? (row.add ? addHref?.([row.add]) : undefined),
+        parts: row.parts,
         cells: { name: row.name, facts: row.facts.filter(Boolean).join(" · ") || notCompletedThisSession() },
       }))}
     />

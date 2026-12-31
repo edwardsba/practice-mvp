@@ -246,6 +246,12 @@ const EXCEPTIONS: Exception[] = [
     reason: "the tree add control",
   },
   {
+    file: "components/shared/details/record-card.tsx",
+    component: "RecordCard",
+    classes: "overflow-hidden rounded-md border border-border",
+    reason: "The shared card itself, with parts (LS-11)",
+  },
+  {
     file: "components/shared/record-list/record-list.tsx",
     component: "TableView",
     classes: "rounded-lg border",

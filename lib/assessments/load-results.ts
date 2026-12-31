@@ -10,7 +10,8 @@ import {
 import { nicknameOf } from "@/lib/assessments/assessment-names"
 import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
 import { lrampShortDisposition } from "@/lib/assessments/lramp-summary"
-import { severalScores } from "@/lib/assessments/several-scores"
+import { loadBtpTargets } from "@/lib/assessments/btp-targets"
+import { resultParts, severalScores, severalTargets, targetParts } from "@/lib/assessments/several-scores"
 import { db } from "@/lib/db"
 
 export type AssessmentResultListRow = {
@@ -114,6 +115,15 @@ export async function loadAssessmentResultsForClient(
     }
   }
 
+  // A BTP has no total, only a rating for each target.
+  const targets = await loadBtpTargets(
+    results.filter((row) => row.assessmentCode === "BTP").map((row) => row.assessmentInstanceId)
+  )
+  for (const [instanceId, rows] of targets) {
+    const label = severalTargets(targetParts(rows))
+    if (label) scoreLabelByInstanceId.set(instanceId, label)
+  }
+
   // MSE Score column shows the severity text ("Within limits" / "N noted").
   for (const row of results) {
     if (row.assessmentCode !== "mse") continue
@@ -131,6 +141,6 @@ export async function loadAssessmentResultsForClient(
     assessmentName: nicknameOf(row),
     scoreLabel:
       scoreLabelByInstanceId.get(row.assessmentInstanceId) ??
-      (row.score === null ? severalScores(row.assessmentCode, row.structuredScore) : null),
+      (row.score === null ? severalScores(resultParts(row.assessmentCode, row.structuredScore)) : null),
   }))
 }

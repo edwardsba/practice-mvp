@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { Fragment, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 import { usePageMove } from "@/components/shared/leaving"
@@ -10,6 +10,7 @@ import {
   RecordCard,
   RecordCardList,
   RecordStatusLine,
+  type RecordPart,
 } from "@/components/shared/details"
 import { EmptyLine } from "@/components/shared/messages"
 import { ListMore } from "@/components/shared/record-list/list-more"
@@ -78,6 +79,8 @@ export type RecordListItem<
   onOpen?: () => void
   cells: RecordListCells<Columns>
   problem?: boolean
+  /** What the item is made of, inside its own card or under its own row (LS-11). Not on a Find list. */
+  parts?: readonly RecordPart[]
   /** Shown in place of the item, for an edit form that opens on the list. */
   replace?: ReactNode
 }
@@ -90,6 +93,7 @@ type DrawnItem = {
   onOpen?: () => void
   cells: Record<string, unknown>
   problem?: boolean
+  parts?: readonly RecordPart[]
   replace?: ReactNode
 }
 
@@ -382,77 +386,91 @@ function TableView({
               }
               const canOpen = opens(item)
               return (
-                <TableRow
-                  key={item.key}
-                  className={cn(
-                    canOpen && "cursor-pointer hover:bg-muted/50",
-                    item.problem && statusColours.problem.soft,
-                  )}
-                  onClick={
-                    canOpen
-                      ? (event) => {
-                          const target = event.target as HTMLElement
-                          const interactive = target.closest("a,button")
-                          // A link opens itself, and asks first if it has to (FM-17).
-                          if (interactive?.matches("a, button:not([data-record-list-name])")) return
-                          openItem(item)
-                        }
-                      : undefined
-                  }
-                >
-                  {columns.map((column) => {
-                    const raw = item.cells[column.id]
-                    const isTabName = column.id === tabNameId
-                    let content: ReactNode
-                    if (column.part === "action") {
-                      content =
-                        isEmpty(raw) && raw !== 0 ? "—" : (raw as ReactNode)
-                    } else if (isEmpty(raw)) {
-                      content = "—"
-                    } else {
-                      content = drawValue(raw) ?? "—"
+                <Fragment key={item.key}>
+                  <TableRow
+                    className={cn(
+                      canOpen && "cursor-pointer hover:bg-muted/50",
+                      item.problem && statusColours.problem.soft,
+                    )}
+                    onClick={
+                      canOpen
+                        ? (event) => {
+                            const target = event.target as HTMLElement
+                            const interactive = target.closest("a,button")
+                            // A link opens itself, and asks first if it has to (FM-17).
+                            if (interactive?.matches("a, button:not([data-record-list-name])")) return
+                            openItem(item)
+                          }
+                        : undefined
                     }
-                    if (isTabName && item.href) {
-                      content = (
-                        <Link
-                          href={item.href}
-                          data-record-list-name=""
-                          className={cn("font-semibold", wrap)}
+                  >
+                    {columns.map((column) => {
+                      const raw = item.cells[column.id]
+                      const isTabName = column.id === tabNameId
+                      let content: ReactNode
+                      if (column.part === "action") {
+                        content =
+                          isEmpty(raw) && raw !== 0 ? "—" : (raw as ReactNode)
+                      } else if (isEmpty(raw)) {
+                        content = "—"
+                      } else {
+                        content = drawValue(raw) ?? "—"
+                      }
+                      if (isTabName && item.href) {
+                        content = (
+                          <Link
+                            href={item.href}
+                            data-record-list-name=""
+                            className={cn("font-semibold", wrap)}
+                          >
+                            {content}
+                          </Link>
+                        )
+                      } else if (isTabName && item.onOpen) {
+                        content = (
+                          <button
+                            type="button"
+                            data-record-list-name=""
+                            className={cn("text-left font-semibold", wrap)}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              item.onOpen?.()
+                            }}
+                          >
+                            {content}
+                          </button>
+                        )
+                      } else if (column.part === "name") {
+                        content = (
+                          <span className={cn("font-semibold", wrap)}>
+                            {content}
+                          </span>
+                        )
+                      }
+                      return (
+                        <TableCell
+                          key={column.id}
+                          className={cn("whitespace-normal", wrap)}
                         >
                           {content}
-                        </Link>
+                        </TableCell>
                       )
-                    } else if (isTabName && item.onOpen) {
-                      content = (
-                        <button
-                          type="button"
-                          data-record-list-name=""
-                          className={cn("text-left font-semibold", wrap)}
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            item.onOpen?.()
-                          }}
-                        >
-                          {content}
-                        </button>
-                      )
-                    } else if (column.part === "name") {
-                      content = (
-                        <span className={cn("font-semibold", wrap)}>
-                          {content}
-                        </span>
-                      )
-                    }
-                    return (
+                    })}
+                  </TableRow>
+                  {item.parts?.map((part, index) => (
+                    <TableRow key={index} className="hover:bg-transparent">
+                      <TableCell className={cn("whitespace-normal pl-6 text-muted-foreground", wrap)}>
+                        {part.label}
+                      </TableCell>
                       <TableCell
-                        key={column.id}
+                        colSpan={Math.max(columns.length - 1, 1)}
                         className={cn("whitespace-normal", wrap)}
                       >
-                        {content}
+                        {part.value}
                       </TableCell>
-                    )
-                  })}
-                </TableRow>
+                    </TableRow>
+                  ))}
+                </Fragment>
               )
             })
           )}
@@ -493,6 +511,9 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
     const opensSomething = drawn.some(
       (item) => opens(item) || Boolean(item.replace),
     )
+    if (findList && drawn.some((item) => item.parts?.length)) {
+      throw new InternalError("A Find list keeps every row the same size (LS-9)")
+    }
     const hides = columns.some(
       (column) =>
         column.part === "hidden" || (findList && column.part === "action"),
@@ -543,6 +564,7 @@ export function RecordList<const Columns extends readonly RecordListColumn[]>({
               href={item.href}
               onOpen={item.onOpen}
               action={actionNode(columns, item)}
+              parts={item.parts}
             />
           )
         })}

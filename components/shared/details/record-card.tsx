@@ -4,14 +4,18 @@ import type { ReactNode, Ref } from "react"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 
+import { DetailLine, DetailList } from "@/components/shared/details/detail-line"
 import { EmptyValue } from "@/components/shared/details/empty-value"
 import { NameWithStatus } from "@/components/shared/details/name-with-status"
 import { RecordStatusLine } from "@/components/shared/details/record-status-line"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
-const cardClass =
-  "flex min-h-11 w-full items-center gap-2 rounded-md border border-border px-3 py-2 text-left"
+const rowClass = "flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left"
+const boxClass = "rounded-md border border-border"
+
+/** One line inside a card, under its dividing line (LS-11). */
+export type RecordPart = { label: string; value: string }
 
 function factText(fact: ReactNode): string {
   if (typeof fact === "string") return fact.trim()
@@ -124,6 +128,8 @@ export function OpensArrow() {
  * never inside it. A screen reader reads role, name, then details.
  * Always inside a RecordCardList. One person alone on a page is a SectionCard.
  * The item's own status sits beside the name. Each extra status is its own line, with its label.
+ * `parts` are what one item is made of, such as each score of a result with several (LS-11):
+ * the same card, a dividing line, then a detail line for each. Without any it is the ordinary card.
  */
 export function RecordCard({
   role,
@@ -137,6 +143,7 @@ export function RecordCard({
   action,
   ariaLabel,
   buttonRef,
+  parts = [],
 }: RecordSummaryProps & {
   href?: string
   onOpen?: () => void
@@ -144,6 +151,7 @@ export function RecordCard({
   ariaLabel?: string
   /** Returns focus to the card after a panel it opened closes. */
   buttonRef?: Ref<HTMLButtonElement>
+  parts?: readonly RecordPart[]
 }) {
   const opens = Boolean(href || onOpen)
   const body = (
@@ -160,13 +168,15 @@ export function RecordCard({
     </>
   )
 
+  const box = parts.length === 0 && boxClass
   const look = cn(
-    cardClass,
+    rowClass,
+    box,
     problem && statusColours.problem.soft,
     "hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
   )
 
-  const card = href ? (
+  const top = href ? (
     <Link href={href} aria-label={ariaLabel} className={look}>
       {body}
     </Link>
@@ -181,8 +191,24 @@ export function RecordCard({
       {body}
     </button>
   ) : (
-    <div className={cn(cardClass, problem && statusColours.problem.soft)}>{body}</div>
+    <div className={cn(rowClass, box, problem && statusColours.problem.soft)}>{body}</div>
   )
+
+  const card =
+    parts.length === 0 ? (
+      top
+    ) : (
+      <div className={cn(boxClass, "overflow-hidden")}>
+        {top}
+        <div className="mx-3 border-t py-2.5">
+          <DetailList>
+            {parts.map((part, index) => (
+              <DetailLine key={index} label={part.label} value={part.value} />
+            ))}
+          </DetailList>
+        </div>
+      </div>
+    )
 
   if (!action) return card
 

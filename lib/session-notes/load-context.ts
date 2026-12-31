@@ -10,13 +10,10 @@ import {
   practitionerProfiles,
 } from "@/db/schema"
 import { nicknameOf } from "@/lib/assessments/assessment-names"
-import {
-  btpRatingLabel,
-  parseBtpInstanceElementsJson,
-} from "@/lib/assessments/btp"
+import { loadBtpTargets, type BtpTarget } from "@/lib/assessments/btp-targets"
 import { BATTERY_ASSESSMENT_CODES, type BatteryAssessmentCode } from "@/lib/assessments/battery-codes"
 import { formatScore } from "@/lib/assessments/format-score"
-import { severalScores } from "@/lib/assessments/several-scores"
+import { resultParts, severalScores, type ResultPart } from "@/lib/assessments/several-scores"
 import { batteryCodesFromTreatmentPlan } from "@/lib/assessments/battery-defaults"
 import {
   formatPractitionerName,
@@ -38,11 +35,7 @@ import { formatNextAppointmentLine } from "@/lib/session-notes/format"
 import { loadNextAppointmentAfterSession } from "@/lib/session-notes/load"
 import type { SessionNoteRow } from "@/lib/session-notes/load"
 
-export type SessionNoteBtpTarget = {
-  target: string
-  score: number
-  ratingLabel: string
-}
+export type SessionNoteBtpTarget = BtpTarget
 
 export type SessionNoteAssessmentResult = {
   code: string
@@ -62,6 +55,9 @@ export type SessionNoteOtherResult = {
   /** "14 / 63", or an assessment's several scores on one line. */
   score: string | null
   severity: string | null
+  completedAt: string
+  /** Each score, for one with no single total (LS-11). */
+  parts: ResultPart[]
 }
 
 export type SessionNoteAsqResult = {
@@ -239,31 +235,6 @@ async function resultOfSession(note: SessionNoteRow, code: string): Promise<Resu
   return sent && started ? (sent.assessmentDate > started.assessmentDate ? sent : started) : (sent ?? started)
 }
 
-async function btpRatings(assessmentInstanceId: string | undefined): Promise<SessionNoteBtpTarget[]> {
-  if (!assessmentInstanceId) return []
-  const [[instance], responses] = await Promise.all([
-    db
-      .select({ instanceElementsJson: assessmentInstances.instanceElementsJson })
-      .from(assessmentInstances)
-      .where(eq(assessmentInstances.assessmentInstanceId, assessmentInstanceId))
-      .limit(1),
-    db
-      .select({
-        assessmentElementId: assessmentResponses.assessmentElementId,
-        scoreValue: assessmentResponses.scoreValue,
-      })
-      .from(assessmentResponses)
-      .where(eq(assessmentResponses.assessmentInstanceId, assessmentInstanceId)),
-  ])
-  const scoreOf = new Map(responses.map((row) => [row.assessmentElementId, row.scoreValue]))
-  return (parseBtpInstanceElementsJson(instance?.instanceElementsJson)?.items ?? [])
-    .sort((a, b) => a.index - b.index)
-    .map((item) => {
-      const score = scoreOf.get(item.elementId) ?? 0
-      return { target: item.targetText, score, ratingLabel: btpRatingLabel(score) }
-    })
-}
-
 async function thoughtsAnswer(assessmentInstanceId: string | undefined): Promise<string | null> {
   if (!assessmentInstanceId) return null
   const [answer] = await db
@@ -366,16 +337,21 @@ async function loadOtherResults(note: SessionNoteRow, assistShown: boolean): Pro
     .orderBy(desc(assessmentResults.assessmentDate))
   const latest = rows.filter((row, index) => rows.findIndex((item) => item.assessmentCode === row.assessmentCode) === index)
   return Promise.all(
-    latest.map(async (row) => ({
-      code: row.assessmentCode,
-      name: nicknameOf(row),
-      assessmentResultId: row.assessmentResultId,
-      score:
-        row.score === null
-          ? severalScores(row.assessmentCode, row.structuredScore)
-          : formatScore(row.score, await getMaxScoreForAssessmentDefinition(row.assessmentDefinitionId)),
-      severity: row.severity,
-    }))
+    latest.map(async (row) => {
+      const parts = row.score === null ? resultParts(row.assessmentCode, row.structuredScore) : []
+      return {
+        code: row.assessmentCode,
+        name: nicknameOf(row),
+        assessmentResultId: row.assessmentResultId,
+        score:
+          row.score === null
+            ? severalScores(parts)
+            : formatScore(row.score, await getMaxScoreForAssessmentDefinition(row.assessmentDefinitionId)),
+        severity: row.severity,
+        completedAt: row.assessmentDate.toISOString(),
+        parts,
+      }
+    })
   )
 }
 
@@ -591,7 +567,9 @@ export async function loadSessionNoteViewContext(
     resultOfSession(note, "ASSIST"),
     resultOfSession(note, "BTP"),
   ])
-  const btpTargets = await btpRatings(btpNow?.assessmentInstanceId)
+  const btpTargets = btpNow
+    ? ((await loadBtpTargets([btpNow.assessmentInstanceId])).get(btpNow.assessmentInstanceId) ?? [])
+    : []
   const assistEnabled = treatmentPlan?.ongoingAssessmentsJson?.assist ?? false
 
   const [

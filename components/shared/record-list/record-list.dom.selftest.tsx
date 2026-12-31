@@ -438,6 +438,55 @@ async function main() {
   assert.match(statusLines[1]?.textContent ?? "", /Finalised/)
   await close()
 
+  // LS-11: an item with parts is one card with a dividing line, and rows under its own in a table.
+  close = await show(
+    <RecordList
+      page="/session-notes/[session_note_id]"
+      empty={emptyList("assessments", { yet: false })}
+      columns={[
+        { id: "name", label: "Name", part: "name" },
+        { id: "result", label: "Result", part: "fact" },
+      ]}
+      items={[
+        {
+          key: "btp",
+          href: "/results/one",
+          cells: { name: "BTP", result: "Completed" },
+          parts: [
+            { label: "Walk", value: "4 / 5" },
+            { label: "Sleep", value: "3 / 5" },
+          ],
+        },
+        { key: "phq", href: "/results/two", cells: { name: "PHQ-9", result: "14 / 27" }, parts: [] },
+      ]}
+    />
+  )
+  const [withParts, plain] = [...listView("cards").querySelectorAll("li")]
+  assert.equal(withParts!.querySelectorAll("dl > div").length, 2, "one detail line for each part")
+  assert.equal(withParts!.querySelector("a")!.textContent, "BTPCompleted", "the top opens it, the parts are only read")
+  assert.ok(withParts!.querySelector(".border-t dl"), "under a dividing line")
+  assert.equal(plain!.querySelector("dl"), null, "one with no parts is the ordinary card")
+  assert.deepEqual(
+    [...listView("table").querySelectorAll("tbody tr")].map((row) => row.textContent),
+    ["BTPCompleted", "Walk4 / 5", "Sleep3 / 5", "PHQ-914 / 27"]
+  )
+  await close()
+
+  // A list people search keeps every row the same size.
+  const quiet = console.error
+  console.error = () => {}
+  await assert.rejects(async () =>
+    show(
+      <RecordList
+        page="/clients"
+        empty={emptyList("clients")}
+        columns={findColumns}
+        items={[findItem({ parts: [{ label: "A", value: "1" }] })]}
+      />
+    )
+  )
+  console.error = quiet
+
   assert.equal(recordListDesign("list:client-reference"), null)
   assert.equal(recordListDesign("assessment:fill"), null)
   assert.deepEqual(recordListDesign("list:practice-find"), { phone: "slim", wide: "table" })

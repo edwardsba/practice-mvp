@@ -257,6 +257,15 @@ async function main() {
   ])
   assert.deepEqual(context.assessments.map((row) => row.score), [14, 9])
 
+  // One that comes back late, after a later session, is still compared with the time before.
+  const next = await visit("2026-12-20")
+  assert.ok((await sendTo(["PHQ9"], next)).ok)
+  await answer(next, "PHQ9", "2026-12-19T02:00:00Z", 5)
+  assert.ok((await sendTo(["PHQ9"], today1)).ok)
+  await answer(today1, "PHQ9", "2026-12-22T02:00:00Z", 11)
+  ;({ context } = await noteOf())
+  assert.deepEqual([context.progress!.last.PHQ9?.score, context.assessments[0]!.score], [17, 11])
+
   // Never linked to someone else's appointment.
   assert.deepEqual(await sendTo(["BTP"], await visit("2026-12-15", someoneElse)), {
     ok: false,

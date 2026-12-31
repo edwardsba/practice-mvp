@@ -232,7 +232,9 @@ async function resultOfSession(note: SessionNoteRow, code: string): Promise<Resu
 
 /** The client's last result before this session's, never one of this session's own. */
 async function resultBefore(note: SessionNoteRow, code: string, now: ResultRow | null): Promise<ResultRow | null> {
-  const before = now?.assessmentDate ?? practiceLocalToUtc(new Date(`${addDaysToDate(note.sessionDate, 1)}T00:00:00`))
+  // One that came back late is still compared with the last before the session, never one after it.
+  const dayEnd = practiceLocalToUtc(new Date(`${addDaysToDate(note.sessionDate, 1)}T00:00:00`))
+  const before = now && now.assessmentDate < dayEnd ? now.assessmentDate : dayEnd
   const [row] = await db
     .select(RESULT_COLUMNS)
     .from(assessmentInstances)

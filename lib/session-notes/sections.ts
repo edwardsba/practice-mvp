@@ -20,15 +20,21 @@ export const SESSION_NOTE_WORDS = {
   signature: "Practitioner signature",
   noNext: "No upcoming appointment",
   // Only on the page. The PDF keeps its own sections.
-  assessments: "Assessments",
-  plans: "Plans",
-  plan: "Plan",
+  moodNow: "Mood",
+  btp: "BTP",
+  impairment: "Functional impairment",
+  targets: "Therapeutic targets",
   treatmentPlan: "Treatment plan",
+  riskNow: "Risk",
+  last: "Last session's note",
+  mentalState: "Mental state",
+  assessment: "Assessment",
+  result: "Result",
+  finish: "Before you finish",
+  funding: "Referrals and funding",
   details: "Details",
   kind: "Session note",
-  last: "Last session's note",
   thisSession: "This session",
-  questionnaire: "Pre-session questionnaire",
 } as const
 
 /** When the LRAMP was done, as its card and the PDF say it. */

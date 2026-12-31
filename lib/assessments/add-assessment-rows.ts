@@ -106,7 +106,7 @@ export function whatNext(chosen: readonly AddAssessmentRow[]): {
   }
   const yours = chosen.filter((row) => !row.canSend).map((row) => row.name)
   if (yours.length === 0) {
-    return { start: null, send: true, words: `${chosen.length} chosen, sent together in one email` }
+    return { start: null, send: true, words: `${chosen.length} chosen, sent together in one email. To start one now, tick just that one.` }
   }
   const names = yours.length === 1 ? yours[0] : `${yours.slice(0, -1).join(", ")} and ${yours.at(-1)}`
   return {

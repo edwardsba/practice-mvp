@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm"
+import { and, desc, eq, gt, inArray, isNull, lt, ne, notInArray, or } from "drizzle-orm"
 
 import {
   assessmentDefinitions,
@@ -14,6 +14,8 @@ import {
   btpRatingLabel,
   parseBtpInstanceElementsJson,
 } from "@/lib/assessments/btp"
+import { BATTERY_ASSESSMENT_CODES, type BatteryAssessmentCode } from "@/lib/assessments/battery-codes"
+import { batteryCodesFromTreatmentPlan } from "@/lib/assessments/battery-defaults"
 import {
   formatPractitionerName,
   formatPractitionerPreferredName,
@@ -24,6 +26,8 @@ import {
   PHQ9_IMPAIRMENT_ELEMENT_KEY,
 } from "@/lib/assessments/impairment"
 import { loadMseSessionNoteSentence } from "@/lib/mse/load-session-note-sentence"
+import { PHQ9_THOUGHTS_ELEMENT_KEY } from "@/lib/assessments/impairment-keys"
+import { addDaysToDate, practiceLocalToUtc } from "@/lib/dates/practice-time"
 import { getMaxScoreForAssessmentDefinition } from "@/lib/assessments/max-score"
 import { db } from "@/lib/db"
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
@@ -85,7 +89,25 @@ export type SessionNoteNextAppointment = {
   label: string
 } | null
 
+/** How the session compares with the last time, and which questionnaires are back. */
+export type SessionNoteProgress = {
+  /** What the treatment plan asks for before a session, in the order it is sent. */
+  questionnaires: { code: string; name: string; received: boolean }[]
+  /** When the latest of them came in. */
+  receivedAt: string | null
+  /** The score before this session's, by assessment code. */
+  last: Record<string, { score: number | null; maxScore: number | null }>
+  /** Each target with its rating then and now. With no BTP this session, the last one's targets. */
+  targets: { target: string; last: number | null; now: number | null }[]
+  btp: { name: string; assessmentResultId: string | null; completedAt: string | null }
+  assistCompletedAt: string | null
+  /** The answer to PHQ-9 question 9, when it was more than "Not at all". */
+  thoughts: string | null
+}
+
 export type SessionNoteViewContext = {
+  /** Not on a note finalised before the page showed it (31 Dec 2026). */
+  progress?: SessionNoteProgress
   treatmentPlan: {
     treatmentPlanId: string
     versionNumber: number
@@ -172,21 +194,9 @@ async function loadResultBySessionNote(note: SessionNoteRow, assessmentCode: str
 }
 
 async function buildAssessmentResult(
-  row: Awaited<ReturnType<typeof loadResultByAppointment>>,
+  row: ResultRow,
   impairmentElementKey?: string
 ): Promise<SessionNoteAssessmentResult> {
-  if (!row) {
-    return {
-      code: "",
-      name: "",
-      assessmentResultId: null,
-      score: null,
-      maxScore: null,
-      severity: null,
-      functionalImpairmentLabel: null,
-    }
-  }
-
   const maxScore = await getMaxScoreForAssessmentDefinition(
     row.assessmentDefinitionId
   )
@@ -209,92 +219,173 @@ async function buildAssessmentResult(
   }
 }
 
-async function loadBtpForSession(
-  note: SessionNoteRow
-): Promise<SessionNoteBtpTarget[]> {
-  if (!note.appointmentId) {
-    return []
-  }
+type ResultRow = NonNullable<Awaited<ReturnType<typeof loadResultByAppointment>>>
 
-  const btpResult = await loadResultByAppointment(note.appointmentId, "BTP")
-
-  if (!btpResult) {
-    return []
-  }
-
-  const [instance] = await db
-    .select({
-      instanceElementsJson: assessmentInstances.instanceElementsJson,
-    })
-    .from(assessmentInstances)
-    .where(
-      eq(assessmentInstances.assessmentInstanceId, btpResult.assessmentInstanceId)
-    )
-    .limit(1)
-
-  const instanceElements = parseBtpInstanceElementsJson(
-    instance?.instanceElementsJson
-  )
-  if (!instanceElements?.items.length) {
-    return []
-  }
-
-  const responseRows = await db
-    .select({
-      assessmentElementId: assessmentResponses.assessmentElementId,
-      scoreValue: assessmentResponses.scoreValue,
-    })
-    .from(assessmentResponses)
-    .where(
-      eq(assessmentResponses.assessmentInstanceId, btpResult.assessmentInstanceId)
-    )
-
-  const scoreByElementId = new Map(
-    responseRows.map((row) => [row.assessmentElementId, row.scoreValue])
-  )
-
-  return instanceElements.items
-    .sort((a, b) => a.index - b.index)
-    .map((item) => {
-      const score = scoreByElementId.get(item.elementId) ?? 0
-      return {
-        target: item.targetText,
-        score,
-        ratingLabel: btpRatingLabel(score),
-      }
-    })
-}
-
-async function loadAssessmentForSession(
-  note: SessionNoteRow,
-  code: string,
-  impairmentElementKey?: string
-): Promise<SessionNoteAssessmentResult> {
-  // Sent before the session, or started from the note: the later one counts.
+/** This session's result. Sent before it, or started from the note: the later one counts. */
+async function resultOfSession(note: SessionNoteRow, code: string): Promise<ResultRow | null> {
   const [sent, started] = await Promise.all([
     note.appointmentId ? loadResultByAppointment(note.appointmentId, code) : null,
     loadResultBySessionNote(note, code),
   ])
-  const row = sent && started ? (sent.assessmentDate > started.assessmentDate ? sent : started) : sent ?? started
+  return sent && started ? (sent.assessmentDate > started.assessmentDate ? sent : started) : (sent ?? started)
+}
 
-  if (!row) {
-    const names: Record<string, string> = {
-      PHQ9: "PHQ-9",
-      GAD7: "GAD-7",
-      ASSIST: "ASSIST",
-    }
-    return {
-      code,
-      name: names[code] ?? code,
-      assessmentResultId: null,
-      score: null,
-      maxScore: null,
-      severity: null,
-      functionalImpairmentLabel: null,
+/** The client's last result before this session's, never one of this session's own. */
+async function resultBefore(note: SessionNoteRow, code: string, now: ResultRow | null): Promise<ResultRow | null> {
+  const before = now?.assessmentDate ?? practiceLocalToUtc(new Date(`${addDaysToDate(note.sessionDate, 1)}T00:00:00`))
+  const [row] = await db
+    .select(RESULT_COLUMNS)
+    .from(assessmentInstances)
+    .innerJoin(
+      assessmentResults,
+      eq(assessmentResults.assessmentInstanceId, assessmentInstances.assessmentInstanceId)
+    )
+    .innerJoin(
+      assessmentDefinitions,
+      eq(assessmentInstances.assessmentDefinitionId, assessmentDefinitions.assessmentDefinitionId)
+    )
+    .where(
+      and(
+        eq(assessmentInstances.clientId, note.clientId),
+        eq(assessmentInstances.practiceId, note.practiceId),
+        eq(assessmentDefinitions.assessmentCode, code),
+        lt(assessmentResults.assessmentDate, before),
+        note.appointmentId
+          ? or(isNull(assessmentInstances.appointmentId), ne(assessmentInstances.appointmentId, note.appointmentId))
+          : undefined,
+        or(
+          isNull(assessmentInstances.sessionNoteId),
+          notInArray(assessmentInstances.sessionNoteId, notesWithResults(note))
+        )
+      )
+    )
+    .orderBy(desc(assessmentResults.assessmentDate))
+    .limit(1)
+  return row ?? null
+}
+
+async function btpRatings(assessmentInstanceId: string | undefined): Promise<SessionNoteBtpTarget[]> {
+  if (!assessmentInstanceId) return []
+  const [[instance], responses] = await Promise.all([
+    db
+      .select({ instanceElementsJson: assessmentInstances.instanceElementsJson })
+      .from(assessmentInstances)
+      .where(eq(assessmentInstances.assessmentInstanceId, assessmentInstanceId))
+      .limit(1),
+    db
+      .select({
+        assessmentElementId: assessmentResponses.assessmentElementId,
+        scoreValue: assessmentResponses.scoreValue,
+      })
+      .from(assessmentResponses)
+      .where(eq(assessmentResponses.assessmentInstanceId, assessmentInstanceId)),
+  ])
+  const scoreOf = new Map(responses.map((row) => [row.assessmentElementId, row.scoreValue]))
+  return (parseBtpInstanceElementsJson(instance?.instanceElementsJson)?.items ?? [])
+    .sort((a, b) => a.index - b.index)
+    .map((item) => {
+      const score = scoreOf.get(item.elementId) ?? 0
+      return { target: item.targetText, score, ratingLabel: btpRatingLabel(score) }
+    })
+}
+
+/** The same target in the same words, then and now. A reworded one has no last rating. */
+export function targetsThenAndNow(
+  last: readonly SessionNoteBtpTarget[],
+  now: readonly SessionNoteBtpTarget[]
+): SessionNoteProgress["targets"] {
+  if (now.length === 0) return last.map((row) => ({ target: row.target, last: row.score, now: null }))
+  const words = (target: string) => target.trim().toLowerCase()
+  const before = new Map(last.map((row) => [words(row.target), row.score]))
+  return now.map((row) => ({ target: row.target, last: before.get(words(row.target)) ?? null, now: row.score }))
+}
+
+async function thoughtsAnswer(assessmentInstanceId: string | undefined): Promise<string | null> {
+  if (!assessmentInstanceId) return null
+  const [answer] = await db
+    .select({ score: assessmentResponses.scoreValue })
+    .from(assessmentResponses)
+    .innerJoin(
+      assessmentElements,
+      eq(assessmentResponses.assessmentElementId, assessmentElements.assessmentElementId)
+    )
+    .where(
+      and(
+        eq(assessmentResponses.assessmentInstanceId, assessmentInstanceId),
+        eq(assessmentElements.elementKey, PHQ9_THOUGHTS_ELEMENT_KEY),
+        gt(assessmentResponses.scoreValue, 0)
+      )
+    )
+    .limit(1)
+  if (!answer) return null
+  return (
+    (await getFunctionalImpairmentLabelForResult(assessmentInstanceId, PHQ9_THOUGHTS_ELEMENT_KEY)) ??
+    String(answer.score)
+  )
+}
+
+async function loadProgress(
+  note: SessionNoteRow,
+  plan: Awaited<ReturnType<typeof loadActiveTreatmentPlanSummary>>,
+  now: Record<BatteryAssessmentCode, ResultRow | null>,
+  btpNow: SessionNoteBtpTarget[]
+): Promise<SessionNoteProgress> {
+  const [phq9, gad7, assist, btp, names, thoughts] = await Promise.all([
+    resultBefore(note, "PHQ9", now.PHQ9),
+    resultBefore(note, "GAD7", now.GAD7),
+    resultBefore(note, "ASSIST", now.ASSIST),
+    resultBefore(note, "BTP", now.BTP),
+    db
+      .select({ code: assessmentDefinitions.assessmentCode, nickname: assessmentDefinitions.nickname })
+      .from(assessmentDefinitions)
+      .where(inArray(assessmentDefinitions.assessmentCode, [...BATTERY_ASSESSMENT_CODES])),
+    thoughtsAnswer(now.PHQ9?.assessmentInstanceId),
+  ])
+  const nameOf = (code: string) => {
+    const row = names.find((item) => item.code === code)
+    return row ? nicknameOf(row) : code
+  }
+  const last: SessionNoteProgress["last"] = {}
+  for (const row of [phq9, gad7, assist]) {
+    if (!row) continue
+    last[row.assessmentCode] = {
+      score: row.score,
+      maxScore: await getMaxScoreForAssessmentDefinition(row.assessmentDefinitionId),
     }
   }
+  const asked = batteryCodesFromTreatmentPlan(plan?.ongoingAssessmentsJson, plan?.smartGoalItems ?? [])
+  const received = asked.flatMap((code) => now[code]?.assessmentDate ?? [])
+  return {
+    questionnaires: asked.map((code) => ({ code, name: nameOf(code), received: Boolean(now[code]) })),
+    receivedAt: received.length > 0 ? new Date(Math.max(...received.map(Number))).toISOString() : null,
+    last,
+    targets: targetsThenAndNow(await btpRatings(btp?.assessmentInstanceId), btpNow),
+    btp: {
+      name: nameOf("BTP"),
+      assessmentResultId: now.BTP?.assessmentResultId ?? null,
+      completedAt: now.BTP?.assessmentDate.toISOString() ?? null,
+    },
+    assistCompletedAt: now.ASSIST?.assessmentDate.toISOString() ?? null,
+    thoughts,
+  }
+}
 
-  return buildAssessmentResult(row, impairmentElementKey)
+async function assessmentOf(
+  row: ResultRow | null,
+  code: string,
+  impairmentElementKey?: string
+): Promise<SessionNoteAssessmentResult> {
+  if (row) return buildAssessmentResult(row, impairmentElementKey)
+  const names: Record<string, string> = { PHQ9: "PHQ-9", GAD7: "GAD-7", ASSIST: "ASSIST" }
+  return {
+    code,
+    name: names[code] ?? code,
+    assessmentResultId: null,
+    score: null,
+    maxScore: null,
+    severity: null,
+    functionalImpairmentLabel: null,
+  }
 }
 
 async function loadAsqForSession(
@@ -503,21 +594,29 @@ export async function loadSessionNoteViewContext(
     )
     .limit(1)
 
+  const [phq9Now, gad7Now, assistNow, btpNow] = await Promise.all([
+    resultOfSession(note, "PHQ9"),
+    resultOfSession(note, "GAD7"),
+    resultOfSession(note, "ASSIST"),
+    resultOfSession(note, "BTP"),
+  ])
+  const btpTargets = await btpRatings(btpNow?.assessmentInstanceId)
+
   const [
     phq9,
     gad7,
     assist,
-    btpTargets,
+    progress,
     asqResult,
     mseInstance,
     lrampInstance,
     crisisPlan,
     nextAppt,
   ] = await Promise.all([
-    loadAssessmentForSession(note, "PHQ9", PHQ9_IMPAIRMENT_ELEMENT_KEY),
-    loadAssessmentForSession(note, "GAD7", GAD7_IMPAIRMENT_ELEMENT_KEY),
-    loadAssessmentForSession(note, "ASSIST"),
-    loadBtpForSession(note),
+    assessmentOf(phq9Now, "PHQ9", PHQ9_IMPAIRMENT_ELEMENT_KEY),
+    assessmentOf(gad7Now, "GAD7", GAD7_IMPAIRMENT_ELEMENT_KEY),
+    assessmentOf(assistNow, "ASSIST"),
+    loadProgress(note, treatmentPlan, { PHQ9: phq9Now, GAD7: gad7Now, ASSIST: assistNow, BTP: btpNow }, btpTargets),
     loadAsqForSession(note),
     loadMseForSession(note),
     loadLrampForSession(note),
@@ -533,6 +632,7 @@ export async function loadSessionNoteViewContext(
   const assistEnabled = treatmentPlan?.ongoingAssessmentsJson?.assist ?? false
 
   return {
+    progress,
     treatmentPlan: treatmentPlan
       ? {
           treatmentPlanId: treatmentPlan.treatmentPlanId,

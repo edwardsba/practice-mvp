@@ -8,6 +8,7 @@ import {
   type ScoreTableColumn,
   type ScoreTableData,
 } from "@/lib/score-table/score-table"
+import type { SessionNoteProgress } from "@/lib/session-notes/load-context"
 import { notCompletedThisSession, noTargetsThisSession } from "@/lib/ui/message-words"
 
 const NOT_THIS_SESSION = notCompletedThisSession()
@@ -121,6 +122,64 @@ export function sessionNoteScoreTables(note: SessionNoteScores): {
               ],
             },
           ],
+          empty: NOT_THIS_SESSION,
+        }
+      : null,
+  }
+}
+
+const thenAndNow = (label: string) =>
+  [
+    { label, share: 200 },
+    { label: SCORE_WORDS.last, share: 95 },
+    { label: SCORE_WORDS.now, share: 200 },
+  ] as const
+
+/** The scores on the session note's page: last time beside this time, each opening its result. */
+export function sessionNotePageTables(
+  note: SessionNoteScores & { progress?: SessionNoteProgress },
+  /** Where a score's name goes: its result, or adding one that isn't done. */
+  hrefOf: (code: string, assessmentResultId: string | null) => string | undefined
+): { mood: ScoreTableData; targets: ScoreTableData; assist: ScoreTableData | null } {
+  const last = note.progress?.last ?? {}
+  const scored = (result: AssessmentScore) => ({
+    key: result.code,
+    href: hrefOf(result.code, result.assessmentResultId),
+    cells: [
+      result.name,
+      formatScore(last[result.code]?.score, last[result.code]?.maxScore),
+      [formatScore(result.score, result.maxScore), result.severity].filter(Boolean).join(" · "),
+    ],
+  })
+  // A note finalised before the page showed the last time has only its own ratings.
+  const targets = note.progress?.targets ?? note.btpTargets.map((row) => ({ target: row.target, last: null, now: row.score }))
+  return {
+    mood: {
+      title: null,
+      columns: thenAndNow(SCORE_WORDS.assessment),
+      rows: note.assessments.map(scored),
+      empty: NOT_THIS_SESSION,
+    },
+    targets: {
+      title: null,
+      columns: thenAndNow(SCORE_WORDS.target),
+      rows: targets.map((row, index) => ({
+        key: String(index),
+        cells: [
+          row.target,
+          formatScore(row.last, BTP_MAX_SCORE),
+          row.now == null
+            ? formatScore(null)
+            : `${formatScore(row.now, BTP_MAX_SCORE)} · ${note.btpTargets[index]?.ratingLabel ?? ""}`,
+        ],
+      })),
+      empty: noTargetsThisSession(),
+    },
+    assist: note.assistResult
+      ? {
+          title: null,
+          columns: thenAndNow(SCORE_WORDS.assessment),
+          rows: [scored(note.assistResult)],
           empty: NOT_THIS_SESSION,
         }
       : null,

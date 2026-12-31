@@ -1,10 +1,24 @@
-import { and, asc, desc, eq, gt, notInArray, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gt, notInArray, or, sql, type SQL } from "drizzle-orm"
 import type { AnyPgColumn } from "drizzle-orm/pg-core"
 
 import { appointments, clients, practices, sessionNotes } from "@/db/schema"
 import type { SessionNoteFilter } from "@/lib/session-notes/constants"
 import { db } from "@/lib/db"
 import { rowsAsked, rowsInAll, searchIn, type ListAsk } from "@/lib/lists/search"
+
+/**
+ * One questionnaire of a battery is back when the appointment has a result for it, whether
+ * from the first email or from one sent again on its own.
+ */
+const isBack = (instanceId: SQL) => sql`EXISTS (
+                SELECT 1
+                FROM assessment_instances asked
+                JOIN assessment_instances done
+                  ON done.assessment_definition_id = asked.assessment_definition_id
+                  AND done.appointment_id = asked.appointment_id
+                JOIN assessment_results r ON r.assessment_instance_id = done.assessment_instance_id
+                WHERE asked.assessment_instance_id = ${instanceId}
+              )`
 
 /** Where the pre-session questionnaire of an appointment is up to. */
 export const psqStatusOf = (appointmentId: AnyPgColumn) =>
@@ -19,10 +33,10 @@ export const psqStatusOf = (appointmentId: AnyPgColumn) =>
           AND (
             bi.status = 'submitted'
             OR (
-              EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.phq9_instance_id)
-              AND EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.gad7_instance_id)
-              AND (bi.btp_instance_id IS NULL OR EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.btp_instance_id))
-              AND (bi.assist_instance_id IS NULL OR EXISTS (SELECT 1 FROM assessment_results r WHERE r.assessment_instance_id = bi.assist_instance_id))
+              ${isBack(sql`bi.phq9_instance_id`)}
+              AND ${isBack(sql`bi.gad7_instance_id`)}
+              AND (bi.btp_instance_id IS NULL OR ${isBack(sql`bi.btp_instance_id`)})
+              AND (bi.assist_instance_id IS NULL OR ${isBack(sql`bi.assist_instance_id`)})
             )
           )
         ) THEN 'submitted'

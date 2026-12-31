@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm"
 import { recordAudit } from "@/lib/audit/record"
 import { couldNot, choose } from "@/lib/ui/message-words"
 import {
+  appointments,
   assessmentAccessLinks,
   assessmentDefinitions,
   assessmentInstances,
@@ -14,6 +15,7 @@ import { createBtpInstanceElements } from "@/lib/assessments/btp"
 import { resolveBatteryChainCodes } from "@/lib/assessments/resolve-battery-chain"
 import { hashAssessmentToken } from "@/lib/assessments/token"
 import { db } from "@/lib/db"
+import { isUuid } from "@/lib/is-uuid"
 import { buildTemplateVariablesFromLinkResponse } from "@/lib/email/link-response"
 import { getQuestionnaireEmailContext } from "@/lib/email/practitioner-context"
 
@@ -84,6 +86,24 @@ export async function createBatteryInstance(
 
   if (!client) {
     return { ok: false, error: "Client not found." }
+  }
+
+  // Its results show on that appointment's session note, so it must be this client's.
+  if (params.appointmentId) {
+    const [appointment] = isUuid(params.appointmentId)
+      ? await db
+          .select({ id: appointments.appointmentId })
+          .from(appointments)
+          .where(
+            and(
+              eq(appointments.appointmentId, params.appointmentId),
+              eq(appointments.clientId, clientId),
+              eq(appointments.practiceId, practiceId)
+            )
+          )
+          .limit(1)
+      : []
+    if (!appointment) return { ok: false, error: "Appointment not found." }
   }
 
   const emailContext = await getQuestionnaireEmailContext(

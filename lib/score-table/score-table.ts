@@ -14,6 +14,8 @@ export type ScoreTableRow = {
   key: string
   /** One for each column, in order. */
   cells: string[]
+  /** On a page, the first cell opens this. A PDF has no links. */
+  href?: string
 }
 
 export type ScoreTableData = {
@@ -41,4 +43,6 @@ export const SCORE_WORDS = {
   riskLevel: "Risk level",
   target: "Behavioural target",
   rating: "Rating",
+  last: "Last",
+  now: "Now",
 } as const

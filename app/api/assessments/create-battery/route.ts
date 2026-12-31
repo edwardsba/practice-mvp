@@ -8,6 +8,7 @@ type CreateBatteryBody = {
   client_id?: string
   practitioner_profile_id?: string
   assessment_codes?: string[]
+  appointment_id?: string
 }
 
 export async function POST(request: Request) {
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
     practitionerProfileId,
     assessmentCodes: requestedCodes,
     userId: context.userId,
+    appointmentId: body.appointment_id?.trim() || null,
   })
 
   if (!result.ok) {

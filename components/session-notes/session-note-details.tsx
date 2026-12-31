@@ -1,9 +1,6 @@
-import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
-import { ResendBatteryButton } from "@/components/session-notes/resend-battery-button"
-import { AddButton } from "@/components/shared/buttons"
 import { DetailLine, DetailList, ValueLink } from "@/components/shared/details"
 import { EmptyLine } from "@/components/shared/messages"
-import { SectionCard } from "@/components/shared/section-card"
+import { FoldingCard } from "@/components/shared/section-card"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 import type { DocumentPage } from "@/lib/documents/kinds"
@@ -19,21 +16,17 @@ export function SessionNoteDetails({
   note,
   page,
   nextAppointment,
-  addAppointmentHref,
-  canResend,
 }: {
   note: SessionNoteRow
   page: DocumentPage
-  nextAppointment: SessionNoteNextAppointment
-  addAppointmentHref: string
-  /** The questionnaire was sent and isn't all back. */
-  canResend: boolean
+  /** Left out while writing, when it is in Before you finish. */
+  nextAppointment?: SessionNoteNextAppointment
 }) {
   const when = [formatDateWithWeekday(note.sessionDate), note.sessionTime ? formatTime(note.sessionTime) : null]
     .filter(Boolean)
     .join(", ")
   return (
-    <SectionCard title={words.details} screenOnly>
+    <FoldingCard page="/session-notes/[session_note_id]" title={words.details} summary={when}>
       <DetailList>
         <DetailLine
           label={DOCUMENT_WORDS.client}
@@ -54,29 +47,19 @@ export function SessionNoteDetails({
             note.appointmentId ? <ValueLink href={`/appointments/${note.appointmentId}`}>{when}</ValueLink> : when
           }
         />
-        <DetailLine
-          label={words.next}
-          value={
-            nextAppointment ? (
-              <ValueLink href={`/appointments/${nextAppointment.appointmentId}`}>{nextAppointment.label}</ValueLink>
-            ) : (
-              <EmptyLine>{words.noNext}</EmptyLine>
-            )
-          }
-        />
-        <DetailLine
-          label={words.questionnaire}
-          value={
-            <PsqStatusBadge
-              sentAt={note.preSessionBatterySentAt}
-              psqBatteryStatus={note.psqBatteryStatus}
-              empty="not-recorded"
-            />
-          }
-        />
+        {nextAppointment === undefined ? null : (
+          <DetailLine
+            label={words.next}
+            value={
+              nextAppointment ? (
+                <ValueLink href={`/appointments/${nextAppointment.appointmentId}`}>{nextAppointment.label}</ValueLink>
+              ) : (
+                <EmptyLine>{words.noNext}</EmptyLine>
+              )
+            }
+          />
+        )}
       </DetailList>
-      {nextAppointment ? null : <AddButton href={addAppointmentHref}>+ Add appointment</AddButton>}
-      {canResend && note.appointmentId ? <ResendBatteryButton appointmentId={note.appointmentId} /> : null}
-    </SectionCard>
+    </FoldingCard>
   )
 }

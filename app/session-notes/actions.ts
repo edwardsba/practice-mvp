@@ -8,11 +8,6 @@ import { revalidatePath } from "next/cache"
 
 import { sessionNotes } from "@/db/schema"
 import { alreadyFinalised, changedSinceOpened, couldNot } from "@/lib/ui/message-words"
-import {
-  loadPreSessionBatteryAppointmentRow,
-  sendPreSessionBatteryForAppointment,
-  type SendBatteryEmailResult,
-} from "@/lib/appointments/prepare-battery-email"
 import { requirePractitionerContext } from "@/lib/auth"
 import { saveIntoDraft, type WrittenOn } from "@/lib/documents/start-version"
 import { db } from "@/lib/db"
@@ -161,17 +156,6 @@ export async function exportSessionNotePdfs(
   }))
 
   return { links }
-}
-
-export async function resendPreSessionBattery(
-  appointmentId: string
-): Promise<SendBatteryEmailResult> {
-  const context = await requirePractitionerContext()
-  const row = await loadPreSessionBatteryAppointmentRow(appointmentId, context.practiceId)
-  if (!row) {
-    return { status: "failed", error: "Appointment not found." }
-  }
-  return sendPreSessionBatteryForAppointment(row, { userId: context.userId })
 }
 
 export async function deleteSessionNote(

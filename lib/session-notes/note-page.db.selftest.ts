@@ -1,12 +1,14 @@
 /**
  * What the session note's page reads, on the app's own code with a database in memory:
- * last session's note, a questionnaire started from the note, and the Add assessment
+ * last session's note, last time's scores, which questionnaires are back, a questionnaire started from the note, and the Add assessment
  * panel opened for a note.
  */
 
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import Module from "node:module"
+
+import { and, desc, eq } from "drizzle-orm"
 
 import { startTestDb, testContext } from "@/lib/testing/real-db"
 
@@ -133,6 +135,136 @@ async function main() {
   const fresh = randomUUID()
   assert.ok((await start({ id: fresh, newNote: { appointmentId: null } }))?.href?.includes("new_note=1"))
   assert.equal(await start({ id: fresh }), null, "a note that doesn't exist")
+
+  // --- a session's questionnaires: which are back, and the last time beside now ---
+  const { createBatteryInstance } = await import("@/lib/assessments/create-battery-instance")
+  const { loadNewSessionNote } = await import("@/lib/session-notes/new-note")
+  const dee = await person("Dee")
+  const definitions = new Map([["PHQ9", definition!.assessmentDefinitionId]])
+  for (const code of ["GAD7", "BTP"]) {
+    const [row] = await db
+      .insert(s.assessmentDefinitions)
+      .values({ assessmentCode: code, template: "questionnaire", formalName: code, nickname: code, clientCompletable: true })
+      .returning()
+    definitions.set(code, row!.assessmentDefinitionId)
+  }
+  await db
+    .update(s.assessmentDefinitions)
+    .set({ clientCompletable: true })
+    .where(eq(s.assessmentDefinitions.assessmentCode, "PHQ9"))
+  for (const code of ["GAD7", "BTP"]) {
+    await db.insert(s.assessmentElements).values({
+      assessmentDefinitionId: definitions.get(code)!,
+      elementKey: `${code}_q1`,
+      questionText: "How often?",
+      elementType: "radio",
+      displayOrder: 1,
+    })
+  }
+  await db.insert(s.treatmentPlans).values({
+    practiceId,
+    clientId: dee,
+    practitionerProfileId,
+    status: "finalised",
+    versionNumber: 1,
+    therapeuticTarget: "Feel steadier",
+    ongoingAssessmentsJson: { phq9: true, gad7: true, assist: false },
+    smartGoalsJson: { items: ["Walk", "Call a friend"] },
+  })
+  const visit = async (appointmentDate: string, who = dee) =>
+    (
+      await db
+        .insert(s.appointments)
+        .values({ practiceId, clientId: who, practitionerProfileId, appointmentDate, appointmentTime: "10:00", durationMinutes: 50 })
+        .returning()
+    )[0]!.appointmentId
+  const [before1, today1] = [await visit("2026-12-01"), await visit("2026-12-15")]
+  process.env.NEXT_PUBLIC_APP_URL = "https://example.test"
+  const sendTo = (assessmentCodes: string[], appointmentId: string) =>
+    createBatteryInstance({ clientId: dee, practiceId, practitionerProfileId, assessmentCodes, appointmentId })
+  const answer = async (appointmentId: string, code: string, when: string, score: number, ratings: number[] = []) => {
+    const [asked] = await db
+      .select()
+      .from(s.assessmentInstances)
+      .where(
+        and(
+          eq(s.assessmentInstances.appointmentId, appointmentId),
+          eq(s.assessmentInstances.assessmentDefinitionId, definitions.get(code)!)
+        )
+      )
+      .orderBy(desc(s.assessmentInstances.createdAt))
+      .limit(1)
+    const items = (asked!.instanceElementsJson as { items: { elementId: string }[] } | null)?.items ?? []
+    for (const [index, scoreValue] of ratings.entries()) {
+      await db.insert(s.assessmentResponses).values({
+        practiceId,
+        clientId: dee,
+        assessmentInstanceId: asked!.assessmentInstanceId,
+        assessmentElementId: items[index]!.elementId,
+        responseValue: String(scoreValue),
+        scoreValue,
+      })
+    }
+    await db.insert(s.assessmentResults).values({
+      practiceId,
+      clientId: dee,
+      assessmentInstanceId: asked!.assessmentInstanceId,
+      assessmentDate: new Date(when),
+      score,
+    })
+  }
+  const codes = ["PHQ9", "GAD7", "BTP"]
+  assert.ok((await sendTo(codes, before1)).ok)
+  await answer(before1, "PHQ9", "2026-11-30T02:00:00Z", 17)
+  await answer(before1, "BTP", "2026-11-30T02:00:00Z", 0, [2, 3])
+  const noteOf = async () => {
+    const loaded = await loadNewSessionNote({ practiceId, userId: user!.userId, practitionerProfileId } as never, {
+      id: randomUUID(),
+      clientId: dee,
+      appointmentId: today1,
+    })
+    assert.ok(loaded && "note" in loaded)
+    return { note: loaded.note, context: await loadSessionNoteViewContext(loaded.note) }
+  }
+  const missing = (progress: Awaited<ReturnType<typeof noteOf>>["context"]["progress"]) =>
+    progress!.questionnaires.filter((item) => !item.received).map((item) => item.code).sort()
+
+  let { note: visitNote, context } = await noteOf()
+  assert.deepEqual(missing(context.progress), ["BTP", "GAD7", "PHQ9"], "last time's don't count as this time's")
+  assert.equal(context.progress!.last.PHQ9?.score, 17)
+  assert.deepEqual(context.progress!.targets, [
+    { target: "Walk", last: 2, now: null },
+    { target: "Call a friend", last: 3, now: null },
+  ])
+
+  assert.ok((await sendTo(codes, today1)).ok)
+  await answer(today1, "PHQ9", "2026-12-14T02:00:00Z", 14)
+  await answer(today1, "GAD7", "2026-12-14T02:05:00Z", 9)
+  ;({ note: visitNote, context } = await noteOf())
+  assert.deepEqual(missing(context.progress), ["BTP"])
+  assert.notEqual(visitNote.psqBatteryStatus, "submitted")
+
+  // Only the missing one is sent again, from the note, and it comes back to the same session.
+  assert.ok((await sendTo(["BTP"], today1)).ok)
+  await answer(today1, "BTP", "2026-12-14T03:00:00Z", 0, [4, 3])
+  ;({ note: visitNote, context } = await noteOf())
+  assert.deepEqual(missing(context.progress), [])
+  assert.equal(context.progress!.receivedAt, "2026-12-14T03:00:00.000Z")
+  assert.equal(visitNote.psqBatteryStatus, "submitted", "the lists say so too")
+  assert.deepEqual(context.progress!.targets, [
+    { target: "Walk", last: 2, now: 4 },
+    { target: "Call a friend", last: 3, now: 3 },
+  ])
+  assert.deepEqual(context.assessments.map((row) => row.score), [14, 9])
+
+  // Never linked to someone else's appointment.
+  assert.deepEqual(await sendTo(["BTP"], await visit("2026-12-15", someoneElse)), {
+    ok: false,
+    error: "Appointment not found.",
+  })
+  const linked = await add("2026-12-15", "x", { clientId: dee, appointmentId: today1 })
+  assert.equal((await loadAddAssessment(dee, { id: linked }))?.appointmentId, today1)
+  assert.equal((await loadAddAssessment(dee))?.appointmentId, null, "opened anywhere else, it links to nothing")
   console.log("note-page.db.selftest.ts: ok")
   process.exit(0)
 }

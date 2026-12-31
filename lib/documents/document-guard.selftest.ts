@@ -43,8 +43,6 @@ const OWNED: { name: RegExp; owners: string[]; why: string }[] = [
     owners: [
       "components/shared/section-card/folding-card.tsx",
       "components/shared/document/previous-versions.tsx",
-      // Last session's note, beside the one being written (DP-14). Ben, 31 Dec 2026.
-      "components/session-notes/last-session-note.tsx",
     ],
     why: "folds a card its own way",
   },

@@ -74,16 +74,17 @@ export type AssessmentNote = { id: string; newNote?: { appointmentId: string | n
 
 const ADD_ASSESSMENT = "add-assessment"
 
-/** Opens Add assessment for a client over `pathname` (AS-7). `preselect` ticks one, by its fixed code. */
+/** Opens Add assessment for a client over `pathname` (AS-7). `preselect` ticks some, by their fixed codes. */
 export function addAssessmentHref(
   pathname: string,
   clientId: string,
-  options: { preselect?: string; note?: AssessmentNote; current?: Query } = {}
+  options: { preselect?: string | readonly string[]; note?: AssessmentNote; current?: Query } = {}
 ): string {
   const params = stripPanel(options.current)
   params.set("panel", ADD_ASSESSMENT)
   params.set("client_id", clientId)
-  if (options.preselect) params.set("preselect", options.preselect)
+  const ticked = [options.preselect ?? []].flat().join(",")
+  if (ticked) params.set("preselect", ticked)
   if (options.note) params.set("for_note", options.note.id)
   if (options.note?.newNote) params.set("for_new", options.note.newNote.appointmentId ?? "1")
   return withQuery(pathname, params)

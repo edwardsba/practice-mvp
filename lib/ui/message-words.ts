@@ -212,6 +212,48 @@ export function considerLramp(): string {
   return "The ASQ was positive. Consider an LRAMP."
 }
 
+/** Names in a sentence: "PHQ-9, GAD-7 and BTP". */
+function namesOf(names: readonly string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+}
+
+/** The one line at the top of a session note. `on` is a date already in words. */
+export function questionnairesLine(asked: readonly { name: string; received: boolean }[], on: string): string {
+  const missing = asked.filter((item) => !item.received)
+  if (missing.length === 0) return `Pre-session questionnaires received ${on}`.trim()
+  if (missing.length === asked.length) return "Pre-session questionnaires not received"
+  return `${namesOf(missing.map((item) => item.name))} not received`
+}
+
+/** The PHQ-9's question 9, when it wasn't "Not at all". It shows even when its card is closed. */
+export function thoughtsOfDeath(answer: string): string {
+  return `PHQ-9, thoughts of being better off dead or self-harm: ${answer}.`
+}
+
+export const LOWER_IS_BETTER = "Lower is better."
+export const HIGHER_IS_BETTER = "Higher is better."
+
+/** The BTP or the ASSIST: when it came in. Without one, any scores are the last time's. */
+export function completedOn(on: string | null): string {
+  return on ? `Completed ${on}` : "Not received"
+}
+
+/** How the targets moved: "1 up · 1 the same". */
+export function targetsMoved(targets: readonly { last: number | null; now: number | null }[]): string {
+  const moved = { up: 0, same: 0, down: 0 }
+  for (const { last, now } of targets) {
+    if (last == null || now == null) continue
+    moved[now > last ? "up" : now < last ? "down" : "same"] += 1
+  }
+  return [
+    moved.up ? `${moved.up} up` : "",
+    moved.same ? `${moved.same} the same` : "",
+    moved.down ? `${moved.down} down` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ")
+}
+
 export function noTargetsThisSession(): string {
   return "No behavioural target results for this session"
 }

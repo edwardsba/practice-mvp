@@ -55,7 +55,11 @@ export async function loadAddAssessment(clientId: string, forNote: AssessmentNot
       )
       .groupBy(assessmentDefinitions.assessmentDefinitionId),
     db
-      .select({ sessionNoteId: sessionNotes.sessionNoteId, sessionDate: sessionNotes.sessionDate })
+      .select({
+        sessionNoteId: sessionNotes.sessionNoteId,
+        sessionDate: sessionNotes.sessionDate,
+        appointmentId: sessionNotes.appointmentId,
+      })
       .from(sessionNotes)
       .where(
         and(
@@ -86,10 +90,13 @@ export async function loadAddAssessment(clientId: string, forNote: AssessmentNot
 
   const today = todayDateString()
   // A note that isn't saved yet is checked when the assessment creates it.
-  if (forNote && !forNote.newNote && !notes.some((note) => note.sessionNoteId === forNote.id)) return null
+  const saved = forNote && notes.find((note) => note.sessionNoteId === forNote.id)
+  if (forNote && !forNote.newNote && !saved) return null
   const sessionNoteId = forNote?.id ?? chooseTodaysSessionNote(notes, today)?.sessionNoteId ?? null
   return {
     clientName: clientNameOnScreen(client),
+    /** The note's session. What is sent from the note is linked to it, so its results show there. */
+    appointmentId: saved?.appointmentId ?? forNote?.newNote?.appointmentId ?? null,
     /** Which session note what is started now goes with. */
     attachment: startAttachmentLine(forNote ? "this" : sessionNoteId ? "today" : null),
     groups: addAssessmentGroups({

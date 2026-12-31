@@ -410,6 +410,7 @@ async function createQuestionnaireLink(
       client_id: data.clientId,
       practitioner_profile_id: data.practitionerProfileId,
       assessment_codes: codes,
+      appointment_id: data.appointmentId,
     }),
   })
   const payload = (await response.json()) as QuestionnaireLinkApiResponse & {

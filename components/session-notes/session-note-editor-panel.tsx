@@ -16,8 +16,8 @@ export function SessionNoteEditorPanel({
   start,
   initialNotes,
   cancelHref,
-  lastNote,
-  rightColumn,
+  before,
+  after,
   deleteSection,
 }: {
   page: DocumentPage
@@ -27,9 +27,10 @@ export function SessionNoteEditorPanel({
   start?: NewNote
   initialNotes: string
   cancelHref: string
-  /** Last session's note, above the one being written. */
-  lastNote: ReactNode
-  rightColumn: ReactNode
+  /** The cards above the notes: what is checked first. */
+  before: ReactNode
+  /** The cards below them: what is done last. */
+  after: ReactNode
   deleteSection: ReactNode
 }) {
   const [notes, setNotes] = useState(initialNotes)
@@ -43,9 +44,9 @@ export function SessionNoteEditorPanel({
 
   return (
     <>
-      <div className="no-print grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr] lg:gap-6">
+      <div className="no-print">
         <SectionCards>
-          {lastNote}
+          {before}
           <SessionNotesEditor
             page={page}
             locked={locked}
@@ -54,8 +55,8 @@ export function SessionNoteEditorPanel({
             readOnly={!writing}
           />
           {writing ? <DraftWordsRow {...draft} page={page} cancelHref={cancelHref} /> : null}
+          {after}
         </SectionCards>
-        <SectionCards>{rightColumn}</SectionCards>
       </div>
 
       <div className="no-print mt-6">{deleteSection}</div>

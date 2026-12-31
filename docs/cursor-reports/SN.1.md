@@ -1,35 +1,41 @@
 # SN.1: the Session note page
 
-Built by Claude on `test/sn-1`, from `main` at `764b799a`. Design agreed by Ben, 31 Dec 2026. No migration.
+Built by Claude on `test/sn-1`, from `main` at `764b799a`. First version 31 Dec 2026; the layout was then redesigned with Ben and agreed the same day. No migration.
 
 ## What changed on the screen
 
-- The writing box comes first on a phone, grows with its words, and has its buttons straight under it on every screen (DP-14).
-- A draft saves itself and says when. The same goes for a SAGE-SR report draft, which uses the same shared part.
-- Last session's note is a fold above the box, to read only.
-- One Assessments card: MSE, ASQ, LRAMP, PHQ-9, GAD-7 and ASSIST (when the treatment plan asks for it), all on the same kind of row. Tapping one that isn't done opens Add assessment with it ticked, for this note.
-- After a positive ASQ with no LRAMP: "The ASQ was positive. Consider an LRAMP."
-- Plans and Details cards. Booking opens the Add appointment panel.
-- Narrow columns show lists as rows, not squashed tables (LS-10). This is in the shared list, so it applies everywhere.
+- One column on every screen, in the order of a session (DP-14): the questionnaires' line, Mood, Therapeutic targets, Risk, Last session's note, the notes, Mental state, Before you finish, Details.
+- Cards fold, each with its main result on the closed line (PG-9).
+- Mood and Therapeutic targets show the last result beside this one. The BTP is inside Therapeutic targets, one line for each target. The ASSIST has its own part there.
+- One line says when the pre-session questionnaires were received, or which weren't. That opens Add assessment with only the missing ones ticked (AS-7).
+- What is sent from the note is linked to its session, so the results show on it. This is in the Add assessment panel.
+- Two yellow lines show even when Risk is closed: PHQ-9 question 9, and a positive ASQ with no LRAMP.
+- Before you finish: the next appointment, and the same referrals and funding lines as the client's page.
+- The box grows with its words, with its buttons under it. A draft saves itself and says when, here and on a SAGE-SR report.
+- Narrow columns show lists as rows, not squashed tables (LS-10).
 
 ## What was removed (agreed)
 
-- The separate MSE, LRAMP, Mood, Risk, Treatment plan progress and Status cards. Their facts moved to the three new cards.
+- The separate MSE, LRAMP, Mood, Risk, Treatment plan progress and Status cards, and the first version's Assessments and Plans cards.
+- Resend questionnaire on the session note. It made the client redo the whole set. The appointment page keeps its Send button.
 - The second ASQ line, "Administer MSE", "Start LRAMP" and "Schedule appointment".
 - Edit in the corner of the MSE and LRAMP cards. Edit is on their results pages, one tap away.
 - Save draft on a draft. It comes back only if a save fails.
 
 ## Behind the scenes
 
-- A PHQ-9 or GAD-7 started from the note now shows on it. Before, only one sent for the appointment did.
-- Closing a side panel over a new note could have given it a new id, because both used `id` in the address. The note's is now `note_id`.
-- `useUnsaved` can be given a way to save, so leaving saves instead of asking.
+- `createBatteryInstance` checks that the appointment is this client's before linking to it.
+- A set counts as back when the appointment has a result for each of its questionnaires, so one sent again on its own completes it in the lists too.
+- `loadSessionNoteViewContext` adds `progress`. It is frozen with the note when it's finalised. Notes finalised before this draw without it.
+- A PHQ-9 or GAD-7 started from the note now shows on it. A new note's id in the address is `note_id`.
 
 ## Privacy impact
 
-Nothing new is collected. Last session's note is fetched only when its fold is opened, and that is recorded as reading it (PV-6). Drafts are saved more often, to the same place, with one activity log entry for each sitting as before.
+Nothing new is collected. The page shows more of the same client's record at once: their earlier scores, PHQ-9 question 9, and their funding. A finalised note now keeps a copy of the last scores it showed. Last session's note is fetched only when it's opened, and that is recorded (PV-6). No new log entries hold clinical words.
 
 ## Known and left alone
 
-- The interview still starts its own LRAMP.
-- A note's date and time can't be changed. Not part of this design.
+- Several questionnaires can't be started in a row: the Battery page, on the to-do list.
+- The BTP can only be sent, not started on screen: on the to-do list.
+- A note with no appointment has nothing to link to, so what is sent from it shows only on the client's Assessments page.
+- A note's date and time can't be changed.

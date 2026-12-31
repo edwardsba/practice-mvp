@@ -23,7 +23,7 @@ const midSentence = (row: AddAssessmentRow) => ("interview" in row.start! ? "bac
 
 /**
  * AS-7: every assessment is added here. What first, then how: send it to the client, or
- * start it now. `preselect` ticks one, for a button that is for one assessment.
+ * start it now. `preselect` ticks some, with commas between their codes.
  */
 export function AddAssessmentPanel({
   clientId,
@@ -55,10 +55,13 @@ export function AddAssessmentPanel({
         if (!current) return
         if (!found) return setError(couldNot("find", { object: "this client", tryAgain: false }))
         setLoaded(found)
-        const wanted = found.groups
-          .flatMap((group) => group.rows)
-          .find((row) => row.code.toLowerCase() === preselect?.toLowerCase())
-        if (wanted) setTicked([wanted.code])
+        const wanted = (preselect ?? "").toLowerCase().split(",")
+        setTicked(
+          found.groups
+            .flatMap((group) => group.rows)
+            .filter((row) => wanted.includes(row.code.toLowerCase()) && (row.canSend || row.start))
+            .map((row) => row.code)
+        )
       })
       .catch(() => {
         if (current) setError(couldNot("load", "the assessments"))
@@ -69,7 +72,7 @@ export function AddAssessmentPanel({
   }, [clientId, preselect, forNote])
 
   useEffect(() => {
-    // Only the one it opened with: a tick must not move the page.
+    // Only the first it opened with: a tick must not move the page.
     if (loaded && preselect) {
       bodyRef.current?.querySelector("input:checked")?.scrollIntoView({ block: "center" })
     }
@@ -192,6 +195,7 @@ export function AddAssessmentPanel({
           clientEmail={send.clientEmail}
           practitionerProfileId={send.practitionerProfileId}
           templateVariables={send.templateVariables}
+          appointmentId={loaded?.appointmentId ?? undefined}
           defaultAssessments={send.defaultAssessments.map((item) => ({ ...item, selected: ticked.includes(item.code) }))}
           initialTemplateKey="send_assessment"
           onSendComplete={({ sent }) => {

@@ -28,6 +28,11 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
   return load.call(this, request, ...rest)
 }
 
+/** Waits for something the app does on a short timer, however busy the machine is. */
+async function until(done: () => boolean) {
+  for (let tries = 0; tries < 100 && !done(); tries += 1) await pause()
+}
+
 async function pause(ms = 30) {
   const { act } = await import("react")
   await act(async () => {
@@ -163,6 +168,9 @@ async function main() {
   await pause()
   assert.equal(backs, 1)
   assert.equal(asking(), false)
+  // Here Back leads nowhere, so a moment later the page's own way out is used instead.
+  await until(() => went.some((move) => move === "replace /dashboard"))
+  assert.equal(went.filter((move) => move === "replace /dashboard").length, 1)
   window.history.back = realBack
   await close()
 
@@ -226,6 +234,7 @@ async function main() {
     </>
   )
   await tap(find("button", "Result"))
+  await until(() => went.length > 0)
   assert.match(went.splice(0).join(), /^\w+ \/results$/, "nothing to ask about")
   await type("input[name=name]", "Flo")
   await tap(find("button", "Result"))
@@ -235,6 +244,7 @@ async function main() {
   await tap(find("button", "Keep editing"))
   await pause()
   await tap(find("button", "Saved"))
+  await until(() => went.length > 0)
   assert.equal(asking(), false)
   assert.match(went.splice(0).join(), /^\w+ \/saved$/)
   await close()
@@ -258,8 +268,6 @@ async function main() {
   await close()
 
   // A draft that saves itself is saved on the way out, and nobody is asked. If it can't be, they are.
-  // The browser's Back, tried above, has a last look a moment later. Let it finish first.
-  await pause(400)
   let saves = 0
   let works = true
   function SavesItself() {

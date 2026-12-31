@@ -31,7 +31,7 @@ import { db } from "@/lib/db"
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 import { assessmentDateMatchesSessionDate } from "@/lib/session-notes/dates"
-import { formatNextAppointmentLine } from "@/lib/session-notes/format"
+import { nextAppointmentWords } from "@/lib/session-notes/format"
 import { loadNextAppointmentAfterSession } from "@/lib/session-notes/load"
 import type { SessionNoteRow } from "@/lib/session-notes/load"
 
@@ -93,6 +93,9 @@ export type SessionNoteCrisisPlanInfo = {
 
 export type SessionNoteNextAppointment = {
   appointmentId: string
+  when: string
+  where: string
+  /** Both, on one line, for the PDF. */
   label: string
 } | null
 
@@ -622,7 +625,7 @@ export async function loadSessionNoteViewContext(
     nextAppointment: nextAppt
       ? {
           appointmentId: nextAppt.appointmentId,
-          label: formatNextAppointmentLine(
+          ...nextAppointmentWords(
             nextAppt.appointmentDate,
             nextAppt.appointmentTime,
             nextAppt.location,

@@ -30,8 +30,7 @@ export const SESSION_NOTE_WORDS = {
   background: "Background and history",
   last: "Last session's note",
   details: "Details",
-  fees: "Fees",
-  claim: "Claim",
+  thisAppointment: "This appointment",
   kind: "Session note",
   thisSession: "This session",
 } as const

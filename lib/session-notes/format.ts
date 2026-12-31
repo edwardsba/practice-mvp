@@ -13,7 +13,13 @@ export function formatSessionNoteStatus(status: string): string {
   return status
 }
 
-export function formatNextAppointmentLine(
+/** "Thu, 31 Dec 2026 at 2:00 pm" */
+export function formatAppointmentWhen(date: string, time: string): string {
+  return `${formatDateWithWeekday(date) || "—"} at ${formatTime(time) || "—"}`
+}
+
+/** When and where the next appointment is: two parts on the note, one line in its PDF. */
+export function nextAppointmentWords(
   appointmentDate: string,
   appointmentTime: string,
   location: string | null,
@@ -21,10 +27,9 @@ export function formatNextAppointmentLine(
   locationNickname: string | null,
   practiceAddress: string | null,
   practiceName: string
-): string {
-  const datePart = formatDateWithWeekday(appointmentDate) || "—"
-  const timePart = formatTime(appointmentTime) || "—"
-  const locationPart =
+): { when: string; where: string; label: string } {
+  const when = formatAppointmentWhen(appointmentDate, appointmentTime)
+  const where =
     mode === "online"
       ? "Online"
       : resolveAppointmentLocationText(
@@ -33,7 +38,7 @@ export function formatNextAppointmentLine(
           practiceAddress,
           practiceName
         )
-  return `${datePart} at ${timePart} — ${locationPart}`
+  return { when, where, label: `${when} — ${where}` }
 }
 
 export type PsqStatus = "not_sent" | "sent" | "completed"

@@ -1,4 +1,4 @@
-import { AppointmentClaim, AppointmentFees } from "@/components/appointments/appointment-funding"
+import { AppointmentSummary } from "@/components/appointments/appointment-funding"
 import { AddButton } from "@/components/shared/buttons"
 import { DetailLine, DetailList, ValueLink } from "@/components/shared/details"
 import { EmptyLine } from "@/components/shared/messages"
@@ -9,6 +9,8 @@ import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 import type { DocumentPage } from "@/lib/documents/kinds"
 import { DOCUMENT_WORDS } from "@/lib/documents/sections"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
+import { panelHref } from "@/lib/navigation/panel-url"
+import { formatAppointmentWhen } from "@/lib/session-notes/format"
 import type { SessionNoteRow } from "@/lib/session-notes/load"
 import type { SessionNoteNextAppointment } from "@/lib/session-notes/load-context"
 import { SESSION_NOTE_WORDS } from "@/lib/session-notes/sections"
@@ -21,6 +23,7 @@ export async function SessionNoteDetails({
   note,
   page,
   practiceId,
+  address,
   nextAppointment,
   addAppointmentHref,
 }: {
@@ -28,6 +31,8 @@ export async function SessionNoteDetails({
   note: SessionNoteRow
   page: DocumentPage
   practiceId: string
+  /** This page, for an appointment to open over in the side panel. */
+  address: string
   nextAppointment: SessionNoteNextAppointment
   /** Left out when the note is only being read. */
   addAppointmentHref?: string
@@ -36,6 +41,8 @@ export async function SessionNoteDetails({
   const when = [formatDateWithWeekday(note.sessionDate), note.sessionTime ? formatTime(note.sessionTime) : null]
     .filter(Boolean)
     .join(", ")
+  const [path, current] = address.split("?") as [string, string?]
+  const opens = (id: string) => panelHref(path, "appointment", { id, current })
   return (
     <SectionCard title={words.details} screenOnly>
       <DetailList>
@@ -52,28 +59,29 @@ export async function SessionNoteDetails({
           }
         />
         <DetailLine label={words.kind} value={page.summary} />
-        <DetailLine
-          label={words.thisSession}
-          value={
-            note.appointmentId ? <ValueLink href={`/appointments/${note.appointmentId}`}>{when}</ValueLink> : when
-          }
-        />
+        {appointment ? null : <DetailLine label={words.thisSession} value={when} />}
       </DetailList>
       {appointment ? (
-        <>
-          <CardGroup title={words.fees}>
-            <AppointmentFees appointment={appointment} page={listPage} />
-          </CardGroup>
-          <CardGroup title={words.claim}>
-            <AppointmentClaim appointment={appointment} page={listPage} />
-          </CardGroup>
-        </>
+        <CardGroup title={words.thisAppointment}>
+          <AppointmentSummary
+            row={{
+              id: appointment.appointmentId,
+              when: formatAppointmentWhen(appointment.appointmentDate, appointment.appointmentTime),
+              about: appointment.appointmentTypeNickname ?? null,
+              appointment,
+            }}
+            page={listPage}
+            href={opens(appointment.appointmentId)}
+          />
+        </CardGroup>
       ) : null}
       <CardGroup title={words.next}>
         {nextAppointment ? (
-          <p className="text-sm">
-            <ValueLink href={`/appointments/${nextAppointment.appointmentId}`}>{nextAppointment.label}</ValueLink>
-          </p>
+          <AppointmentSummary
+            row={{ id: nextAppointment.appointmentId, when: nextAppointment.when, about: nextAppointment.where }}
+            page={listPage}
+            href={opens(nextAppointment.appointmentId)}
+          />
         ) : (
           <EmptyLine>{words.noNext}</EmptyLine>
         )}

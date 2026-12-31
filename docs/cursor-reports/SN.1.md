@@ -9,7 +9,7 @@ Built by Claude on `test/sn-1`, from `main` at `764b799a`. First version 31 Dec 
 - A result with several scores is one card with a dividing line and a line for each score (LS-11): the BTP's targets, the DASS-21. In lists it stays one line (LS-9). The Assessments page showed every BTP with a score of 0; it now says "3 targets: 4, 3, 1".
 - Another questionnaire done for the session (DASS-21, PCL-5 and so on) has a row when it was done.
 - Background and history opens the client's Background in a side panel over the note, to read or edit.
-- Details has the appointment page's Fees and Claim lists, and the next appointment.
+- Details has this appointment as one card, with its fee and funding under a dividing line, and the next appointment as another. Each opens in the side panel, the same one the calendar uses.
 - An appointment shows the fee on its own day. It showed today's fee, so raising a fee changed what past sessions said.
 - Two layouts were tried and taken out after Ben saw them: folding cards with last scores beside now, and one Assessments card.
 - One line says when the pre-session questionnaires were received, or which weren't. That opens Add assessment with only the missing ones ticked (AS-7).
@@ -37,7 +37,7 @@ Built by Claude on `test/sn-1`, from `main` at `764b799a`. First version 31 Dec 
 
 ## Privacy impact
 
-Nothing new is collected. The Background is fetched and recorded as read only when it's opened (PV-6). The page also shows the client's PHQ-9 question 9 answer and the session's fee and claim. A finalised note keeps a copy of that answer. Last session's note is fetched only when it's opened, and that is recorded (PV-6). No new log entries hold clinical words.
+Nothing new is collected. The Background is fetched and recorded as read only when it's opened (PV-6). The page also shows the client's PHQ-9 question 9 answer and the session's fee and funding. A finalised note keeps a copy of that answer. Last session's note is fetched only when it's opened, and that is recorded (PV-6). No new log entries hold clinical words.
 
 ## Known and left alone
 

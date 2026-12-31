@@ -2,6 +2,7 @@ import { EmptyLine } from "@/components/shared/messages"
 import { RecordList } from "@/components/shared/record-list"
 import { formatCurrency } from "@/lib/appointment-types/format"
 import type { loadAppointmentForPractice } from "@/lib/appointments/load"
+import { feeAndFunding, NO_APPROVAL, NO_TYPE } from "@/lib/appointments/fee-and-funding"
 import { formatDate } from "@/lib/dates/format"
 import { formatApprovalProgress } from "@/lib/funding/format"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
@@ -9,10 +10,7 @@ import { emptyList } from "@/lib/ui/message-words"
 
 type Appointment = NonNullable<Awaited<ReturnType<typeof loadAppointmentForPractice>>>
 
-const NO_TYPE = emptyList("appointment type selected", { yet: false })
-const NO_APPROVAL = emptyList("funding approval linked to this appointment", { yet: false })
-
-/** An appointment's type and the fee on its day: on the appointment and on its session note. */
+/** An appointment's type and the fee on its day. */
 export function AppointmentFees({ appointment, page }: { appointment: Appointment; page: PageRegistryKey }) {
   if (!appointment.appointmentTypeId) return <EmptyLine>{NO_TYPE}</EmptyLine>
   return (
@@ -64,6 +62,45 @@ export function AppointmentClaim({ appointment, page }: { appointment: Appointme
             progress: formatApprovalProgress(appointment.appointmentsAttended ?? 0, appointment.appointmentsApproved),
             start: formatDate(appointment.fundingApprovalStartDate) || "—",
           },
+        },
+      ]}
+    />
+  )
+}
+
+/** An appointment on another page: when it is, and what it opens. */
+export type AppointmentSummaryRow = {
+  id: string
+  when: string
+  about: string | null
+  /** With these, its fee and funding are in the card too (LS-11). */
+  appointment?: Appointment
+}
+
+/** One appointment in short, whose arrow opens its details in the side panel (PN-2). */
+export function AppointmentSummary({
+  row,
+  page,
+  href,
+}: {
+  row: AppointmentSummaryRow
+  page: PageRegistryKey
+  href: string
+}) {
+  return (
+    <RecordList
+      page={page}
+      empty={emptyList("appointment", { yet: false })}
+      columns={[
+        { id: "when", label: "Date", part: "name" },
+        { id: "about", label: "Details", part: "fact" },
+      ]}
+      items={[
+        {
+          key: row.id,
+          href,
+          cells: { when: row.when, about: row.about ?? "" },
+          parts: row.appointment ? feeAndFunding(row.appointment) : [],
         },
       ]}
     />

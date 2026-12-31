@@ -90,6 +90,7 @@ export async function SessionNoteScreen({
               note={note}
               page={page}
               practiceId={practiceId}
+              address={address}
               nextAppointment={viewContext.nextAppointment ?? null}
               addAppointmentHref={
                 writing

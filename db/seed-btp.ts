@@ -34,7 +34,7 @@ async function main() {
     ...tb1SeedDefinitionFields("BTP"),
     scoringEnabled: false,
     clientCompletable: true,
-    practitionerCompletable: false,
+    practitionerCompletable: true,
     isActive: true,
   })
 

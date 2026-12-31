@@ -75,7 +75,7 @@ export default async function EditPractitionerAssessmentPage({
     notFound()
   }
 
-  const definition = await loadFormDefinitionByCode(instance.assessmentCode)
+  const definition = await loadFormDefinitionByCode(instance.assessmentCode, { assessmentInstanceId: instanceId })
   if (
     !definition ||
     !canCompleteInSharedForm({

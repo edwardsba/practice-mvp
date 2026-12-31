@@ -366,3 +366,6 @@ export function sessionNotePdfsReady(count: number): string {
 
 /** LS-7: how much of a long list is on the page. */
 export const showing = (shown: number, total: number) => `Showing ${shown} of ${total}`
+
+/** The client's goals changed while their BTP was open. */
+export const TREATMENT_PLAN_CHANGED = "The treatment plan has changed. Go back and start this again to rate the current goals."

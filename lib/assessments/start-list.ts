@@ -56,8 +56,8 @@ export type SessionNoteForStart = {
  * Practitioner section: active, practitioner_completable, not client_completable,
  * with elements — sorted A–Z by code (ASQ, LRAMP, mse…).
  * Client section: every other active definition with elements, A–Z.
- * Client rows are enabled when canCompleteInSharedForm accepts them; BTP stays
- * for sending only.
+ * Client rows are enabled when canCompleteInSharedForm accepts them. A BTP has as
+ * many questions as the client's treatment plan has SMART goals.
  */
 export function buildStartAssessmentList(
   definitions: StartListDefinition[]

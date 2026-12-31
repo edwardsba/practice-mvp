@@ -6,8 +6,10 @@ import { assessmentDefinitions, assessmentElements, clients, sessionNotes } from
 import { addAssessmentGroups } from "@/lib/assessments/add-assessment-rows"
 import { sharedElementsOnly } from "@/lib/assessments/element-scope"
 import { listScore } from "@/lib/assessments/list-score"
+import { loadOwnQuestions } from "@/lib/assessments/load-new-form"
 import { loadAssessmentResultsForClient } from "@/lib/assessments/load-results"
 import { backgroundInterviewStatusLabel, chooseTodaysSessionNote, startAttachmentLine } from "@/lib/assessments/start-list"
+import { hasOwnQuestions } from "@/lib/assessments/own-questions"
 import { requirePractitionerContext } from "@/lib/auth"
 import { loadBackgroundInterviewCard } from "@/lib/client-background/load"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
@@ -34,7 +36,7 @@ export async function loadAddAssessment(clientId: string, forNote: AssessmentNot
     .limit(1)
   if (!client) return null
 
-  const [definitions, notes, interview, results, send] = await Promise.all([
+  const [definitions, notes, interview, results, send, ownQuestions] = await Promise.all([
     db
       .select({
         assessmentCode: assessmentDefinitions.assessmentCode,
@@ -76,6 +78,7 @@ export async function loadAddAssessment(clientId: string, forNote: AssessmentNot
       practitionerProfileId: context.practitionerProfileId,
       client,
     }),
+    loadOwnQuestions(clientId, context.practiceId),
   ])
 
   const lastDone = new Map<string, string>()
@@ -103,7 +106,9 @@ export async function loadAddAssessment(clientId: string, forNote: AssessmentNot
       clientId,
       sessionNoteId,
       newNote: forNote?.newNote,
-      definitions,
+      definitions: definitions.map((row) =>
+        hasOwnQuestions(row.assessmentCode) ? { ...row, elementCount: ownQuestions.length } : row
+      ),
       sendable: send.templateVariables ? send.defaultAssessments.map((item) => item.code) : [],
       lastDone: [...lastDone].map(([code, words]) => ({ code, words })),
       interviewStatus: backgroundInterviewStatusLabel({

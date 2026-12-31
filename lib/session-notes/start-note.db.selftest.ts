@@ -138,11 +138,11 @@ async function main() {
     return form
   }
   // An assessment that isn't saved leaves no note behind.
-  const refused = await saveNewPractitionerAssessment(clientId, "TESTONLY", assessed, {}, answers(""))
+  const refused = await saveNewPractitionerAssessment(clientId, "TESTONLY", assessed, null, {}, answers(""))
   assert.ok(refused.error)
   assert.equal(await note(assessed.id), undefined)
   assert.equal(
-    await wentTo(saveNewPractitionerAssessment(clientId, "TESTONLY", assessed, {}, answers("Answer"))),
+    await wentTo(saveNewPractitionerAssessment(clientId, "TESTONLY", assessed, null, {}, answers("Answer"))),
     `/session-notes/${assessed.id}`
   )
   assert.equal((await note(assessed.id))?.practitionerNotes, null)

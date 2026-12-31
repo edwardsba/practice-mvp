@@ -6,7 +6,7 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { clients, practitionerProfiles } from "@/db/schema"
 import { defaultAnswersFromElements } from "@/lib/assessments/form-rules"
-import { loadFormDefinitionByCode } from "@/lib/assessments/load-form-definition"
+import { loadNewForm } from "@/lib/assessments/load-new-form"
 import { canCompleteInSharedForm } from "@/lib/assessments/practitioner-routes"
 import { saveNewPractitionerAssessment } from "@/lib/assessments/save-practitioner-assessment"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -51,7 +51,8 @@ export default async function NewPractitionerAssessmentPage({
 
   if (!client) notFound()
 
-  const definition = await loadFormDefinitionByCode(assessmentCode)
+  const form = await loadNewForm(assessmentCode, clientId, context.practiceId)
+  const definition = form?.definition
   if (
     !definition ||
     !canCompleteInSharedForm({
@@ -104,6 +105,7 @@ export default async function NewPractitionerAssessmentPage({
     clientId,
     assessmentCode,
     newNote,
+    form.ownQuestions,
   )
 
   return (

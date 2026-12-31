@@ -7,6 +7,7 @@ import {
   assessmentInstances,
   assessmentOptions,
 } from "@/db/schema"
+import type { FormElement } from "@/lib/assessments/form-rules"
 import { db } from "@/lib/db"
 
 export const BTP_RESPONSE_OPTIONS = [
@@ -64,6 +65,34 @@ export function parseBtpInstanceElementsJson(
 
 export function btpRatingLabel(score: number): string {
   return BTP_RATING_LABELS[score] ?? String(score)
+}
+
+/** The questions as they will be written: one for each target in the treatment plan. */
+export function btpFormElements(targets: readonly string[]): FormElement[] {
+  return targets.map((target, index) => ({
+    elementKey: btpLogicalElementKey(index),
+    elementType: "radio",
+    questionText: btpQuestionText(target),
+    groupLabel: null,
+    subgroupLabel: null,
+    displayOrder: index + 1,
+    isRequired: true,
+    parentElementKey: null,
+    showWhen: null,
+    requiredGroupKey: null,
+    helpText: null,
+    options: BTP_RESPONSE_OPTIONS.map((option) => ({
+      label: option.label,
+      value: option.value,
+      displayOrder: option.order,
+      scoreValue: option.score,
+      isDefaultSelection: false,
+      isReportingBaseline: false,
+    })),
+    allowInPerson: false,
+    listConfig: null,
+    isActive: true,
+  }))
 }
 
 export async function createBtpInstanceElements(

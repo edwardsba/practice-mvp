@@ -55,3 +55,10 @@ Removed from the appointment panel, with Ben's yes: the second name, the date un
 Also removed, over a session note only: "Resume" in the Background's interview line, and "View results" and "Start stressors assessment" in Current stressors. All three left the note. They are still on the Background page.
 
 The professional's and organisation's own settings for their panels are gone. Background opens from its address. Dates with a time say ", " and not " at " on the appointment, Client details, the session note and its PDF. The guards for all of this were proven on planted faults.
+
+## The BTP on screen (AS-7, 1 Jan)
+
+Add assessment now offers Start now beside Send to client for a BTP. It opens the shared form with the goals from the client's treatment plan, and saves through the shared save. Before, its questions were only written when a link was sent. Opening it stores nothing. If the goals changed while it was open, it isn't saved. A BTP completed on screen can be corrected with the questions it was given; one the client completed can't (AT-25).
+
+**Migration 0119** turns on "completed by the practitioner" for the BTP's definition. One row, no client data. Until it is applied, Start now doesn't show for the BTP. The older app ignores it.
+

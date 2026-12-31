@@ -3,19 +3,12 @@ import {
   loadCurrentAgreementVersion,
 } from "@/lib/agreement/load"
 import { withAgreementStep } from "@/lib/agreement/chain"
+import { loadOwnQuestions } from "@/lib/assessments/load-new-form"
 import { loadSendableAssessmentByUpperCode } from "@/lib/assessments/load-sendable-assessments"
 import {
   orderSendableAssessments,
   type SendableAssessment,
 } from "@/lib/assessments/sendable-assessments"
-import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
-
-function parseSmartGoalItems(value: unknown): string[] {
-  if (!value || typeof value !== "object") return []
-  const items = (value as { items?: unknown }).items
-  if (!Array.isArray(items)) return []
-  return items.map((item) => String(item).trim()).filter(Boolean)
-}
 
 export type ResolveBatteryChainResult =
   | { ok: true; codes: string[]; smartGoals: string[] }
@@ -32,8 +25,7 @@ export async function resolveBatteryChainCodes(
   requestedCodes: string[]
 ): Promise<ResolveBatteryChainResult> {
   const sendableByUpper = await loadSendableAssessmentByUpperCode()
-  const treatmentPlan = await loadActiveTreatmentPlanSummary(clientId, practiceId)
-  const smartGoals = parseSmartGoalItems(treatmentPlan?.smartGoalsJson)
+  const smartGoals = await loadOwnQuestions(clientId, practiceId)
 
   const matched: SendableAssessment[] = []
   const seenUpper = new Set<string>()

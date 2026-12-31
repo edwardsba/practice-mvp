@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
 
-import { couldNot, enter, questionsNeedAnswer } from "@/lib/ui/message-words"
+import { couldNot, enter, questionsNeedAnswer, TREATMENT_PLAN_CHANGED } from "@/lib/ui/message-words"
 import {
   assessmentInstances,
   assessmentResults,
@@ -19,6 +19,7 @@ import {
   loadFormDefinitionByCode,
   type LoadedFormDefinition,
 } from "@/lib/assessments/load-form-definition"
+import { loadNewForm } from "@/lib/assessments/load-new-form"
 import { loadCompletedByForInstance } from "@/lib/assessments/load-stressors"
 import {
   persistEditPractitionerAssessmentInTx,
@@ -120,6 +121,8 @@ export async function saveNewPractitionerAssessment(
   assessmentCode: string,
   /** Started from a note that isn't saved yet: this creates it (DP-12). */
   newNote: NewNote | null,
+  /** The client's own questions as they were on the form (BTP). */
+  askedQuestions: string[] | null,
   _prev: SavePractitionerAssessmentState,
   formData: FormData
 ): Promise<SavePractitionerAssessmentState> {
@@ -155,7 +158,12 @@ export async function saveNewPractitionerAssessment(
     }
   }
 
-  const definition = await loadFormDefinitionByCode(assessmentCode)
+  const form = await loadNewForm(assessmentCode, clientId, context.practiceId)
+  const definition = form?.definition
+  // A rating must never be saved against a goal it wasn't given for.
+  if (form?.ownQuestions && JSON.stringify(form.ownQuestions) !== JSON.stringify(askedQuestions)) {
+    return { error: TREATMENT_PLAN_CHANGED }
+  }
   if (!definition || !sharedFormGate(definition)) {
     return { error: "Assessment definition not found." }
   }
@@ -194,6 +202,7 @@ export async function saveNewPractitionerAssessment(
       }
       const saved = await persistNewPractitionerAssessmentInTx(tx, {
         definition,
+        ownQuestions: form.ownQuestions,
         clientId,
         practiceId: context.practiceId,
         practitionerProfileId: context.practitionerProfileId,
@@ -265,7 +274,7 @@ export async function saveEditPractitionerAssessment(
 
   // Gate on the instance's own definition (not only the posted code).
   const assessmentCode = String(formData.get("assessment_code") ?? "").trim()
-  const definition = await loadFormDefinitionByCode(assessmentCode)
+  const definition = await loadFormDefinitionByCode(assessmentCode, { assessmentInstanceId: instanceId })
   if (
     !definition ||
     definition.assessmentDefinitionId !== instance.assessmentDefinitionId

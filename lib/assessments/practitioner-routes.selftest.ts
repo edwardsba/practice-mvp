@@ -52,12 +52,14 @@ check(
 )
 
 check(
-  "BTP → canComplete false (excluded)",
-  gate({
-    assessmentCode: "BTP",
-    clientCompletable: true,
-    practitionerCompletable: true,
-  }),
+  "BTP → canComplete true, with goals to rate",
+  gate({ assessmentCode: "BTP", clientCompletable: true }),
+  true
+)
+
+check(
+  "BTP → canComplete false, with no goals",
+  gate({ assessmentCode: "BTP", clientCompletable: true, hasActiveElements: false }),
   false
 )
 

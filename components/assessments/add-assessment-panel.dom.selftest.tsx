@@ -9,7 +9,7 @@ import assert from "node:assert/strict"
 import Module from "node:module"
 import { act } from "react"
 
-import { addAssessmentGroups } from "@/lib/assessments/add-assessment-rows"
+import { addAssessmentGroups, whatNext } from "@/lib/assessments/add-assessment-rows"
 import { InternalError } from "@/lib/ui/user-message"
 
 const definition = (assessmentCode: string, nickname: string, client = true) => ({
@@ -27,7 +27,7 @@ const groups = addAssessmentGroups({
     definition("PHQ9", "PHQ-9"),
     definition("GAD7", "GAD-7"),
     { ...definition("BACKGROUND_SR", "Background questionnaire"), practitionerCompletable: false },
-    definition("BTP", "Behavioural Targets"),
+    { ...definition("BTP", "Behavioural Targets"), elementCount: 0 },
     { ...definition("PSF", "PSF"), practitionerCompletable: false },
     definition("LRAMP", "LRAMP", false),
     definition("mse", "MSE", false),
@@ -50,6 +50,19 @@ assert.deepEqual(
   ],
   "each assessment is in one group, those used before first"
 )
+
+// With goals to rate, a BTP is like any other questionnaire: both buttons.
+const withGoals = addAssessmentGroups({
+  clientId: "c1",
+  sessionNoteId: "n1",
+  definitions: [{ ...definition("BTP", "BTP"), elementCount: 2 }],
+  sendable: ["BTP"],
+  lastDone: [],
+  interviewStatus: null,
+})
+const btp = withGoals.flatMap((group) => group.rows).find((row) => row.code === "BTP")!
+assert.deepEqual([whatNext([btp]).start?.code, whatNext([btp]).send], ["BTP", true])
+assert.deepEqual(btp.start, { href: "/clients/c1/assessments/new/BTP?session_note_id=n1" })
 
 let fails = false
 let interviews = 0

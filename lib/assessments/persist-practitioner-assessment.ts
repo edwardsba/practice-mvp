@@ -9,6 +9,7 @@ import {
   assessmentResponses,
   assessmentResults,
 } from "@/db/schema"
+import { createBtpInstanceElements } from "@/lib/assessments/btp"
 import type { FormResponseRow } from "@/lib/assessments/form-rules"
 import type { LoadedFormDefinition } from "@/lib/assessments/load-form-definition"
 import type { ScoreAssessmentResult } from "@/lib/assessments/scoring/score-assessment"
@@ -18,6 +19,8 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 export type PersistNewPractitionerAssessmentInput = {
   definition: Pick<LoadedFormDefinition, "assessmentDefinitionId" | "elementIdByKey">
+  /** Questions written for this client alone, stored with this assessment (AS-10). */
+  ownQuestions?: string[] | null
   clientId: string
   practiceId: string
   practitionerProfileId: string
@@ -67,10 +70,22 @@ export async function persistNewPractitionerAssessmentInTx(
       assessmentInstanceId: assessmentInstances.assessmentInstanceId,
     })
 
+  const own = input.ownQuestions?.length
+    ? await createBtpInstanceElements(
+        instance.assessmentInstanceId,
+        input.ownQuestions,
+        input.definition.assessmentDefinitionId,
+        tx
+      )
+    : null
+  const elementIdByKey = own
+    ? Object.fromEntries(own.items.map((item) => [item.elementKey, item.elementId]))
+    : input.definition.elementIdByKey
+
   if (input.rows.length > 0) {
     await tx.insert(assessmentResponses).values(
       input.rows.map((row) => {
-        const elementId = input.definition.elementIdByKey[row.elementKey]
+        const elementId = elementIdByKey[row.elementKey]
         if (!elementId) {
           throw new InternalError(`Missing element id for ${row.elementKey}`)
         }

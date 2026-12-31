@@ -49,8 +49,8 @@ const defs = [
     assessmentCode: "BTP",
     assessmentName: "Behavioural Target Progress",
     clientCompletable: true,
-    practitionerCompletable: false,
-    elementCount: 1,
+    practitionerCompletable: true,
+    elementCount: 0,
     isActive: true,
   },
   {
@@ -87,7 +87,7 @@ const defs = [
     }
   )
   check(
-    "BTP is for sending only, and says what it needs",
+    "BTP with no goals says what it needs",
     client.find((r) => r.assessmentCode === "BTP"),
     {
       assessmentCode: "BTP",
@@ -96,6 +96,12 @@ const defs = [
       section: "client",
       cannotNote: "Needs a SMART goal in the treatment plan",
     }
+  )
+  const goals = defs.map((d) => (d.assessmentCode === "BTP" ? { ...d, elementCount: 2 } : d))
+  check(
+    "BTP with goals can be started",
+    buildStartAssessmentList(goals).client.find((r) => r.assessmentCode === "BTP")?.enabled,
+    true
   )
   check(
     "empty definitions excluded",

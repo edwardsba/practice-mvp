@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray } from "drizzle-orm"
+import { and, desc, eq, gt, inArray, notInArray, or } from "drizzle-orm"
 
 import {
   assessmentDefinitions,
@@ -15,6 +15,8 @@ import {
   parseBtpInstanceElementsJson,
 } from "@/lib/assessments/btp"
 import { BATTERY_ASSESSMENT_CODES, type BatteryAssessmentCode } from "@/lib/assessments/battery-codes"
+import { formatScore } from "@/lib/assessments/format-score"
+import { severalScores } from "@/lib/assessments/several-scores"
 import { batteryCodesFromTreatmentPlan } from "@/lib/assessments/battery-defaults"
 import {
   formatPractitionerName,
@@ -50,6 +52,16 @@ export type SessionNoteAssessmentResult = {
   maxScore: number | null
   severity: string | null
   functionalImpairmentLabel: string | null
+}
+
+/** Any other questionnaire done for the session, such as a DASS-21 or a PCL-5. */
+export type SessionNoteOtherResult = {
+  code: string
+  name: string
+  assessmentResultId: string
+  /** "14 / 63", or an assessment's several scores on one line. */
+  score: string | null
+  severity: string | null
 }
 
 export type SessionNoteAsqResult = {
@@ -94,6 +106,8 @@ export type SessionNotePreSession = {
   questionnaires: { code: string; name: string; received: boolean }[]
   /** When the latest of them came in. */
   receivedAt: string | null
+  /** The BTP's own result. Its ratings are in `btpTargets`. */
+  btp: { assessmentResultId: string; completedAt: string } | null
   /** The answer to PHQ-9 question 9, when it was more than "Not at all". */
   thoughts: string | null
 }
@@ -101,6 +115,8 @@ export type SessionNotePreSession = {
 export type SessionNoteViewContext = {
   /** Not on a note finalised before the page showed it (31 Dec 2026). */
   preSession?: SessionNotePreSession
+  /** As `preSession`. */
+  otherResults?: SessionNoteOtherResult[]
   treatmentPlan: {
     treatmentPlanId: string
     versionNumber: number
@@ -292,6 +308,10 @@ async function loadPreSession(
   return {
     questionnaires: asked.map((code) => ({ code, name: nameOf(code), received: Boolean(now[code]) })),
     receivedAt: received.length > 0 ? new Date(Math.max(...received.map(Number))).toISOString() : null,
+    btp: now.BTP && {
+      assessmentResultId: now.BTP.assessmentResultId,
+      completedAt: now.BTP.assessmentDate.toISOString(),
+    },
     thoughts,
   }
 }
@@ -312,6 +332,51 @@ async function assessmentOf(
     severity: null,
     functionalImpairmentLabel: null,
   }
+}
+
+/** They have a place of their own on the note, or are about the session and not the client. */
+const HAS_ITS_PLACE = [...BATTERY_ASSESSMENT_CODES, "ASQ", "PSF"]
+
+async function loadOtherResults(note: SessionNoteRow, assistShown: boolean): Promise<SessionNoteOtherResult[]> {
+  const started = inArray(assessmentInstances.sessionNoteId, notesWithResults(note))
+  const rows = await db
+    .select({ ...RESULT_COLUMNS, structuredScore: assessmentResults.structuredScoreJson })
+    .from(assessmentInstances)
+    .innerJoin(
+      assessmentResults,
+      eq(assessmentResults.assessmentInstanceId, assessmentInstances.assessmentInstanceId)
+    )
+    .innerJoin(
+      assessmentDefinitions,
+      eq(assessmentInstances.assessmentDefinitionId, assessmentDefinitions.assessmentDefinitionId)
+    )
+    .where(
+      and(
+        eq(assessmentInstances.clientId, note.clientId),
+        eq(assessmentInstances.practiceId, note.practiceId),
+        note.appointmentId ? or(eq(assessmentInstances.appointmentId, note.appointmentId), started) : started,
+        eq(assessmentDefinitions.template, "questionnaire"),
+        notInArray(
+          assessmentDefinitions.assessmentCode,
+          // An ASSIST the plan doesn't ask for has no row of its own.
+          HAS_ITS_PLACE.filter((code) => code !== "ASSIST" || assistShown)
+        )
+      )
+    )
+    .orderBy(desc(assessmentResults.assessmentDate))
+  const latest = rows.filter((row, index) => rows.findIndex((item) => item.assessmentCode === row.assessmentCode) === index)
+  return Promise.all(
+    latest.map(async (row) => ({
+      code: row.assessmentCode,
+      name: nicknameOf(row),
+      assessmentResultId: row.assessmentResultId,
+      score:
+        row.score === null
+          ? severalScores(row.assessmentCode, row.structuredScore)
+          : formatScore(row.score, await getMaxScoreForAssessmentDefinition(row.assessmentDefinitionId)),
+      severity: row.severity,
+    }))
+  )
 }
 
 async function loadAsqForSession(
@@ -527,12 +592,14 @@ export async function loadSessionNoteViewContext(
     resultOfSession(note, "BTP"),
   ])
   const btpTargets = await btpRatings(btpNow?.assessmentInstanceId)
+  const assistEnabled = treatmentPlan?.ongoingAssessmentsJson?.assist ?? false
 
   const [
     phq9,
     gad7,
     assist,
     preSession,
+    otherResults,
     asqResult,
     mseInstance,
     lrampInstance,
@@ -543,6 +610,7 @@ export async function loadSessionNoteViewContext(
     assessmentOf(gad7Now, "GAD7", GAD7_IMPAIRMENT_ELEMENT_KEY),
     assessmentOf(assistNow, "ASSIST"),
     loadPreSession(treatmentPlan, { PHQ9: phq9Now, GAD7: gad7Now, ASSIST: assistNow, BTP: btpNow }),
+    loadOtherResults(note, assistEnabled),
     loadAsqForSession(note),
     loadMseForSession(note),
     loadLrampForSession(note),
@@ -555,10 +623,9 @@ export async function loadSessionNoteViewContext(
     ),
   ])
 
-  const assistEnabled = treatmentPlan?.ongoingAssessmentsJson?.assist ?? false
-
   return {
     preSession,
+    otherResults,
     treatmentPlan: treatmentPlan
       ? {
           treatmentPlanId: treatmentPlan.treatmentPlanId,

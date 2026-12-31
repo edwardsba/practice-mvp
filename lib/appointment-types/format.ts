@@ -24,19 +24,21 @@ export function formatCurrency(value: string | number | null | undefined) {
   })
 }
 
-export function pickCurrentFee<
-  T extends { startDate: string; endDate: string | null; status: string }
->(fees: T[], today: string): T | null {
-  const activeFees = fees.filter((fee) => fee.status === "active")
-  const currentFees = activeFees.filter(
-    (fee) => !fee.endDate || fee.endDate >= today
-  )
-
-  const ongoing = currentFees.find((fee) => !fee.endDate)
-  if (ongoing) return ongoing
-
+/**
+ * The fee that applied on a day: today for the settings list, the appointment's own day for
+ * an appointment, so raising a fee never changes what an earlier session shows. A fee marked
+ * inactive still counts for the days between its dates.
+ */
+export function feeOn<T extends { startDate: string; endDate: string | null; status: string }>(
+  fees: readonly T[],
+  day: string
+): T | null {
   return (
-    [...currentFees].sort((a, b) => b.startDate.localeCompare(a.startDate))[0] ??
-    null
+    fees
+      .filter((fee) => fee.startDate <= day && (fee.endDate ? fee.endDate >= day : fee.status === "active"))
+      .sort(
+        (a, b) =>
+          Number(b.status === "active") - Number(a.status === "active") || b.startDate.localeCompare(a.startDate)
+      )[0] ?? null
   )
 }

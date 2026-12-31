@@ -1,4 +1,4 @@
-/** The session note's Assessments card (AS-7): one kind of row, where each goes, the yellow lines, and the questionnaires' one line. */
+/** The session note's four assessment sections (DP-14, AS-7): what each lists, where each row goes, the yellow lines, and the questionnaires' one line. */
 
 import { show } from "@/lib/testing/real-dom"
 
@@ -49,7 +49,7 @@ const links = () => [
 ]
 
 async function main() {
-  const { SessionNoteAssessments } = await import("@/components/session-notes/session-note-assessments")
+  const { SessionNoteMentalStatus, SessionNoteMood, SessionNoteRisk, SessionNoteTreatmentPlan } = await import("@/components/session-notes/session-note-assessments")
   const { SessionNoteQuestionnaires } = await import("@/components/session-notes/session-note-questionnaires")
   const { addAssessmentHref } = await import("@/lib/navigation/panel-url")
   const addHref =
@@ -61,19 +61,24 @@ async function main() {
         current: newNote ? "note_id=n1" : undefined,
       })
   const card = (context: SessionNoteViewContext, takesResults = true, newNote?: { appointmentId: string | null }) => (
-    <SessionNoteAssessments
-      listPage="/session-notes/[session_note_id]"
-      clientId="c1"
-      context={context}
-      addHref={takesResults ? addHref(newNote) : undefined}
-    />
+    <>
+      {[SessionNoteMood, SessionNoteTreatmentPlan, SessionNoteRisk, SessionNoteMentalStatus].map((Section, index) => (
+        <Section
+          key={index}
+          listPage="/session-notes/[session_note_id]"
+          clientId="c1"
+          context={context}
+          addHref={takesResults ? addHref(newNote) : undefined}
+        />
+      ))}
+    </>
   )
 
   // Nothing done: every row opens Add assessment with it ticked, for this note.
   let close = await show(card(empty))
   assert.deepEqual(
     links().map((href) => new URL(href, "http://x").searchParams.get("preselect")),
-    ["mse", "ASQ", "LRAMP", "PHQ9", "GAD7", null]
+    ["PHQ9", "GAD7", "BTP", "ASQ", "LRAMP", "mse", null]
   )
   assert.ok(links().every((href) => href.startsWith("/session-notes/n1?") && href.includes("for_note=n1")))
   assert.ok(!text().includes("Consider an LRAMP"))
@@ -103,6 +108,41 @@ async function main() {
   assert.ok(text().includes("The ASQ was positive. Consider an LRAMP."))
   await close()
 
+  // Six sections, in the order of a session: these are the first four, with what each lists.
+  close = await show(
+    card({
+      ...done,
+      preSession: {
+        questionnaires: [],
+        receivedAt: null,
+        btp: { assessmentResultId: "result-BTP", completedAt: "2026-12-30T02:00:00.000Z" },
+        thoughts: null,
+      },
+      btpTargets: [{ target: "Walk", score: 4, ratingLabel: "Effective most of the time" }],
+      assistResult: questionnaire("ASSIST", "ASSIST", 16),
+      otherResults: [
+        { code: "PCL5", name: "PTSD PCL-5", assessmentResultId: "result-PCL5", score: "30 / 80", severity: null },
+        { code: "DASS21", name: "DASS-21", assessmentResultId: "result-DASS21", score: "Depression 14", severity: null },
+      ],
+    })
+  )
+  const said = text()
+  const order = [
+    "Mood", "PHQ-9", "GAD-7", "DASS-21",
+    "Treatment plan", "BTP", "Walk", "ASSIST", "PTSD PCL-5",
+    "Risk", "ASQ", "LRAMP", "Crisis plan",
+    "Mental status", "MSE",
+  ]
+  let at = -1
+  for (const name of order) {
+    const next = said.indexOf(name, at + 1)
+    assert.ok(next > at, `${name} is in its place`)
+    at = next
+  }
+  assert.ok(said.includes("4 / 5 · Effective most of the time") && said.includes("Completed Wed, 30 Dec 2026"))
+  for (const code of ["BTP", "PCL5", "DASS21"]) assert.ok(links().includes(`/clients/c1/results/result-${code}`))
+  await close()
+
   // The line goes when the LRAMP is done, when the ASQ is negative, and on a version that takes no results.
   for (const [context, takes] of [
     [{ ...done, lrampInstance: lramp }, true],
@@ -121,7 +161,7 @@ async function main() {
   await close()
 
   // The PHQ-9's question 9 is said whenever it was answered, even on a version that is only read.
-  close = await show(card({ ...done, preSession: { questionnaires: [], receivedAt: null, thoughts: "Several days" } }, false))
+  close = await show(card({ ...done, preSession: { questionnaires: [], receivedAt: null, btp: null, thoughts: "Several days" } }, false))
   assert.ok(text().includes("PHQ-9, thoughts of being better off dead or self-harm: Several days."))
   await close()
 
@@ -137,6 +177,7 @@ async function main() {
             received: received.includes(name),
           })),
           receivedAt: received.length ? "2026-12-30T02:00:00.000Z" : null,
+          btp: null,
           thoughts: null,
         },
       }}

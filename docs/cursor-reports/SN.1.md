@@ -4,13 +4,16 @@ Built by Claude on `test/sn-1`, from `main` at `764b799a`. First version 31 Dec 
 
 ## What changed on the screen
 
-- One column on every screen, in the order of a session (DP-14): the questionnaires' line, Assessments, Last session's note, the notes, Plans, Before you finish, Details.
-- One Assessments card: MSE, ASQ, LRAMP, PHQ-9, GAD-7 and ASSIST (when the treatment plan asks for it), each a row of the shared list. Tapping one that isn't done opens Add assessment with it ticked, for this note. The BTP's ratings are in Plans, one row for each target.
-- Folding cards with last scores beside now were tried and taken out after Ben saw them: they were a new layout, not the shared one.
+- One column on every screen, in Ben's six sections (DP-14): Mood, Treatment plan, Risk, Mental status, Practitioner notes, Details. The questionnaires' line is above them.
+- Each section is a card with the shared list. Tapping an assessment that isn't done opens Add assessment with it ticked, for this note.
+- Another questionnaire done for the session (DASS-21, PCL-5 and so on) has a row when it was done.
+- Background and history opens the client's Background in a side panel over the note, to read or edit.
+- Details has the appointment page's Fees and Claim lists, and the next appointment.
+- An appointment shows the fee on its own day. It showed today's fee, so raising a fee changed what past sessions said.
+- Two layouts were tried and taken out after Ben saw them: folding cards with last scores beside now, and one Assessments card.
 - One line says when the pre-session questionnaires were received, or which weren't. That opens Add assessment with only the missing ones ticked (AS-7).
 - What is sent from the note is linked to its session, so the results show on it. This is in the Add assessment panel.
-- Yellow lines in the Assessments card: PHQ-9 question 9, and a positive ASQ with no LRAMP.
-- Before you finish: the next appointment, and the same referrals and funding lines as the client's page.
+- Yellow lines at the top of Risk: PHQ-9 question 9, and a positive ASQ with no LRAMP.
 - The box grows with its words, with its buttons under it. A draft saves itself and says when, here and on a SAGE-SR report.
 - Narrow columns show lists as rows, not squashed tables (LS-10).
 
@@ -27,11 +30,13 @@ Built by Claude on `test/sn-1`, from `main` at `764b799a`. First version 31 Dec 
 - `createBatteryInstance` checks that the appointment is this client's before linking to it.
 - A set counts as back when the appointment has a result for each of its questionnaires, so one sent again on its own completes it in the lists too.
 - `loadSessionNoteViewContext` adds `preSession`. It is frozen with the note when it's finalised. Notes finalised before this draw without it.
+- `loadBackgroundPage` loads the Background for its page and for the panel.
+- `feeOn` replaces `pickCurrentFee`.
 - A PHQ-9 or GAD-7 started from the note now shows on it. A new note's id in the address is `note_id`.
 
 ## Privacy impact
 
-Nothing new is collected. The page also shows the client's PHQ-9 question 9 answer and their funding. A finalised note keeps a copy of that answer. Last session's note is fetched only when it's opened, and that is recorded (PV-6). No new log entries hold clinical words.
+Nothing new is collected. The Background is fetched and recorded as read only when it's opened (PV-6). The page also shows the client's PHQ-9 question 9 answer and the session's fee and claim. A finalised note keeps a copy of that answer. Last session's note is fetched only when it's opened, and that is recorded (PV-6). No new log entries hold clinical words.
 
 ## Known and left alone
 

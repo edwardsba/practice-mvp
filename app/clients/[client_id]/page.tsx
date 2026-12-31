@@ -387,7 +387,6 @@ export default async function ClientDetailPage({
           >
             <ReferralFundingQuickView
               clientId={clientId}
-              address={`/clients/${clientId}`}
               lines={referralQuickViewLines}
             />
           </SectionCard>

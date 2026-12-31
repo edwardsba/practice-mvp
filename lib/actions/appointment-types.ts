@@ -12,7 +12,7 @@ import {
   practices,
   practitionerPracticeMemberships,
 } from "@/db/schema"
-import { pickCurrentFee } from "@/lib/appointment-types/format"
+import { feeOn } from "@/lib/appointment-types/format"
 import { todayDateString } from "@/lib/appointments/format"
 import { rangeError } from "@/lib/dates/range"
 import { requirePractitionerContext } from "@/lib/auth"
@@ -258,7 +258,7 @@ export async function getAppointmentTypes(practiceId: string) {
 
   return types.map((type) => ({
     ...type,
-    currentFee: pickCurrentFee(
+    currentFee: feeOn(
       fees.filter((fee) => fee.appointmentTypeId === type.appointmentTypeId),
       today
     ),

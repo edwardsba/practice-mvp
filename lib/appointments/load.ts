@@ -19,7 +19,7 @@ import {
   calculateAttendanceRisk,
   type AttendanceRisk,
 } from "@/lib/appointments/attendance-score"
-import { pickCurrentFee } from "@/lib/appointment-types/format"
+import { feeOn } from "@/lib/appointment-types/format"
 import { todayDateString } from "@/lib/appointments/format"
 import { db } from "@/lib/db"
 import { rowsAsked, rowsInAll, searchIn, type ListAsk } from "@/lib/lists/search"
@@ -266,7 +266,7 @@ export async function loadAppointmentForPractice(
         eq(appointmentTypeFees.appointmentTypeId, row.appointmentTypeId)
       )
 
-    const currentFee = pickCurrentFee(fees, todayDateString())
+    const currentFee = feeOn(fees, row.appointmentDate)
     if (currentFee) {
       appointmentTypeFee = currentFee.fee
       appointmentTypeTax = currentFee.tax

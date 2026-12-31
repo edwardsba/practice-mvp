@@ -1,11 +1,15 @@
 import { deleteSessionNote } from "@/app/session-notes/actions"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { LastSessionNote } from "@/components/session-notes/last-session-note"
-import { SessionNoteAssessments } from "@/components/session-notes/session-note-assessments"
+import {
+  SessionNoteMentalStatus,
+  SessionNoteMood,
+  SessionNoteRisk,
+  SessionNoteTreatmentPlan,
+} from "@/components/session-notes/session-note-assessments"
+import { SessionNoteBackground } from "@/components/session-notes/session-note-background"
 import { SessionNoteDetails } from "@/components/session-notes/session-note-details"
 import { SessionNoteEditorPanel } from "@/components/session-notes/session-note-editor-panel"
-import { SessionNoteFinish } from "@/components/session-notes/session-note-finish"
-import { SessionNotePlans } from "@/components/session-notes/session-note-plans"
 import { SessionNoteQuestionnaires } from "@/components/session-notes/session-note-questionnaires"
 import { DocumentNotices, PreviousVersions } from "@/components/shared/document"
 import type { DocumentPage } from "@/lib/documents/kinds"
@@ -16,7 +20,7 @@ import type { NewNote } from "@/lib/session-notes/new-note"
 
 /**
  * A session note, to read or to write (DP-11). One column on every screen, in the order
- * of a session: the assessments, the notes, then what is done last (DP-14). A new
+ * of a session: Mood, Treatment plan, Risk, Mental status, Notes, Details (DP-14). A new
  * one is the same page before anything is saved (DP-12), so the two can't drift apart.
  */
 export async function SessionNoteScreen({
@@ -54,6 +58,7 @@ export async function SessionNoteScreen({
           current: query,
         })
     : undefined
+  const assessments = { listPage, clientId, context: viewContext, addHref }
 
   return (
     <>
@@ -70,25 +75,27 @@ export async function SessionNoteScreen({
         before={
           <>
             <SessionNoteQuestionnaires context={viewContext} addHref={addHref} />
-            <SessionNoteAssessments listPage={listPage} clientId={clientId} context={viewContext} addHref={addHref} />
-            {last ? <LastSessionNote id={last.sessionNoteId} date={last.sessionDate} /> : null}
+            <SessionNoteMood {...assessments} />
+            <SessionNoteTreatmentPlan {...assessments} />
+            <SessionNoteRisk {...assessments} />
+            <SessionNoteMentalStatus {...assessments} />
           </>
         }
         after={
           <>
-            <SessionNotePlans listPage={listPage} clientId={clientId} context={viewContext} />
-            {writing ? (
-              <SessionNoteFinish
-                clientId={clientId}
-                address={address}
-                next={viewContext.nextAppointment ?? null}
-                addAppointmentHref={panelHref(path, "new-appointment", { start: { client_id: clientId }, current: query })}
-              />
-            ) : null}
+            {writing ? <SessionNoteBackground clientId={clientId} /> : null}
+            {last ? <LastSessionNote id={last.sessionNoteId} date={last.sessionDate} /> : null}
             <SessionNoteDetails
+              listPage={listPage}
               note={note}
               page={page}
-              nextAppointment={writing ? undefined : viewContext.nextAppointment}
+              practiceId={practiceId}
+              nextAppointment={viewContext.nextAppointment ?? null}
+              addAppointmentHref={
+                writing
+                  ? panelHref(path, "new-appointment", { start: { client_id: clientId }, current: query })
+                  : undefined
+              }
             />
             <PreviousVersions
               page={listPage}

@@ -258,6 +258,8 @@ async function main() {
   await close()
 
   // A draft that saves itself is saved on the way out, and nobody is asked. If it can't be, they are.
+  // The browser's Back, tried above, has a last look a moment later. Let it finish first.
+  await pause(400)
   let saves = 0
   let works = true
   function SavesItself() {

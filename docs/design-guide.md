@@ -972,9 +972,11 @@ Saved information is shown with one shared component per kind, in `components/sh
   - **If it can't be saved,** a red line says so and Save draft is the button. No answer is tried again every 10 seconds. A refusal, such as words changed somewhere else, isn't repeated by itself.
   - **Leaving** saves first, and asks only if that fails (FM-17).
   - **The box** grows with its words and never scrolls inside itself. Its buttons are straight under it. A SAGE-SR report's writing comes first on its page.
-  - **A session note is one column in the order of a session,** the same on every screen, never side by side (Ben, 31 Dec): the pre-session questionnaires' one line, the Assessments card, last session's note, the notes; then Plans, Before you finish (next appointment, referrals and funding) and Details. Before you finish shows only while the note is being written.
-  - **It uses the layouts there already are.** Each assessment is a row of the shared list (LS-1), with its result from this session only. Earlier results aren't shown on the note; they are on the client's Assessments page.
-  - **Yellow lines** at the top of the Assessments card: the PHQ-9's question on thoughts of death or self-harm when it wasn't "Not at all", and a positive ASQ with no LRAMP.
+  - **A session note is one column in six sections,** the same on every screen, never side by side (Ben, 31 Dec): **Mood** (PHQ-9, GAD-7), **Treatment plan** (BTP with a row for each target, ASSIST, the plan), **Risk** (ASQ, LRAMP, crisis plan), **Mental status** (MSE, then + Add assessment), **Practitioner notes** (the box and its buttons, Background and history, last session's note) and **Details** (this session, its fees and claim, the next appointment). The pre-session questionnaires' one line is above them all. Older versions and Delete are at the bottom.
+  - **Any other questionnaire done for the session** has a row only when it was done: the DASS-21 and ASRM under Mood, the rest under Treatment plan. Session feedback (PSF) isn't shown.
+  - **It uses the layouts there already are.** Each section is a card with the shared list (LS-1), showing this session's results only. Fees and Claim are the appointment page's own lists. Earlier results are on the client's Assessments page.
+  - **Yellow lines** at the top of Risk: the PHQ-9's question on thoughts of death or self-harm when it wasn't "Not at all", and a positive ASQ with no LRAMP.
+  - **New information about the client goes in their Background,** not only in the note. Background and history opens the Background page's own content in a side panel over the note (`BackgroundPanel`). A change saves there straight away. It is fetched, and recorded as read, only when it's opened.
   - **Last session's note:** its words are fetched, and recorded as read, only when it's opened.
 
 ## 18. Messages (MS)
@@ -1032,7 +1034,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
-| 31 Dec 2026 | DP-14, DP-11, DP-12, AS-7, LS-10, FM-17 | The session note: one column in the order of a session, one Assessments card, one line for the pre-session questionnaires, drafts save themselves, last session's note in a fold. What is sent from a note is linked to its session. A list draws a table only when it has room. The separate MSE, LRAMP, Mood, Risk and Status cards and the Resend questionnaire button are retired | SN.1 |
+| 31 Dec 2026 | DP-14, DP-11, DP-12, AS-7, LS-10, FM-17 | The session note: one column in six sections, one line for the pre-session questionnaires, Background and history in a side panel, drafts save themselves. What is sent from a note is linked to its session. An appointment shows the fee on its own day, not today's. A list draws a table only when it has room. The separate MSE, LRAMP, Mood, Risk and Status cards and the Resend questionnaire button are retired | SN.1 |
 | 31 Dec 2026 | MS-7, PN-7 | A sent email is confirmed by a banner that goes away by itself, everywhere the app sends one from a panel | AP.1 |
 | 31 Dec 2026 | AS-7, LS-9, FD-6, IV-10, PN-1, 13B | Every assessment is added in one side panel: choose what, then start it or send it. The menu under + Add assessment and the Start assessment page are retired. Results with several scores show them in lists | AP.1 |
 | 31 Dec 2026 | LS-7 | A filter made from the records is a dropdown; only a fixed set is buttons | SW.1 phone test |

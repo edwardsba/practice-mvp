@@ -21,13 +21,10 @@ function approvalHref(fundingApprovalId: string): string {
 
 export function ReferralFundingQuickView({
   clientId,
-  address,
   lines,
   footer,
 }: {
   clientId: string
-  /** The page it is on, for + Add to open over. */
-  address: string
   lines: QuickViewLine[]
   /** Optional footer under the lines (e.g. Interview add control). */
   footer?: React.ReactNode
@@ -38,7 +35,7 @@ export function ReferralFundingQuickView({
     return (
       <div className="space-y-2">
         <EmptyLine>{emptyList("referrals or funding recorded", { yet: false })}</EmptyLine>
-        <AddMenu choices={fundingToAdd(clientId, address)} />
+        <AddMenu choices={fundingToAdd(clientId, `/clients/${clientId}`)} />
         {footer}
       </div>
     )

@@ -1,6 +1,5 @@
 "use client"
 
-import { EmptyLine } from "@/components/shared/messages"
 import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
 import { PageHeader } from "@/components/shared/page-header"
 
@@ -8,8 +7,9 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { PreSessionBatteryStatus } from "@/app/appointments/[appointment_id]/pre-session-battery-status"
+import { AppointmentClaim, AppointmentFees } from "@/components/appointments/appointment-funding"
 import { AppointmentStatusControl } from "@/components/appointments/appointment-status-control"
-import { couldNot, emptyList } from "@/lib/ui/message-words"
+import { couldNot } from "@/lib/ui/message-words"
 import {
   DetailLine,
   DetailList,
@@ -20,10 +20,8 @@ import {
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { CardEditButton } from "@/components/shared/card-corner"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
-import { RecordList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
-import { formatCurrency } from "@/lib/appointment-types/format"
 import {
   APPOINTMENT_MODE_LABELS,
   type AppointmentMode,
@@ -31,7 +29,6 @@ import {
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { getAppointmentDetails } from "@/lib/actions/appointments"
 import { WELCOME_TEMPLATE_KEY } from "@/lib/email/templates"
-import { formatApprovalProgress } from "@/lib/funding/format"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDate, formatDateTime, formatTime } from "@/lib/dates/format"
 
@@ -209,65 +206,11 @@ export function AppointmentDetails({
         </SectionCard>
 
         <SectionCard title="Fees">
-          {!appointment.appointmentTypeId ? (
-            <EmptyLine>{emptyList("appointment type selected", { yet: false })}</EmptyLine>
-          ) : (
-            <RecordList
-              page={page}
-              empty={emptyList("appointment type selected", { yet: false })}
-              columns={[
-                { id: "name", label: "Name", part: "name" },
-                { id: "item", label: "Item", part: "fact" },
-                { id: "fee", label: "Fee", part: "fact" },
-                { id: "tax", label: "Tax", part: "fact" },
-                { id: "total", label: "Total", part: "fact" },
-              ]}
-              items={[
-                {
-                  key: "fees",
-                  cells: {
-                    name: appointment.appointmentTypeNickname ?? "—",
-                    item:
-                      appointment.appointmentTypeReferenceNumber?.trim() || "—",
-                    fee: formatCurrency(appointment.appointmentTypeFee),
-                    tax: formatCurrency(appointment.appointmentTypeTax),
-                    total: formatCurrency(appointment.appointmentTypeTotal),
-                  },
-                },
-              ]}
-            />
-          )}
+          <AppointmentFees appointment={appointment} page={page} />
         </SectionCard>
 
         <SectionCard title="Claim">
-          {!appointment.fundingApprovalId ? (
-            <EmptyLine>{emptyList("funding approval linked to this appointment", { yet: false })}</EmptyLine>
-          ) : (
-            <RecordList
-              page={page}
-              empty={emptyList("funding approval linked to this appointment", { yet: false })}
-              columns={[
-                { id: "claim", label: "Claim", part: "name" },
-                { id: "approval", label: "Approval", part: "fact" },
-                { id: "progress", label: "Progress", part: "fact" },
-                { id: "start", label: "Start", part: "fact", labelled: true },
-              ]}
-              items={[
-                {
-                  key: "claim",
-                  cells: {
-                    claim: appointment.claimTypeName ?? "—",
-                    approval: appointment.approvalTypeName ?? "—",
-                    progress: formatApprovalProgress(
-                      appointment.appointmentsAttended ?? 0,
-                      appointment.appointmentsApproved,
-                    ),
-                    start: formatDate(appointment.fundingApprovalStartDate) || "—",
-                  },
-                },
-              ]}
-            />
-          )}
+          <AppointmentClaim appointment={appointment} page={page} />
         </SectionCard>
 
         <SectionCard title="Admin">

@@ -80,6 +80,11 @@ function resultsOf(context: SessionNoteViewContext): Result[] {
         result.functionalImpairmentLabel,
       ]),
     })),
+    ...(context.otherResults ?? []).map((result) => ({
+      name: result.name,
+      id: result.assessmentResultId,
+      shown: JSON.stringify([result.score, result.severity]),
+    })),
     {
       name: "ASQ",
       id: context.asqResult?.assessmentResultId ?? null,
@@ -108,11 +113,13 @@ export function sessionNoteChanges(
   frozen: SessionNoteViewContext,
   now: SessionNoteViewContext
 ): string[] {
+  // A measure that is only listed when it's done has no row to have been empty.
+  const listedWhenDone = new Set(frozen.otherResults ? now.otherResults?.map((result) => result.name) : [])
   const before = new Map(resultsOf(frozen).map((result) => [result.name, result]))
   return resultsOf(now).flatMap((result) => {
     const was = before.get(result.name)
     // Not on the note when it was finalised, such as ASSIST before the plan asked for it.
-    if (!was) return []
+    if (!was) return listedWhenDone.has(result.name) ? [`${result.name}: a result has arrived.`] : []
     if (!result.id) return was.id ? [`${result.name}: the result is no longer here.`] : []
     if (!was.id) return [`${result.name}: a result has arrived.`]
     return was.shown === result.shown ? [] : [`${result.name}: the result has changed.`]

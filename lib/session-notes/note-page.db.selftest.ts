@@ -250,6 +250,29 @@ async function main() {
   assert.deepEqual(context.btpTargets.map((row) => [row.target, row.score]), [["Walk", 4], ["Call a friend", 3]])
   assert.deepEqual(context.assessments.map((row) => row.score), [14, 9])
 
+  // Another measure done for the session has a row. Feedback about the session, and an ASSIST with a row of its own, don't.
+  assert.deepEqual(context.otherResults, [])
+  for (const [code, score] of [["DASS21", 14], ["PSF", 4], ["ASSIST", 9]] as const) {
+    const [row] = await db
+      .insert(s.assessmentDefinitions)
+      .values({ assessmentCode: code, template: "questionnaire", formalName: code, nickname: code, clientCompletable: true })
+      .returning()
+    const [instance] = await db
+      .insert(s.assessmentInstances)
+      .values({ assessmentDefinitionId: row!.assessmentDefinitionId, clientId: dee, practiceId, practitionerProfileId, appointmentId: today1 })
+      .returning()
+    await db.insert(s.assessmentResults).values({
+      practiceId,
+      clientId: dee,
+      assessmentInstanceId: instance!.assessmentInstanceId,
+      assessmentDate: new Date("2026-12-14T04:00:00Z"),
+      score,
+    })
+  }
+  ;({ context } = await noteOf())
+  assert.equal(context.assistResult, null, "the plan doesn't ask for it")
+  assert.deepEqual(context.otherResults!.map((row) => row.name).sort(), ["ASSIST", "DASS21"])
+
   // Never linked to someone else's appointment.
   assert.deepEqual(await sendTo(["BTP"], await visit("2026-12-15", someoneElse)), {
     ok: false,

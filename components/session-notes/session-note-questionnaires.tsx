@@ -16,10 +16,10 @@ export function SessionNoteQuestionnaires({
   /** Left out on a version that takes no results. */
   addHref?: (codes: readonly string[]) => string
 }) {
-  const asked = context.progress?.questionnaires ?? []
+  const asked = context.preSession?.questionnaires ?? []
   if (asked.length === 0) return null
   const missing = asked.filter((item) => !item.received).map((item) => item.code)
-  const words = questionnairesLine(asked, formatDateWithWeekday(context.progress?.receivedAt))
+  const words = questionnairesLine(asked, formatDateWithWeekday(context.preSession?.receivedAt))
   return (
     <SectionCard>
       <p className="text-sm">{missing.length > 0 && addHref ? <ValueLink href={addHref(missing)}>{words}</ValueLink> : words}</p>

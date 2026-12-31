@@ -1,17 +1,4 @@
-import { ValueLink } from "@/components/shared/details"
 import type { ScoreTableData } from "@/lib/score-table/score-table"
-
-/** "14 / 27" stays on one line, however narrow its column. */
-const unbroken = (cell: string) =>
-  cell.split(/(\d+ \/ \d+)/).map((part, index) =>
-    index % 2 ? (
-      <span key={index} className="whitespace-nowrap">
-        {part}
-      </span>
-    ) : (
-      part
-    )
-  )
 
 /**
  * One table of scores in a document (DP-8): the session note document and the
@@ -51,7 +38,7 @@ export function ScoreTable({ table }: { table: ScoreTableData }) {
                     key={index}
                     className="py-1.5 pr-2 align-middle [overflow-wrap:anywhere]"
                   >
-                    {index === 0 && row.href ? <ValueLink href={row.href}>{cell}</ValueLink> : unbroken(cell)}
+                    {cell}
                   </td>
                 ))}
               </tr>

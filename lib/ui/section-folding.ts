@@ -17,8 +17,6 @@ const ALLOWED = new Set<PageType>([
   "assessment:fill",
   "assessment:results",
   "details:section",
-  "document:read",
-  "document:write",
 ])
 
 export function sectionFolding(type: PageType): SectionFolding {

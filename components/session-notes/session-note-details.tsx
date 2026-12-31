@@ -1,6 +1,6 @@
 import { DetailLine, DetailList, ValueLink } from "@/components/shared/details"
 import { EmptyLine } from "@/components/shared/messages"
-import { FoldingCard } from "@/components/shared/section-card"
+import { SectionCard } from "@/components/shared/section-card"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 import type { DocumentPage } from "@/lib/documents/kinds"
@@ -26,7 +26,7 @@ export function SessionNoteDetails({
     .filter(Boolean)
     .join(", ")
   return (
-    <FoldingCard page="/session-notes/[session_note_id]" title={words.details} summary={when}>
+    <SectionCard title={words.details} screenOnly>
       <DetailList>
         <DetailLine
           label={DOCUMENT_WORDS.client}
@@ -60,6 +60,6 @@ export function SessionNoteDetails({
           />
         )}
       </DetailList>
-    </FoldingCard>
+    </SectionCard>
   )
 }

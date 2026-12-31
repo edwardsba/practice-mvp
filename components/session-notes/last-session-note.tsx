@@ -5,7 +5,7 @@ import { useState } from "react"
 import { readSessionNote } from "@/app/session-notes/actions"
 import { DetailList, LongTextValue, ValueLink } from "@/components/shared/details"
 import { ActionWithMessage, StatusLine } from "@/components/shared/messages"
-import { FoldingCard } from "@/components/shared/section-card"
+import { FoldingCardFrame } from "@/components/shared/section-card/folding-card"
 import { formatDateWithWeekday } from "@/lib/dates/format"
 import { SESSION_NOTE_WORDS } from "@/lib/session-notes/sections"
 import { couldNot, LOADING } from "@/lib/ui/message-words"
@@ -29,8 +29,7 @@ export function LastSessionNote({ id, date }: { id: string; date: string }) {
   }
 
   return (
-    <FoldingCard
-      page="/session-notes/[session_note_id]"
+    <FoldingCardFrame
       title={SESSION_NOTE_WORDS.last}
       summary={formatDateWithWeekday(date)}
       open={open}
@@ -50,6 +49,6 @@ export function LastSessionNote({ id, date }: { id: string; date: string }) {
           </p>
         </>
       )}
-    </FoldingCard>
+    </FoldingCardFrame>
   )
 }

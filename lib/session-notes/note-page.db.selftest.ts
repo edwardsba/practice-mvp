@@ -1,6 +1,6 @@
 /**
  * What the session note's page reads, on the app's own code with a database in memory:
- * last session's note, last time's scores, which questionnaires are back, a questionnaire started from the note, and the Add assessment
+ * last session's note, which questionnaires are back, a questionnaire started from the note, and the Add assessment
  * panel opened for a note.
  */
 
@@ -136,7 +136,7 @@ async function main() {
   assert.ok((await start({ id: fresh, newNote: { appointmentId: null } }))?.href?.includes("new_note=1"))
   assert.equal(await start({ id: fresh }), null, "a note that doesn't exist")
 
-  // --- a session's questionnaires: which are back, and the last time beside now ---
+  // --- a session's questionnaires: which are back ---
   const { createBatteryInstance } = await import("@/lib/assessments/create-battery-instance")
   const { loadNewSessionNote } = await import("@/lib/session-notes/new-note")
   const dee = await person("Dee")
@@ -226,45 +226,29 @@ async function main() {
     assert.ok(loaded && "note" in loaded)
     return { note: loaded.note, context: await loadSessionNoteViewContext(loaded.note) }
   }
-  const missing = (progress: Awaited<ReturnType<typeof noteOf>>["context"]["progress"]) =>
-    progress!.questionnaires.filter((item) => !item.received).map((item) => item.code).sort()
+  const missing = (preSession: Awaited<ReturnType<typeof noteOf>>["context"]["preSession"]) =>
+    preSession!.questionnaires.filter((item) => !item.received).map((item) => item.code).sort()
 
   let { note: visitNote, context } = await noteOf()
-  assert.deepEqual(missing(context.progress), ["BTP", "GAD7", "PHQ9"], "last time's don't count as this time's")
-  assert.equal(context.progress!.last.PHQ9?.score, 17)
-  assert.deepEqual(context.progress!.targets, [
-    { target: "Walk", last: 2, now: null },
-    { target: "Call a friend", last: 3, now: null },
-  ])
+  assert.deepEqual(missing(context.preSession), ["BTP", "GAD7", "PHQ9"], "last time's don't count as this time's")
+  assert.equal(context.assessments[0]!.score, null)
 
   assert.ok((await sendTo(codes, today1)).ok)
   await answer(today1, "PHQ9", "2026-12-14T02:00:00Z", 14)
   await answer(today1, "GAD7", "2026-12-14T02:05:00Z", 9)
   ;({ note: visitNote, context } = await noteOf())
-  assert.deepEqual(missing(context.progress), ["BTP"])
+  assert.deepEqual(missing(context.preSession), ["BTP"])
   assert.notEqual(visitNote.psqBatteryStatus, "submitted")
 
   // Only the missing one is sent again, from the note, and it comes back to the same session.
   assert.ok((await sendTo(["BTP"], today1)).ok)
   await answer(today1, "BTP", "2026-12-14T03:00:00Z", 0, [4, 3])
   ;({ note: visitNote, context } = await noteOf())
-  assert.deepEqual(missing(context.progress), [])
-  assert.equal(context.progress!.receivedAt, "2026-12-14T03:00:00.000Z")
+  assert.deepEqual(missing(context.preSession), [])
+  assert.equal(context.preSession!.receivedAt, "2026-12-14T03:00:00.000Z")
   assert.equal(visitNote.psqBatteryStatus, "submitted", "the lists say so too")
-  assert.deepEqual(context.progress!.targets, [
-    { target: "Walk", last: 2, now: 4 },
-    { target: "Call a friend", last: 3, now: 3 },
-  ])
+  assert.deepEqual(context.btpTargets.map((row) => [row.target, row.score]), [["Walk", 4], ["Call a friend", 3]])
   assert.deepEqual(context.assessments.map((row) => row.score), [14, 9])
-
-  // One that comes back late, after a later session, is still compared with the time before.
-  const next = await visit("2026-12-20")
-  assert.ok((await sendTo(["PHQ9"], next)).ok)
-  await answer(next, "PHQ9", "2026-12-19T02:00:00Z", 5)
-  assert.ok((await sendTo(["PHQ9"], today1)).ok)
-  await answer(today1, "PHQ9", "2026-12-22T02:00:00Z", 11)
-  ;({ context } = await noteOf())
-  assert.deepEqual([context.progress!.last.PHQ9?.score, context.assessments[0]!.score], [17, 11])
 
   // Never linked to someone else's appointment.
   assert.deepEqual(await sendTo(["BTP"], await visit("2026-12-15", someoneElse)), {

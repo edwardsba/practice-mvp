@@ -1,15 +1,11 @@
 import { deleteSessionNote } from "@/app/session-notes/actions"
 import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { LastSessionNote } from "@/components/session-notes/last-session-note"
-import {
-  SessionNoteMentalState,
-  SessionNoteMood,
-  SessionNoteRisk,
-  SessionNoteTargets,
-} from "@/components/session-notes/session-note-checks"
+import { SessionNoteAssessments } from "@/components/session-notes/session-note-assessments"
 import { SessionNoteDetails } from "@/components/session-notes/session-note-details"
 import { SessionNoteEditorPanel } from "@/components/session-notes/session-note-editor-panel"
 import { SessionNoteFinish } from "@/components/session-notes/session-note-finish"
+import { SessionNotePlans } from "@/components/session-notes/session-note-plans"
 import { SessionNoteQuestionnaires } from "@/components/session-notes/session-note-questionnaires"
 import { DocumentNotices, PreviousVersions } from "@/components/shared/document"
 import type { DocumentPage } from "@/lib/documents/kinds"
@@ -20,7 +16,7 @@ import type { NewNote } from "@/lib/session-notes/new-note"
 
 /**
  * A session note, to read or to write (DP-11). One column on every screen, in the order
- * of a session: what is checked first, the notes, then what is done last (DP-14). A new
+ * of a session: the assessments, the notes, then what is done last (DP-14). A new
  * one is the same page before anything is saved (DP-12), so the two can't drift apart.
  */
 export async function SessionNoteScreen({
@@ -50,19 +46,14 @@ export async function SessionNoteScreen({
   const takesResults = writing || (page.status === "finalised" && !page.draftId)
   const last = writing ? await loadNoteBefore(note) : null
   const [path, query] = address.split("?") as [string, string?]
-  const checks = {
-    listPage,
-    clientId,
-    context: viewContext,
-    addHref: takesResults
-      ? (preselect: readonly string[] = []) =>
-          addAssessmentHref(path, clientId, {
-            preselect,
-            note: { id: sessionNoteId, newNote: start && { appointmentId: start.appointmentId } },
-            current: query,
-          })
-      : undefined,
-  }
+  const addHref = takesResults
+    ? (preselect: readonly string[] = []) =>
+        addAssessmentHref(path, clientId, {
+          preselect,
+          note: { id: sessionNoteId, newNote: start && { appointmentId: start.appointmentId } },
+          current: query,
+        })
+    : undefined
 
   return (
     <>
@@ -78,16 +69,14 @@ export async function SessionNoteScreen({
         cancelHref={`/clients/${clientId}/session-notes`}
         before={
           <>
-            <SessionNoteQuestionnaires context={viewContext} addHref={checks.addHref} />
-            <SessionNoteMood {...checks} />
-            <SessionNoteTargets {...checks} />
-            <SessionNoteRisk {...checks} />
+            <SessionNoteQuestionnaires context={viewContext} addHref={addHref} />
+            <SessionNoteAssessments listPage={listPage} clientId={clientId} context={viewContext} addHref={addHref} />
             {last ? <LastSessionNote id={last.sessionNoteId} date={last.sessionDate} /> : null}
           </>
         }
         after={
           <>
-            <SessionNoteMentalState {...checks} />
+            <SessionNotePlans listPage={listPage} clientId={clientId} context={viewContext} />
             {writing ? (
               <SessionNoteFinish
                 clientId={clientId}

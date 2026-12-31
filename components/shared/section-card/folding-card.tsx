@@ -41,7 +41,6 @@ export function FoldingCardFrame({
   defaultOpen = false,
   onOpenChange,
   highlighted,
-  always,
   children,
 }: {
   title: ReactNode
@@ -65,8 +64,6 @@ export function FoldingCardFrame({
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
   highlighted?: boolean
-  /** A yellow or red box that must be seen, so it shows closed as well as open. */
-  always?: ReactNode
   children?: ReactNode
 }) {
   const generatedId = useId()
@@ -140,7 +137,6 @@ export function FoldingCardFrame({
           )}
         </FoldHeading>
       </CardHeader>
-      {always ? <CardContent className="min-w-0 space-y-4 px-4">{always}</CardContent> : null}
       <FoldBody id={bodyId} open={open} className="min-w-0">
         <CardContent className="min-w-0 space-y-4 px-4 break-words [overflow-wrap:anywhere]">
           {children}

@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, isNull, lt, ne, notInArray, or } from "drizzle-orm"
+import { and, desc, eq, gt, inArray } from "drizzle-orm"
 
 import {
   assessmentDefinitions,
@@ -27,7 +27,6 @@ import {
 } from "@/lib/assessments/impairment"
 import { loadMseSessionNoteSentence } from "@/lib/mse/load-session-note-sentence"
 import { PHQ9_THOUGHTS_ELEMENT_KEY } from "@/lib/assessments/impairment-keys"
-import { addDaysToDate, practiceLocalToUtc } from "@/lib/dates/practice-time"
 import { getMaxScoreForAssessmentDefinition } from "@/lib/assessments/max-score"
 import { db } from "@/lib/db"
 import { loadActiveCrisisPlanSummary } from "@/lib/crisis-plans/load"
@@ -89,25 +88,19 @@ export type SessionNoteNextAppointment = {
   label: string
 } | null
 
-/** How the session compares with the last time, and which questionnaires are back. */
-export type SessionNoteProgress = {
+/** Which pre-session questionnaires are back, and the one answer that must be seen. */
+export type SessionNotePreSession = {
   /** What the treatment plan asks for before a session, in the order it is sent. */
   questionnaires: { code: string; name: string; received: boolean }[]
   /** When the latest of them came in. */
   receivedAt: string | null
-  /** The score before this session's, by assessment code. */
-  last: Record<string, { score: number | null; maxScore: number | null }>
-  /** Each target with its rating then and now. With no BTP this session, the last one's targets. */
-  targets: { target: string; last: number | null; now: number | null }[]
-  btp: { name: string; assessmentResultId: string | null; completedAt: string | null }
-  assistCompletedAt: string | null
   /** The answer to PHQ-9 question 9, when it was more than "Not at all". */
   thoughts: string | null
 }
 
 export type SessionNoteViewContext = {
   /** Not on a note finalised before the page showed it (31 Dec 2026). */
-  progress?: SessionNoteProgress
+  preSession?: SessionNotePreSession
   treatmentPlan: {
     treatmentPlanId: string
     versionNumber: number
@@ -230,42 +223,6 @@ async function resultOfSession(note: SessionNoteRow, code: string): Promise<Resu
   return sent && started ? (sent.assessmentDate > started.assessmentDate ? sent : started) : (sent ?? started)
 }
 
-/** The client's last result before this session's, never one of this session's own. */
-async function resultBefore(note: SessionNoteRow, code: string, now: ResultRow | null): Promise<ResultRow | null> {
-  // One that came back late is still compared with the last before the session, never one after it.
-  const dayEnd = practiceLocalToUtc(new Date(`${addDaysToDate(note.sessionDate, 1)}T00:00:00`))
-  const before = now && now.assessmentDate < dayEnd ? now.assessmentDate : dayEnd
-  const [row] = await db
-    .select(RESULT_COLUMNS)
-    .from(assessmentInstances)
-    .innerJoin(
-      assessmentResults,
-      eq(assessmentResults.assessmentInstanceId, assessmentInstances.assessmentInstanceId)
-    )
-    .innerJoin(
-      assessmentDefinitions,
-      eq(assessmentInstances.assessmentDefinitionId, assessmentDefinitions.assessmentDefinitionId)
-    )
-    .where(
-      and(
-        eq(assessmentInstances.clientId, note.clientId),
-        eq(assessmentInstances.practiceId, note.practiceId),
-        eq(assessmentDefinitions.assessmentCode, code),
-        lt(assessmentResults.assessmentDate, before),
-        note.appointmentId
-          ? or(isNull(assessmentInstances.appointmentId), ne(assessmentInstances.appointmentId, note.appointmentId))
-          : undefined,
-        or(
-          isNull(assessmentInstances.sessionNoteId),
-          notInArray(assessmentInstances.sessionNoteId, notesWithResults(note))
-        )
-      )
-    )
-    .orderBy(desc(assessmentResults.assessmentDate))
-    .limit(1)
-  return row ?? null
-}
-
 async function btpRatings(assessmentInstanceId: string | undefined): Promise<SessionNoteBtpTarget[]> {
   if (!assessmentInstanceId) return []
   const [[instance], responses] = await Promise.all([
@@ -289,17 +246,6 @@ async function btpRatings(assessmentInstanceId: string | undefined): Promise<Ses
       const score = scoreOf.get(item.elementId) ?? 0
       return { target: item.targetText, score, ratingLabel: btpRatingLabel(score) }
     })
-}
-
-/** The same target in the same words, then and now. A reworded one has no last rating. */
-export function targetsThenAndNow(
-  last: readonly SessionNoteBtpTarget[],
-  now: readonly SessionNoteBtpTarget[]
-): SessionNoteProgress["targets"] {
-  if (now.length === 0) return last.map((row) => ({ target: row.target, last: row.score, now: null }))
-  const words = (target: string) => target.trim().toLowerCase()
-  const before = new Map(last.map((row) => [words(row.target), row.score]))
-  return now.map((row) => ({ target: row.target, last: before.get(words(row.target)) ?? null, now: row.score }))
 }
 
 async function thoughtsAnswer(assessmentInstanceId: string | undefined): Promise<string | null> {
@@ -326,17 +272,11 @@ async function thoughtsAnswer(assessmentInstanceId: string | undefined): Promise
   )
 }
 
-async function loadProgress(
-  note: SessionNoteRow,
+async function loadPreSession(
   plan: Awaited<ReturnType<typeof loadActiveTreatmentPlanSummary>>,
-  now: Record<BatteryAssessmentCode, ResultRow | null>,
-  btpNow: SessionNoteBtpTarget[]
-): Promise<SessionNoteProgress> {
-  const [phq9, gad7, assist, btp, names, thoughts] = await Promise.all([
-    resultBefore(note, "PHQ9", now.PHQ9),
-    resultBefore(note, "GAD7", now.GAD7),
-    resultBefore(note, "ASSIST", now.ASSIST),
-    resultBefore(note, "BTP", now.BTP),
+  now: Record<BatteryAssessmentCode, ResultRow | null>
+): Promise<SessionNotePreSession> {
+  const [names, thoughts] = await Promise.all([
     db
       .select({ code: assessmentDefinitions.assessmentCode, nickname: assessmentDefinitions.nickname })
       .from(assessmentDefinitions)
@@ -347,27 +287,11 @@ async function loadProgress(
     const row = names.find((item) => item.code === code)
     return row ? nicknameOf(row) : code
   }
-  const last: SessionNoteProgress["last"] = {}
-  for (const row of [phq9, gad7, assist]) {
-    if (!row) continue
-    last[row.assessmentCode] = {
-      score: row.score,
-      maxScore: await getMaxScoreForAssessmentDefinition(row.assessmentDefinitionId),
-    }
-  }
   const asked = batteryCodesFromTreatmentPlan(plan?.ongoingAssessmentsJson, plan?.smartGoalItems ?? [])
   const received = asked.flatMap((code) => now[code]?.assessmentDate ?? [])
   return {
     questionnaires: asked.map((code) => ({ code, name: nameOf(code), received: Boolean(now[code]) })),
     receivedAt: received.length > 0 ? new Date(Math.max(...received.map(Number))).toISOString() : null,
-    last,
-    targets: targetsThenAndNow(await btpRatings(btp?.assessmentInstanceId), btpNow),
-    btp: {
-      name: nameOf("BTP"),
-      assessmentResultId: now.BTP?.assessmentResultId ?? null,
-      completedAt: now.BTP?.assessmentDate.toISOString() ?? null,
-    },
-    assistCompletedAt: now.ASSIST?.assessmentDate.toISOString() ?? null,
     thoughts,
   }
 }
@@ -608,7 +532,7 @@ export async function loadSessionNoteViewContext(
     phq9,
     gad7,
     assist,
-    progress,
+    preSession,
     asqResult,
     mseInstance,
     lrampInstance,
@@ -618,7 +542,7 @@ export async function loadSessionNoteViewContext(
     assessmentOf(phq9Now, "PHQ9", PHQ9_IMPAIRMENT_ELEMENT_KEY),
     assessmentOf(gad7Now, "GAD7", GAD7_IMPAIRMENT_ELEMENT_KEY),
     assessmentOf(assistNow, "ASSIST"),
-    loadProgress(note, treatmentPlan, { PHQ9: phq9Now, GAD7: gad7Now, ASSIST: assistNow, BTP: btpNow }, btpTargets),
+    loadPreSession(treatmentPlan, { PHQ9: phq9Now, GAD7: gad7Now, ASSIST: assistNow, BTP: btpNow }),
     loadAsqForSession(note),
     loadMseForSession(note),
     loadLrampForSession(note),
@@ -634,7 +558,7 @@ export async function loadSessionNoteViewContext(
   const assistEnabled = treatmentPlan?.ongoingAssessmentsJson?.assist ?? false
 
   return {
-    progress,
+    preSession,
     treatmentPlan: treatmentPlan
       ? {
           treatmentPlanId: treatmentPlan.treatmentPlanId,

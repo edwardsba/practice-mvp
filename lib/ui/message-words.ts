@@ -222,36 +222,12 @@ export function questionnairesLine(asked: readonly { name: string; received: boo
   const missing = asked.filter((item) => !item.received)
   if (missing.length === 0) return `Pre-session questionnaires received ${on}`.trim()
   if (missing.length === asked.length) return "Pre-session questionnaires not received"
-  return `${namesOf(missing.map((item) => item.name))} not received`
+  return `Pre-session questionnaires: ${namesOf(missing.map((item) => item.name))} not received`
 }
 
-/** The PHQ-9's question 9, when it wasn't "Not at all". It shows even when its card is closed. */
+/** The PHQ-9's question 9, when it wasn't "Not at all". */
 export function thoughtsOfDeath(answer: string): string {
   return `PHQ-9, thoughts of being better off dead or self-harm: ${answer}.`
-}
-
-export const LOWER_IS_BETTER = "Lower is better."
-export const HIGHER_IS_BETTER = "Higher is better."
-
-/** The BTP or the ASSIST: when it came in. Without one, any scores are the last time's. */
-export function completedOn(on: string | null): string {
-  return on ? `Completed ${on}` : "Not received"
-}
-
-/** How the targets moved: "1 up · 1 the same". */
-export function targetsMoved(targets: readonly { last: number | null; now: number | null }[]): string {
-  const moved = { up: 0, same: 0, down: 0 }
-  for (const { last, now } of targets) {
-    if (last == null || now == null) continue
-    moved[now > last ? "up" : now < last ? "down" : "same"] += 1
-  }
-  return [
-    moved.up ? `${moved.up} up` : "",
-    moved.same ? `${moved.same} the same` : "",
-    moved.down ? `${moved.down} down` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ")
 }
 
 export function noTargetsThisSession(): string {

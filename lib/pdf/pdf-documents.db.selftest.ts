@@ -281,7 +281,7 @@ async function main() {
   assert.equal((all.match(/x/g) ?? []).length, 3000, "no letter is lost")
   assert.equal((all.match(/q/g) ?? []).length, 9000)
   assert.ok(hard.flat().every((item) => item.right <= 546.5), "inside the margins")
-  assert.ok(all.includes("Last words"), "a heading with nothing under it is still drawn")
+  assert.ok(all.includes("Last Words"), "a heading with nothing under it is still drawn")
   assert.ok(hard.every((items) => items.filter((item) => item.y < FOOT).length === 2))
 
   console.log("pdf-documents.db.selftest.ts: ok")

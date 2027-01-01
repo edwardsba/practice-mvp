@@ -739,7 +739,7 @@ Assessment questions use the form engine's elements, including `month_year` for 
 
 | Template | Use for | Not for | Assessments |
 | --- | --- | --- | --- |
-| Questionnaire (AT-14) | Short standard measures with no sections, completed by the client through a link or by the practitioner in session | Anything with sections or sub-questions | GAD-7, PHQ-9, DASS-21, PCL-5, PC-PTSD-5, ASSIST, ASQ, ASRM, ASRS Part A, ASRS Part B, DES-B, Level 1 Cross-Cutting, PHQ-15, the five DSM-5-TR severity measures, SCI, Substance Use L2, Specific Disorder Selector, PSF, BTP, PID-5-FBF, Stressors |
+| Questionnaire (AT-14) | Short standard measures with no sections, completed by the client through a link or by the practitioner in session | Anything with sections or sub-questions | GAD-7, PHQ-9, DASS-21, PCL-5, PC-PTSD-5, ASSIST, ASQ, ASRM, ASRS Part A, ASRS Part B, DES-B, Level 1 Cross-Cutting, PHQ-15, the five DSM-5-TR severity measures, SCI, Substance Use L2, Specific Disorder Selector, BTP, PID-5-FBF, Stressors. PSF uses this template too, but only the client completes it, through their link: they may soften feedback on a session if they give it to the practitioner (Ben, 1 Jan) |
 | Practitioner assessment (AT-15) | Long clinical assessments in sections, completed only by the practitioner | Anything sent to clients | LRAMP, MSE |
 | Client form (AT-16) | Long forms in sections, sent to clients | Anything the practitioner completes | Background self-report; the intake when built |
 | Imported (AT-17) | Results completed elsewhere and uploaded | Anything completed in the app | SAGE-SR Background, SAGE-SR Core, SAGE-SR Personality |
@@ -1040,7 +1040,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
-| 1 Jan 2027 | AS-7, AS-10 | A BTP can be completed on screen: Start now beside Send to client | SN.1 |
+| 1 Jan 2027 | AS-7, AS-10, AT-14 | A BTP can be completed on screen: Start now beside Send to client. The PSF is completed only by the client | SN.1 |
 | 1 Jan 2027 | PN-9, DT-1, LS-11 | What a side panel shows is worked out from the page underneath: over a document, nothing leads away from it. The appointment's heading belongs to its page. Background opens from its address. A date with a time is always written with a comma, by one function | SN.1 |
 | 31 Dec 2026 | DP-14, DP-11, DP-12, AS-7, LS-9, LS-10, LS-11, FM-17 | The session note: one column in six sections, one line for the pre-session questionnaires, Background and history in a side panel, drafts save themselves. What is sent from a note is linked to its session. An appointment shows the fee on its own day, not today's. A list draws a table only when it has room. A result with several scores is one card on the note and one line in lists; a BTP no longer shows a score of 0. The separate MSE, LRAMP, Mood, Risk and Status cards and the Resend questionnaire button are retired | SN.1 |
 | 31 Dec 2026 | MS-7, PN-7 | A sent email is confirmed by a banner that goes away by itself, everywhere the app sends one from a panel | AP.1 |

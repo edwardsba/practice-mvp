@@ -60,5 +60,5 @@ The professional's and organisation's own settings for their panels are gone. Ba
 
 Add assessment now offers Start now beside Send to client for a BTP. It opens the shared form with the goals from the client's treatment plan, and saves through the shared save. Before, its questions were only written when a link was sent. Opening it stores nothing. If the goals changed while it was open, it isn't saved. A BTP completed on screen can be corrected with the questions it was given; one the client completed can't (AT-25).
 
-**Migration 0119** turns on "completed by the practitioner" for the BTP's definition. One row, no client data. Until it is applied, Start now doesn't show for the BTP. The older app ignores it.
+**Migration 0119** turns on "completed by the practitioner" for the BTP's definition. One row, no client data. Applied 1 Jan 2027 with Ben's go ahead. The older app still offers only Send to client.
 

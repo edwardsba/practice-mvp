@@ -955,7 +955,7 @@ export function SendKindExtraControls({
         <div className="space-y-2">
           <p className="text-sm font-medium">Insert variable</p>
           <div className="flex flex-wrap gap-2">
-            {EMAIL_TEMPLATE_VARIABLE_CHIPS.map((chip) => (
+            {EMAIL_TEMPLATE_VARIABLE_CHIPS.filter((chip) => chip.availability !== "forms_reminder").map((chip) => (
               <button
                 key={chip.variable}
                 type="button"

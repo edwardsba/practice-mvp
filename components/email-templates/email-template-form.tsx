@@ -21,6 +21,7 @@ import {
   EMAIL_TEMPLATE_VARIABLE_CHIPS,
   NO_ACTION_BUTTON_TEMPLATE_KEYS,
   PROTECTED_TEMPLATE_KEYS,
+  REMINDER_WITH_FORMS_TEMPLATE_KEY,
   SYSTEM_LINK_TEMPLATE_KEYS,
   type EmailTemplateVariableChip,
 } from "@/lib/email/templates"
@@ -51,6 +52,7 @@ function isChipAvailable(
       ? !APPOINTMENT_CONTEXT_EXCLUDED_TEMPLATE_KEYS.includes(templateKey)
       : true
   }
+  if (chip.availability === "forms_reminder") return templateKey === REMINDER_WITH_FORMS_TEMPLATE_KEY
   return false
 }
 
@@ -60,6 +62,9 @@ function chipUnavailableTitle(chip: EmailTemplateVariableChip) {
   }
   if (chip.availability === "appointment_context") {
     return "Not available in ad-hoc templates"
+  }
+  if (chip.availability === "forms_reminder") {
+    return "Only in the Appointment Reminder with Forms"
   }
   return undefined
 }
@@ -78,6 +83,8 @@ function getSystemTemplateNote(
       return "This is the Post-Session template, sent automatically the day after each completed appointment. The feedback link is generated automatically by the system and inserted via {questionnaire_link}."
     case "appointment_reminder":
       return "This is the Appointment Reminder template, sent automatically two days before each appointment. It has no action button."
+    case REMINDER_WITH_FORMS_TEMPLATE_KEY:
+      return "This template is sent instead of the Appointment Reminder, two days before an appointment, while the client still has their intake or agreement to complete. The link is created when the email is sent and inserted via {questionnaire_link}. {outstanding_forms} says what is left."
     default:
       return null
   }

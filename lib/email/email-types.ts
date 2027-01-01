@@ -1,6 +1,7 @@
 import {
   BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY,
   QUESTIONNAIRE_LINK_VARIABLE,
+  REMINDER_WITH_FORMS_TEMPLATE_KEY,
   SYSTEM_LINK_TEMPLATE_KEYS,
   WELCOME_TEMPLATE_KEY,
 } from "@/lib/email/templates"
@@ -15,6 +16,7 @@ export const EMAIL_TYPES = {
   [BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY]: "Background Questionnaire",
   [WELCOME_TEMPLATE_KEY]: "Welcome email",
   appointment_reminder: "Appointment Reminder",
+  [REMINDER_WITH_FORMS_TEMPLATE_KEY]: "Appointment Reminder with Forms",
   pre_session_questionnaire: "Pre-Session Questionnaire",
   post_session: "Post-Session Feedback",
   report: "Report",

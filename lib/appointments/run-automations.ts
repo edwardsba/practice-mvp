@@ -5,6 +5,7 @@ import type { AuditDetails, AuditEventType } from "@/lib/audit/events"
 import { recordAudit } from "@/lib/audit/record"
 import { recordEvent } from "@/lib/audit/record-opened"
 import { clientNameToGreet } from "@/lib/clients/client-name"
+import { createBatteryInstance } from "@/lib/assessments/create-battery-instance"
 import { createAssessmentLink } from "@/lib/assessments/create-assessment-link"
 import { sydneyDatePlusDays } from "@/lib/appointments/format"
 import {
@@ -19,10 +20,14 @@ import { sendClientEmail } from "@/lib/email/send-email"
 import {
   buildResolvedEmailBodies,
   buildResolvedPlainEmailBodies,
+  DEFAULT_REMINDER_WITH_FORMS_BUTTON_LABEL,
+  REMINDER_WITH_FORMS_TEMPLATE_KEY,
 } from "@/lib/email/templates"
+import { formsLeftWords, loadFormsLeft } from "@/lib/onboarding/forms-left"
 import { sendPreSessionBatteryForAppointment } from "@/lib/appointments/prepare-battery-email"
-import { messageForUser } from "@/lib/ui/user-message"
-import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
+import { logError } from "@/lib/log-error"
+import { messageForUser, UserMessage } from "@/lib/ui/user-message"
+import { formatDate, formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 
 const ACTIVE_STATUSES = ["scheduled", "confirmed"] as const
 const COMPLETED_STATUS = "completed"
@@ -79,6 +84,50 @@ export async function runAppointmentAutomations(): Promise<AppointmentAutomation
   await processPreSessionBatteries(batteryDate, summary)
 
   return summary
+}
+
+/**
+ * The reminder with a fresh link, while the client still has their intake or agreement to do
+ * (CP-15). Null when nothing is left. If the link can't be made the ordinary reminder still
+ * goes, because the appointment matters more than the forms.
+ */
+async function reminderWithForms(
+  row: { appointmentId: string; clientId: string; practiceId: string; practitionerProfileId: string },
+  variables: Record<string, string>,
+  summary: AppointmentAutomationSummary
+) {
+  try {
+    const forms = await loadFormsLeft(row.clientId, row.practiceId)
+    if (forms.length === 0) return null
+    const template = await getEmailTemplateByKey(row.practiceId, REMINDER_WITH_FORMS_TEMPLATE_KEY)
+    if (!template) throw new UserMessage("appointment_reminder_forms template not found.")
+    const link = await createBatteryInstance({
+      clientId: row.clientId,
+      practiceId: row.practiceId,
+      practitionerProfileId: row.practitionerProfileId,
+      assessmentCodes: forms,
+      userId: null,
+      appointmentId: row.appointmentId,
+    })
+    if (!link.ok) throw new UserMessage(link.error)
+    return {
+      template,
+      assessmentAccessLinkId: link.assessmentAccessLinkId,
+      bodies: buildResolvedEmailBodies(
+        template.message,
+        template.subject,
+        link.link,
+        { ...variables, outstanding_forms: formsLeftWords(forms), expiry_date: formatDate(link.expiresAt) },
+        template.actionButtonLabel ?? DEFAULT_REMINDER_WITH_FORMS_BUTTON_LABEL
+      ),
+    }
+  } catch (error) {
+    logError("A reminder went without its forms link", error)
+    summary.errors.push(
+      `Reminder for appointment ${row.appointmentId} went without the forms link: ${messageForUser(error, "Unknown error")}`
+    )
+    return null
+  }
 }
 
 async function processReminders(
@@ -188,46 +237,43 @@ async function processReminders(
         continue
       }
 
-      const { subject, htmlBody, textBody } = buildResolvedPlainEmailBodies(
-        template.message,
-        template.subject,
-        {
-          client_first_name: clientNameToGreet({
-            firstName: row.clientFirstName,
-            preferredName: row.clientPreferredName,
-          }),
-          practice_name: emailContext.practiceName,
-          practitioner_name: emailContext.practitionerName,
-          appointment_date: formatDateWithWeekday(row.appointmentDate),
-          appointment_time: formatTime(row.appointmentTime),
-          location: resolveAppointmentLocationText(
-            row.location,
-            emailContext.locationNickname,
-            emailContext.practiceAddress,
-            emailContext.practiceName
-          ),
-          appointment_location: resolveAppointmentLocationPhrase(
-            row.mode,
-            row.location,
-            emailContext.locationNickname,
-            emailContext.practiceAddress,
-            emailContext.practiceName
-          ),
-        }
-      )
+      const variables = {
+        client_first_name: clientNameToGreet({
+          firstName: row.clientFirstName,
+          preferredName: row.clientPreferredName,
+        }),
+        practice_name: emailContext.practiceName,
+        practitioner_name: emailContext.practitionerName,
+        appointment_date: formatDateWithWeekday(row.appointmentDate),
+        appointment_time: formatTime(row.appointmentTime),
+        location: resolveAppointmentLocationText(
+          row.location,
+          emailContext.locationNickname,
+          emailContext.practiceAddress,
+          emailContext.practiceName
+        ),
+        appointment_location: resolveAppointmentLocationPhrase(
+          row.mode,
+          row.location,
+          emailContext.locationNickname,
+          emailContext.practiceAddress,
+          emailContext.practiceName
+        ),
+      }
+      const withForms = await reminderWithForms(row, variables, summary)
+      const used = withForms?.template ?? template
 
       const sendResult = await sendClientEmail({
         practiceId: row.practiceId,
         clientId: row.clientId,
         practitionerProfileId: row.practitionerProfileId,
         userId: null,
-        type: "appointment_reminder",
+        type: withForms ? REMINDER_WITH_FORMS_TEMPLATE_KEY : "appointment_reminder",
         to: clientEmail,
-        cc: template.defaultCc,
-        bcc: template.defaultBcc,
-        subject,
-        htmlBody,
-        textBody,
+        cc: used.defaultCc,
+        bcc: used.defaultBcc,
+        ...(withForms?.bodies ?? buildResolvedPlainEmailBodies(template.message, template.subject, variables)),
+        assessmentAccessLinkId: withForms?.assessmentAccessLinkId,
         about: {
           eventType: "appointment.reminder_sent",
           entityType: "appointment",

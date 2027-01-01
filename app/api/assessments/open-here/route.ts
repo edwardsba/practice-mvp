@@ -11,8 +11,7 @@ import { createBatteryInstance } from "@/lib/assessments/create-battery-instance
 import { recordEvent } from "@/lib/audit/record-opened"
 import { getPractitionerContext } from "@/lib/auth"
 import { isUuid } from "@/lib/is-uuid"
-import { loadOnboarding } from "@/lib/onboarding/load"
-import { clientNeedsAgreement } from "@/lib/agreement/load"
+import { loadFormsLeft } from "@/lib/onboarding/forms-left"
 import { handBackCookie, HAND_BACK_SECONDS } from "@/lib/onboarding/hand-back"
 import { createClient } from "@/lib/supabase/server"
 import { couldNot } from "@/lib/ui/message-words"
@@ -37,9 +36,7 @@ export async function POST(request: Request) {
   }
 
   // What is left is worked out here. The page doesn't say.
-  const onboarding = await loadOnboarding(clientId, context.practiceId)
-  const codes: string[] = onboarding?.codes ?? []
-  if (codes.length === 0 && (await clientNeedsAgreement(clientId, context.practiceId))) codes.push("AGREEMENT")
+  const codes = await loadFormsLeft(clientId, context.practiceId)
   if (codes.length === 0) {
     return NextResponse.json({ error: "There's nothing left for this client to fill in." }, { status: 409 })
   }

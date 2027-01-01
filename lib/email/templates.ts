@@ -23,6 +23,34 @@ This link expires on {expiry_date}.
 {practitioner_name}
 {practice_name}`
 
+/** The reminder while the intake or agreement is still to come (CP-15). */
+export const REMINDER_WITH_FORMS_TEMPLATE_KEY = "appointment_reminder_forms"
+
+export const DEFAULT_REMINDER_WITH_FORMS_NAME = "Appointment Reminder with Forms"
+
+export const DEFAULT_REMINDER_WITH_FORMS_BUTTON_LABEL = "Complete your forms"
+
+export const DEFAULT_REMINDER_WITH_FORMS_SUBJECT = "Appointment reminder, and a form to complete"
+
+export const DEFAULT_REMINDER_WITH_FORMS_MESSAGE = `Dear {client_first_name},
+
+This is a quick reminder that you have an appointment with {practitioner_name} on {appointment_date} at {appointment_time}.
+
+Before then, please complete {outstanding_forms}. It takes about 2 minutes.
+
+{questionnaire_link}
+
+This link expires on {expiry_date}.
+
+This appointment location is {appointment_location}.
+
+If you have any issues, please do not hesitate to contact us.
+
+Yours Sincerely,
+
+{practitioner_name}
+{practice_name}`
+
 /** Battery codes requested when sending the Welcome email (IN.4b). */
 export const WELCOME_SEND_ASSESSMENT_CODES = ["INTAKE"] as const
 
@@ -52,6 +80,7 @@ export const SYSTEM_LINK_TEMPLATE_KEYS: string[] = [
   "diagnostic_battery",
   BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY,
   WELCOME_TEMPLATE_KEY,
+  REMINDER_WITH_FORMS_TEMPLATE_KEY,
 ]
 
 export const NO_ACTION_BUTTON_TEMPLATE_KEYS: string[] = [
@@ -67,10 +96,12 @@ export const PROTECTED_TEMPLATE_KEYS: string[] = [
   "diagnostic_battery",
   BACKGROUND_QUESTIONNAIRE_TEMPLATE_KEY,
   WELCOME_TEMPLATE_KEY,
+  REMINDER_WITH_FORMS_TEMPLATE_KEY,
 ]
 
 export const EXCLUDED_FROM_MANUAL_SEND_TEMPLATE_KEYS: string[] = [
   "appointment_reminder",
+  REMINDER_WITH_FORMS_TEMPLATE_KEY,
   "pre_session_questionnaire",
   "post_session",
 ]
@@ -97,6 +128,7 @@ export type EmailVariableAvailability =
   | "always"
   | "action_button"
   | "appointment_context"
+  | "forms_reminder"
 
 export type EmailTemplateVariableChip = {
   variable: string
@@ -171,6 +203,14 @@ export const EMAIL_TEMPLATE_VARIABLE_CHIPS: EmailTemplateVariableChip[] = [
       "A complete phrase describing where the appointment takes place — 'in person at [address]' for face-to-face appointments, or a note about the online session for online appointments. Designed for sentences like 'This appointment is {appointment_location}.'",
     example: "in person at 12 Junction Street, Woollahra NSW 2027",
     availability: "appointment_context",
+  },
+  {
+    variable: "{outstanding_forms}",
+    label: "Outstanding forms",
+    description:
+      "What the client still has to complete: a short intake form, the practice agreement, or both. Only in the Appointment Reminder with Forms.",
+    example: "a short intake form and the practice agreement",
+    availability: "forms_reminder",
   },
 ]
 

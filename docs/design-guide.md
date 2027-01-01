@@ -90,6 +90,7 @@
 | Long lists: search, filters, Show more | `FindList`, `FilterRow` and `ListMore` in `components/shared/record-list/`; each list in `lib/lists/find-lists.ts` | LS-7 | `lib/ui/record-list-guard.selftest.ts`, `components/shared/record-list/find-list.dom.selftest.tsx`, `lib/lists/find-lists.db.selftest.ts` |
 | Professional's name | `professionalName` in `lib/client-background/professionals.ts` | TX-8 | `lib/clients/client-name-guard.selftest.ts` (fails by default) |
 | Onboarding card, Agreement needed, Open here | `components/onboarding/`; rules `lib/onboarding/steps.ts`; before a new note `lib/onboarding/note-gate.ts` | CP-13, CP-14 | `lib/onboarding/steps.selftest.ts`, `lib/onboarding/onboarding.db.selftest.ts` |
+| What a client still has to complete | `loadFormsLeft` in `lib/onboarding/forms-left.ts` | CP-15 | `lib/email/send-email.db.selftest.ts` |
 | Notifications | `loadNotices` and `noticeSeen` in `lib/onboarding/notices.ts` | PG-11 | `lib/onboarding/onboarding.db.selftest.ts` |
 | Communications history, sent and received | `loadCommunications` in `lib/communications/load.ts`; its list `communicationHistory`; `EmailPanel` | PG-12 | `lib/communications/communications.db.selftest.ts`, `lib/ui/communications-guard.selftest.ts` |
 | Is it this practice's? | `missingFromPractice` in `lib/practice/in-practice.ts` | PV-13 | `lib/practice/in-practice-guard.selftest.ts`, `lib/lists/find-lists.db.selftest.ts` |
@@ -512,6 +513,9 @@ What clients see (assessment links and, later, the pre-session form) is calm, pl
     - **Send to client** and **Open here** are one part, `SendOrOpenHere`, used by the panel, the Onboarding card and the Agreement card.
     - **Open here** is for the client to use the practitioner's device. It signs the practitioner out of that device first, and if that fails nothing is opened. The app's other tabs close, and Back leads to the sign-in page. The thank-you page asks for the device back, and signing in returns to the appointment or client (`lib/onboarding/hand-back.ts`). Only `/api/assessments/open-here` does this.
     - **Start without the agreement** is for one note only, and is in the audit log. The appointment goes on saying Agreement: Needed.
+- **CP-15 The reminder carries what is left.** Two days before an appointment the client gets one email. While their intake or agreement is still to come it is the "Appointment Reminder with Forms", with a fresh link that lasts 7 days and says what is left. Otherwise it is the ordinary Appointment Reminder. If the link can't be made, the ordinary one still goes.
+    - `loadFormsLeft` in `lib/onboarding/forms-left.ts` decides what is left. Open here and the Agreement needed panel ask it too, so they can't disagree.
+    - Opting out of reminders stops both. Both are templates in Settings (protected).
 ## 11. Assessments and results (AS)
 
 Every assessment, client or practitioner, is data in the database, filled in on the shared form and shown on the shared results view.
@@ -1062,6 +1066,7 @@ One row per change to the guide, newest first. Retired rules are recorded here a
 
 | Date | Rules | Change | Agreed in |
 | --- | --- | --- | --- |
+| 1 Jan 2027 | CP-15 | The reminder 2 days before carries a fresh link while the intake or agreement is still to come (migration 0121) | IN.4d |
 | 1 Jan 2027 | PG-12, PG-11 | One communications history: sent and received together, for the practice and on each client's page. Notifications are its new ones, with See all | CM.1 |
 | 1 Jan 2027 | CP-13, CP-14, PG-11 | The Onboarding card; the agreement comes before the session note, with Send to client, Open here and Start without the agreement; Notifications on Home (migration 0120) | IN.4c |
 | 1 Jan 2027 | TX-5, LS-8 | Every title has capitals, on screen and in PDFs, written by one function. Everything else stays in sentence case. Replaces sentence case for headings | TT.1 |

@@ -10,6 +10,9 @@ export const CLIENT_THANK_YOU_HEADING = "Thank you"
 export const CLIENT_THANK_YOU_LINE_1 = "Your answers have been submitted."
 export const CLIENT_THANK_YOU_LINE_2 = "You can close this page now."
 
+/** On the practitioner's own device (CP-14). */
+export const CLIENT_THANK_YOU_HAND_BACK = "Please hand the device back."
+
 export type ClientThankYouContent = {
   practiceName: string
   heading: string
@@ -17,12 +20,12 @@ export type ClientThankYouContent = {
   line2: string
 }
 
-export function clientThankYouContent(practiceName: string): ClientThankYouContent {
+export function clientThankYouContent(practiceName: string, onTheirDevice = false): ClientThankYouContent {
   return {
     practiceName: practiceName.trim(),
     heading: CLIENT_THANK_YOU_HEADING,
     line1: CLIENT_THANK_YOU_LINE_1,
-    line2: CLIENT_THANK_YOU_LINE_2,
+    line2: onTheirDevice ? CLIENT_THANK_YOU_HAND_BACK : CLIENT_THANK_YOU_LINE_2,
   }
 }
 

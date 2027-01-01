@@ -128,6 +128,7 @@ Shared mutations that span multiple routes may live under `lib/actions/`.
 
 - Pages are Server Components by default; `"use client"` only at interactive boundaries.
 - Titles: write them in sentence case; the shared parts add the capitals with `titleWords` (TX-5). A typed name goes in as `asTyped(name)`.
+- A client filling something in on the practitioner's device: only through `SendOrOpenHere` and `/api/assessments/open-here`, which signs the practitioner out first (CP-14).
 - Links: `Link` from `components/shared/page-link.tsx`, never `next/link`. It keeps the page in place when a side panel opens (PN-2).
 - What a side panel shows comes from the page underneath (PN-9): `components/shared/panel-place.tsx`. Never a setting on a record or a page.
 - Shell/headers: `AppShell`, `PageHeader`. Not found, failed and loading: `components/shared/page-message/` (PG-10); a new folder with pages below it needs the one-line `loading.tsx`.

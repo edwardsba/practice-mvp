@@ -98,3 +98,23 @@ export async function emailedTimes(
     )
     .orderBy(desc(auditEvents.createdAt))
 }
+
+/** True when this was recorded about this very record, such as a note started without the agreement. */
+export async function wasRecorded(
+  tx: Pick<AuditTx, "select">,
+  wanted: { practiceId: string; clientId: string; entityId: string; eventType: AuditRecord["eventType"] }
+): Promise<boolean> {
+  const [found] = await tx
+    .select({ auditEventId: auditEvents.auditEventId })
+    .from(auditEvents)
+    .where(
+      and(
+        eq(auditEvents.practiceId, wanted.practiceId),
+        eq(auditEvents.clientId, wanted.clientId),
+        eq(auditEvents.entityId, wanted.entityId),
+        eq(auditEvents.eventType, wanted.eventType)
+      )
+    )
+    .limit(1)
+  return Boolean(found)
+}

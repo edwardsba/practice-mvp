@@ -72,6 +72,7 @@ const RECORDED_ELSEWHERE: Record<string, string> = {
   "lib/assessments/battery.ts markBatteryInProgress": "upkeep: how far a battery has got",
   "lib/assessments/evaluate-triggers.ts evaluateAndAppendTriggers":
     "upkeep: the order of a battery's links; each added assessment is recorded",
+  "lib/onboarding/notices.ts noticeSeen": "upkeep: what has left Notifications; opening the result is recorded by its page",
   "lib/assessments/client-link-session-store.ts endClientLinkSession":
     "upkeep: a client's link session ends",
 }

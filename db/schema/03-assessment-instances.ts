@@ -22,6 +22,8 @@ export const assessmentInstances = pgTable('assessment_instances', {
   carriedResponsesJson: jsonb('carried_responses_json'),
   assignedAt: timestamp('assigned_at', { withTimezone: true }).notNull().defaultNow(),
   submittedAt: timestamp('submitted_at', { withTimezone: true }),
+  /** When what the client sent in was first opened. Until then it is in Notifications (PG-11). */
+  noticeSeenAt: timestamp('notice_seen_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

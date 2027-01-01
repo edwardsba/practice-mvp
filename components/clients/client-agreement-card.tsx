@@ -1,40 +1,24 @@
 "use client"
 
-import { useState } from "react"
-
 import { SectionCard } from "@/components/shared/section-card"
 import { DocumentPreview, PreviousVersions } from "@/components/shared/document"
-import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
-import { Button, ButtonRow } from "@/components/shared/buttons"
+import { SendOrOpenHere, type OutstandingSend } from "@/components/onboarding/send-or-open-here"
 import { StatusBadge } from "@/components/ui/status-badge"
 import type { AgreementCardModel } from "@/lib/agreement/card-state"
 import type { DocumentVersion } from "@/lib/documents/kinds"
-import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
-import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
 import { AGREEMENT_STATUS_CONFIG } from "@/lib/status"
 
 export function ClientAgreementCard({
   model,
-  practiceId,
   clientId,
-  clientEmail,
-  practitionerProfileId,
-  templateVariables,
-  agreementChips,
+  outstanding,
   previousAgreements,
 }: {
   model: AgreementCardModel
-  practiceId: string
   clientId: string
-  clientEmail: string | null
-  practitionerProfileId: string
-  templateVariables: QuestionnaireEmailTemplateVariables | null
-  /** Full send chips with only AGREEMENT selected. */
-  agreementChips: BatteryAssessmentChip[]
+  outstanding: OutstandingSend
   previousAgreements: DocumentVersion[]
 }) {
-  const [sendOpen, setSendOpen] = useState(false)
-
   return (
     <>
       <SectionCard
@@ -68,17 +52,7 @@ export function ClientAgreementCard({
               {model.secondaryLine}
             </p>
           ) : null}
-          <ButtonRow
-            secondary={
-              <>
-                {model.showSend ? (
-                  <Button kind="secondary" type="button" onClick={() => setSendOpen(true)}>
-                    Send agreement
-                  </Button>
-                ) : null}
-              </>
-            }
-          />
+          {model.showSend ? <SendOrOpenHere clientId={clientId} outstanding={outstanding} /> : null}
         </div>
       </SectionCard>
 
@@ -88,20 +62,6 @@ export function ClientAgreementCard({
         clientId={clientId}
         versions={previousAgreements}
       />
-
-      {templateVariables ? (
-        <SendEmailPanel
-          kind="communication"
-          open={sendOpen}
-          onOpenChange={setSendOpen}
-          practiceId={practiceId}
-          clientId={clientId}
-          clientEmail={clientEmail}
-          practitionerProfileId={practitionerProfileId}
-          templateVariables={templateVariables}
-          defaultAssessments={agreementChips}
-        />
-      ) : null}
     </>
   )
 }

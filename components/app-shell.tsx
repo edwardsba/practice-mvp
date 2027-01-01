@@ -1,6 +1,7 @@
 import { Link } from "@/components/shared/page-link"
 
 import { AppNav } from "@/components/app-nav"
+import { ClosedWhenHandedOver } from "@/components/shared/leaving"
 import { PanelHost } from "@/components/shared/record-panel/panel-host"
 
 /** The app's name, menu and grey page, down to the bottom of the screen. */
@@ -29,6 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <AppFrame>{children}</AppFrame>
       <PanelHost />
+      <ClosedWhenHandedOver />
     </>
   )
 }

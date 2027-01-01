@@ -66,8 +66,18 @@ export const ASQ_STATUS_CONFIG: Record<string, StatusConfig> = {
 }
 
 export const AGREEMENT_STATUS_CONFIG: Record<string, StatusConfig> = {
-  needed: { label: "Agreement needed", variant: "warning" },
+  needed: { label: "Needed", variant: "warning" },
   accepted: { label: "Accepted", variant: "success" },
+}
+
+/** Each step of the Onboarding card (CP-13). */
+export const ONBOARDING_STATUS_CONFIG: Record<string, StatusConfig> = {
+  sent: { label: "Sent", variant: "success" },
+  completed: { label: "Completed", variant: "success" },
+  not_sent: { label: "Not sent", variant: "warning" },
+  waiting: { label: "Waiting", variant: "warning" },
+  link_ended: { label: "Link ended", variant: "warning" },
+  needed: { label: "Needed", variant: "warning" },
 }
 
 /** Active is green. Inactive is grey. Used for types, fees, templates and definitions. */

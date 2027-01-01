@@ -18,6 +18,7 @@ import {
   countOutstandingReports,
   loadTodaysAppointments,
 } from "@/lib/dashboard/load"
+import { loadNotices } from "@/lib/onboarding/notices"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatTime } from "@/lib/dates/format"
@@ -32,12 +33,14 @@ export default async function DashboardPage() {
     missingNotesCount,
     clientsWithoutAppointmentCount,
     profile,
+    notices,
   ] = await Promise.all([
     loadTodaysAppointments(context.practiceId),
     countOutstandingReports(context.practiceId),
     countAppointmentsMissingFinalisedNote(context.practiceId),
     countActiveClientsWithoutUpcomingAppointment(context.practiceId),
     getPractitionerProfile(),
+    loadNotices(context.practiceId),
   ])
 
   const firstNameForGreeting =
@@ -51,6 +54,24 @@ export default async function DashboardPage() {
       <PageBody page="/dashboard">
         <PageHeader page="/dashboard" title={asTyped(welcomeHeading)} />
         <>
+          {notices.length > 0 ? (
+            <SectionCard title="Notifications">
+              <RecordList
+                page="/dashboard"
+                empty={emptyList("notifications")}
+                columns={[
+                  { id: "client", label: "Client", part: "name" },
+                  { id: "what", label: "What", part: "fact" },
+                  { id: "when", label: "When", part: "fact" },
+                ]}
+                items={notices.map((notice) => ({
+                  key: notice.id,
+                  href: notice.href,
+                  cells: { client: notice.clientName, what: notice.words, when: notice.sentIn },
+                }))}
+              />
+            </SectionCard>
+          ) : null}
           <SectionCard title="Today's appointments">
             <p className="text-sm text-muted-foreground">
               {formatCalendarPeriodLabel("day", todayDateString())}

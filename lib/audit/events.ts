@@ -68,6 +68,8 @@ export const AUDIT_EVENTS = {
   "assessment_link.created": ["assessment_access_link"],
   "assessment_link.opened": ["assessment_access_link"],
   "assessment_link.invalid": ["assessment_access_link"],
+  // The client filled it in on the practitioner's own device.
+  "assessment_link.opened_here": ["assessment_access_link"],
   "battery.created": ["battery_instance", "assessment_access_link"],
   "diagnostic_battery.created": ["diagnostic_battery_instance"],
   "diagnostic_battery.assessment_added": ["diagnostic_battery_instance"],
@@ -77,6 +79,8 @@ export const AUDIT_EVENTS = {
   // Session notes, reports and plans
   "session_note.viewed": ["session_note"],
   "session_note.created": ["session_note"],
+  // Chosen in the Agreement needed panel, for this note only.
+  "session_note.started_without_agreement": ["session_note"],
   "session_note.updated": ["session_note"],
   "session_note.finalised": ["session_note"],
   "session_note.version_created": ["session_note"],

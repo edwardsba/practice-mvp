@@ -4,6 +4,7 @@ import { startTransition, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { afterBack, clearHistoryGuard, guardHistory, isGuarded } from "@/components/shared/leaving/history-guard"
+import { tellOtherTabs } from "@/components/shared/leaving/handed-over"
 import { useAskAgain } from "@/components/shared/leaving/shown-again"
 import {
   countUnsavedAgain,
@@ -85,6 +86,16 @@ export function usePageMove() {
       refresh() {
         askAgain()
         router.refresh()
+      },
+      /**
+       * The client takes this device, and the practitioner is signed out of it (CP-14). A full
+       * load, in place of this page, so nothing of the app is left behind in the tab.
+       */
+      async handOver(href: string) {
+        letUnsavedGo()
+        await clearHistoryGuard()
+        tellOtherTabs()
+        window.location.replace(href)
       },
       /** The same page, with a tidier address. Nothing on it is left. */
       samePage(href: string) {

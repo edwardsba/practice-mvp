@@ -12,6 +12,7 @@ import { recordView } from "@/lib/audit/record-opened"
 import { loadResultPage } from "@/lib/assessments/load-result-page"
 import { requirePractitionerContext } from "@/lib/auth"
 import { formatDate } from "@/lib/dates/format"
+import { noticeSeen } from "@/lib/onboarding/notices"
 
 /**
  * One layout for every result (AT-23): details, Summary, Instructions, answers. What each
@@ -37,6 +38,7 @@ export default async function AssessmentResultDetailPage({
     entityType: "assessment_result",
     entityId: resultId,
   })
+  noticeSeen(context, { clientId, resultId })
 
   return (
     <AppShell>

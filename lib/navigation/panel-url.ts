@@ -119,6 +119,23 @@ export function readBackground(current: URLSearchParams): { clientId: string } |
   return current.get("panel") === BACKGROUND && clientId ? { clientId } : null
 }
 
+const AGREEMENT_NEEDED = "agreement-needed"
+
+/** Asks what to do about the agreement before a session note is started (CP-14). */
+export function agreementNeededHref(pathname: string, clientId: string, appointmentId: string | null): string {
+  const params = new URLSearchParams({ panel: AGREEMENT_NEEDED, client_id: clientId })
+  if (appointmentId) params.set("for_new", appointmentId)
+  return withQuery(pathname, params)
+}
+
+export function readAgreementNeeded(
+  current: URLSearchParams
+): { clientId: string; appointmentId: string | null } | null {
+  const clientId = current.get("client_id")
+  if (current.get("panel") !== AGREEMENT_NEEDED || !clientId) return null
+  return { clientId, appointmentId: current.get("for_new") }
+}
+
 function stripPanel(current: Query): URLSearchParams {
   const params = new URLSearchParams(typeof current === "string" ? current : current?.toString())
   for (const key of PANEL_ONLY_KEYS) params.delete(key)

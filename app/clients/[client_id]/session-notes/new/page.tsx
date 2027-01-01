@@ -14,6 +14,8 @@ import { formatDateWithWeekday } from "@/lib/dates/format"
 import { loadDocumentPage } from "@/lib/documents/documents"
 import { newDocumentPage } from "@/lib/documents/kinds"
 import { isUuid } from "@/lib/is-uuid"
+import { agreementNeededHref } from "@/lib/navigation/panel-url"
+import { noteWaitsForAgreement } from "@/lib/onboarding/note-gate"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { loadSessionNoteForPractice, type SessionNoteRow } from "@/lib/session-notes/load"
 import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
@@ -53,6 +55,11 @@ export default async function NewSessionNotePage({
   // interrupts the typing. Any other note, or one that is finalised, opens on its own page.
   const saved = "opens" in loaded ? await savedHere(loaded.opens, id, context.practiceId) : null
   if ("opens" in loaded && !saved) redirect(`/session-notes/${loaded.opens}`)
+  // The one place every new note comes through, however it was asked for (CP-14).
+  if (!saved && (await noteWaitsForAgreement(clientId, id, context.practiceId))) {
+    const under = appointmentId ? `/appointments/${appointmentId}` : `/clients/${clientId}/session-notes`
+    redirect(agreementNeededHref(under, clientId, appointmentId))
+  }
   const note = saved ? saved.note : (loaded as { note: SessionNoteRow }).note
   const page = saved ? saved.page : newDocumentPage("session_note", start)
   // Results from before the session show here already, so opening it is recorded.

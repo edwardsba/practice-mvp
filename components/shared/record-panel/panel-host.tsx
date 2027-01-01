@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { usePageMove } from "@/components/shared/leaving"
 import {
   readAddAssessment,
+  readAgreementNeeded,
   readBackground,
   readPanel,
   readStart,
@@ -26,6 +27,10 @@ const AddAssessmentPanel = dynamic(() =>
 
 const BackgroundPanel = dynamic(() =>
   import("@/components/client-background/background-panel").then((file) => file.BackgroundPanel)
+)
+
+const AgreementNeededPanel = dynamic(() =>
+  import("@/components/onboarding/agreement-needed-panel").then((file) => file.AgreementNeededPanel)
 )
 
 /**
@@ -61,6 +66,8 @@ function PanelFromAddress() {
   if (adding) return <AddAssessmentPanel key={JSON.stringify(adding)} {...adding} onClose={close} />
   const background = readBackground(searchParams)
   if (background) return <BackgroundPanel key={background.clientId} {...background} onClose={close} />
+  const agreement = readAgreementNeeded(searchParams)
+  if (agreement) return <AgreementNeededPanel key={JSON.stringify(agreement)} {...agreement} onClose={close} />
   if (!panel) return null
 
   const recordType = recordTypeOf(panel.record)

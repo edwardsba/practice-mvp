@@ -17,6 +17,10 @@ import {
   LongTextValue,
   ValueLink,
 } from "@/components/shared/details"
+import { OnboardingCard } from "@/components/onboarding/onboarding-card"
+import type { OutstandingSend } from "@/components/onboarding/send-or-open-here"
+import { loadOnboarding } from "@/lib/onboarding/load"
+import { noticeSeen } from "@/lib/onboarding/notices"
 import { agreementCardModel } from "@/lib/agreement/card-state"
 import {
   clientNeedsAgreement,
@@ -145,6 +149,7 @@ export default async function ClientDetailPage({
     needsAgreement,
     previousAgreements,
     crisisPlanId,
+    onboarding,
   ] =
     await Promise.all([
       loadCurrentAgreementVersion(context.practiceId),
@@ -152,7 +157,9 @@ export default async function ClientDetailPage({
       clientNeedsAgreement(clientId, context.practiceId),
       loadPreviousAgreements(clientId, context.practiceId),
       findClientPlan("crisis_plan", clientId, context.practiceId),
+      loadOnboarding(clientId, context.practiceId),
     ])
+  noticeSeen(context, { clientId, agreement: true })
   const agreementCard = agreementCardModel(
     currentAgreement
       ? {
@@ -170,10 +177,13 @@ export default async function ClientDetailPage({
         }
       : null,
   )
-  const agreementSendChips = sendSetup.defaultAssessments.map((chip) => ({
-    ...chip,
-    selected: chip.code.toUpperCase() === "AGREEMENT",
-  }))
+  const outstanding = (codes: readonly string[]): OutstandingSend => ({
+    send,
+    codes,
+    // The welcome email is about a session, so it needs one to be booked.
+    welcomeFor:
+      codes.includes("INTAKE") && !onboarding?.welcomeSent ? (nextAppointment?.appointmentId ?? null) : null,
+  })
 
   let emergencyContacts: Awaited<ReturnType<typeof loadEmergencyContacts>> = []
   try {
@@ -218,6 +228,14 @@ export default async function ClientDetailPage({
         />
 
         <>
+          {onboarding ? (
+            <OnboardingCard
+              clientId={clientId}
+              onboarding={onboarding}
+              outstanding={outstanding(onboarding.codes)}
+              intakeResultId={onboarding.intakeResultId}
+            />
+          ) : null}
           <ClientSummaryPanel
             clientId={clientId}
             clientEmail={sendSetup.clientEmail}
@@ -286,15 +304,11 @@ export default async function ClientDetailPage({
             identity={background?.demographics.identity ?? emptyIdentity()}
           />
 
-          {agreementCard ? (
+          {agreementCard && !(onboarding && agreementCard.accepted === null) ? (
             <ClientAgreementCard
               model={agreementCard}
-              practiceId={context.practiceId}
               clientId={clientId}
-              clientEmail={client.email?.trim() || null}
-              practitionerProfileId={context.practitionerProfileId}
-              templateVariables={questionnaireTemplateVariables}
-              agreementChips={agreementSendChips}
+              outstanding={outstanding(["AGREEMENT"])}
               previousAgreements={previousAgreements}
             />
           ) : null}

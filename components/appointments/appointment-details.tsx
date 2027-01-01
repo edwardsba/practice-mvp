@@ -28,6 +28,8 @@ import {
 } from "@/lib/appointments/constants"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import type { getAppointmentDetails } from "@/lib/actions/appointments"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { AGREEMENT_STATUS_CONFIG } from "@/lib/status"
 import { WELCOME_TEMPLATE_KEY } from "@/lib/email/templates"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDate, formatDateTime, formatDateTimeWithWeekday } from "@/lib/dates/format"
@@ -137,6 +139,12 @@ export function AppointmentDetails({
                 appointment.appointmentTime,
               )}
             />
+            {details.needsAgreement ? (
+              <DetailLine
+                label="Agreement"
+                value={<StatusBadge status="needed" statusMap={AGREEMENT_STATUS_CONFIG} />}
+              />
+            ) : null}
             <DetailLine
               label="Mode"
               value={

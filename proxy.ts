@@ -1,5 +1,8 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+
+import { handBackCookie, HAND_BACK_COOKIE, handBackPlace } from "@/lib/onboarding/hand-back"
+
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
   const supabase = createServerClient(
@@ -46,6 +49,17 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = "/dashboard"
     return NextResponse.redirect(url)
+  }
+  // Signed in again after a client used this device: back to where they were (CP-14).
+  const handBack = user && pathname === "/dashboard" ? request.cookies.get(HAND_BACK_COOKIE) : undefined
+  if (handBack) {
+    const url = request.nextUrl.clone()
+    url.pathname = handBackPlace(handBack.value) ?? "/dashboard"
+    url.search = ""
+    const response = NextResponse.redirect(url)
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie))
+    response.cookies.set(handBackCookie("", 0))
+    return response
   }
   return supabaseResponse
 }

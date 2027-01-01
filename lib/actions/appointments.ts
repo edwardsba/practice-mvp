@@ -10,6 +10,7 @@ import {
   loadAppointmentEmailTemplateVariables,
   welcomeEmailSentAt,
 } from "@/lib/appointments/first-appointment"
+import { clientNeedsAgreement } from "@/lib/agreement/load"
 import { loadAppointmentForPractice } from "@/lib/appointments/load"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -39,13 +40,14 @@ export async function getAppointmentDetails(appointmentId: string) {
   ])
   if (!appointment) return null
 
-  const [isFirstAppointment, welcomeSentAt, emailContext] = await Promise.all([
+  const [isFirstAppointment, welcomeSentAt, emailContext, needsAgreement] = await Promise.all([
     isClientsFirstAppointment(appointmentId, context.practiceId),
     welcomeEmailSentAt(appointment.clientId, context.practiceId),
     getQuestionnaireEmailContext(
       context.practiceId,
       appointment.practitionerProfileId
     ),
+    clientNeedsAgreement(appointment.clientId, context.practiceId),
   ])
 
   const templateVariables = emailContext
@@ -63,6 +65,7 @@ export async function getAppointmentDetails(appointmentId: string) {
     linkedSessionNote,
     isFirstAppointment,
     welcomeEmailSentAt: welcomeSentAt,
+    needsAgreement,
     practiceId: context.practiceId,
     practitionerProfileId: context.practitionerProfileId,
     templateVariables,

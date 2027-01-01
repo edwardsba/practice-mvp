@@ -9,6 +9,7 @@ import {
   readAddAssessment,
   readAgreementNeeded,
   readBackground,
+  readEmail,
   readPanel,
   readStart,
   withoutPanel,
@@ -31,6 +32,10 @@ const BackgroundPanel = dynamic(() =>
 
 const AgreementNeededPanel = dynamic(() =>
   import("@/components/onboarding/agreement-needed-panel").then((file) => file.AgreementNeededPanel)
+)
+
+const EmailPanel = dynamic(() =>
+  import("@/components/communications/email-panel").then((file) => file.EmailPanel)
 )
 
 /**
@@ -68,6 +73,8 @@ function PanelFromAddress() {
   if (background) return <BackgroundPanel key={background.clientId} {...background} onClose={close} />
   const agreement = readAgreementNeeded(searchParams)
   if (agreement) return <AgreementNeededPanel key={JSON.stringify(agreement)} {...agreement} onClose={close} />
+  const email = readEmail(searchParams)
+  if (email) return <EmailPanel key={email.communicationId} {...email} onClose={close} />
   if (!panel) return null
 
   const recordType = recordTypeOf(panel.record)

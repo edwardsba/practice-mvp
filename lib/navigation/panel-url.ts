@@ -136,6 +136,21 @@ export function readAgreementNeeded(
   return { clientId, appointmentId: current.get("for_new") }
 }
 
+const EMAIL = "email"
+
+/** Opens one email from the Communications list over `pathname`, to read (PG-12). */
+export function emailHref(pathname: string, communicationId: string, current?: Query): string {
+  const params = stripPanel(current)
+  params.set("panel", EMAIL)
+  params.set("id", communicationId)
+  return withQuery(pathname, params)
+}
+
+export function readEmail(current: URLSearchParams): { communicationId: string } | null {
+  const communicationId = current.get("id")
+  return current.get("panel") === EMAIL && communicationId ? { communicationId } : null
+}
+
 function stripPanel(current: Query): URLSearchParams {
   const params = new URLSearchParams(typeof current === "string" ? current : current?.toString())
   for (const key of PANEL_ONLY_KEYS) params.delete(key)

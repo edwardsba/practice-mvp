@@ -127,7 +127,7 @@ function jsxHasChildNamed(
 const HEADER_IMPORT = /(?:^|\/)page-header(?:\/index|\/page-header)?$/
 const PLACE_IMPORT = /(?:^|\/)panel-place$/
 /** One address opens each of these, wherever it is asked for. */
-const HOSTED_PANELS = /(?:^|\/)(?:background-panel|add-assessment-panel)$/
+const HOSTED_PANELS = /(?:^|\/)(?:background-panel|add-assessment-panel|agreement-needed-panel|email-panel)$/
 
 /** PN-9: what a panel shows is worked out from the page underneath, never set by a record or a page. */
 function placeHits(rel: string, parsed: ReturnType<typeof parseSource>): string[] {

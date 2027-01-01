@@ -28,7 +28,7 @@ const MAIL_CLIENT = "lib/email/resend.ts"
 
 /** The only files that may name the table of kept emails. None but the sender adds to it. */
 const READS_COPIES: Record<string, string> = {
-  "lib/communications/load.ts": "lists them on the Communications page",
+  "lib/communications/load.ts": "the one communications history (PG-12)",
   "lib/documents/documents.ts": "says who has each version of a document",
   "lib/appointments/first-appointment.ts": "asks whether a Welcome email went",
   "lib/appointments/cascade-delete.ts": "unlinks a deleted appointment's questionnaire",

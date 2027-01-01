@@ -4,41 +4,15 @@ import { usePageMove } from "@/components/shared/leaving"
 import { PageHeader } from "@/components/shared/page-header"
 
 import { useState } from "react"
-import { createPortal } from "react-dom"
 
 import { CommunicationPreferencesCard } from "@/app/clients/[client_id]/communication-preferences-card"
-import { emptyList } from "@/lib/ui/message-words"
-import {
-  DetailLine,
-  DetailList,
-  EmptyValue,
-  LongTextValue,
-} from "@/components/shared/details"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
-import { RecordList } from "@/components/shared/record-list"
-import { StatusBadge } from "@/components/ui/status-badge"
-import { COMMUNICATION_STATUS_CONFIG } from "@/lib/status"
-import { statusColours } from "@/lib/ui/status-colours"
+import { FindList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
-import { SidePanel } from "@/components/shared/side-panel"
 import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
-import { emailTypeName, emailWordsForScreen } from "@/lib/email/email-types"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
-import { formatDate, formatDateTime } from "@/lib/dates/format"
+import type { FoundList } from "@/lib/lists/find-lists"
 import { asTyped } from "@/lib/ui/title-words"
-
-type CommunicationRow = {
-  communicationId: string
-  sentAt: string
-  templateType: string
-  toEmail: string
-  ccEmail: string | null
-  bccEmail: string | null
-  subject: string
-  messageText: string | null
-  status: string
-  errorMessage: string | null
-}
 
 export function CommunicationsPageClient({
   clientId,
@@ -48,7 +22,7 @@ export function CommunicationsPageClient({
   practitionerProfileId,
   templateVariables,
   defaultAssessments,
-  emails,
+  first,
   preferences,
 }: {
   clientId: string
@@ -58,7 +32,7 @@ export function CommunicationsPageClient({
   practitionerProfileId: string
   templateVariables: QuestionnaireEmailTemplateVariables | null
   defaultAssessments: BatteryAssessmentChip[]
-  emails: CommunicationRow[]
+  first: FoundList
   preferences: {
     commsOptOut: boolean
     reminderOptOut: boolean
@@ -70,8 +44,6 @@ export function CommunicationsPageClient({
 }) {
   const move = usePageMove()
   const [sendModalOpen, setSendModalOpen] = useState(false)
-  const [selectedCommunication, setSelectedCommunication] =
-    useState<CommunicationRow | null>(null)
 
   return (
     <>
@@ -80,7 +52,7 @@ export function CommunicationsPageClient({
         data={{ clientId, clientName }}
         kicker="Communications"
         title={asTyped(clientName)}
-        summary={`${emails.length} communication${emails.length === 1 ? "" : "s"}`}
+        summary={`${first.total} communication${first.total === 1 ? "" : "s"}`}
         action={
           <ButtonRow
             main={
@@ -94,121 +66,7 @@ export function CommunicationsPageClient({
 
       <CommunicationPreferencesCard clientId={clientId} preferences={preferences} />
 
-      <RecordList
-        page="/clients/[client_id]/communications"
-        empty={emptyList("communications")}
-        columns={[
-          { id: "date", label: "Date", part: "name" },
-          { id: "type", label: "Type", part: "fact" },
-          { id: "to", label: "To", part: "hidden" },
-          { id: "subject", label: "Subject", part: "hidden" },
-          { id: "status", label: "Status", part: "status" },
-        ]}
-        items={emails.map((communication) => ({
-          key: communication.communicationId,
-          onOpen: () => setSelectedCommunication(communication),
-          cells: {
-            date: formatDateTime(communication.sentAt),
-            type: emailTypeName(communication.templateType),
-            to: communication.toEmail,
-            subject: communication.subject,
-            status: {
-              status: communication.status,
-              statusMap: COMMUNICATION_STATUS_CONFIG,
-            },
-          },
-        }))}
-      />
-
-      {selectedCommunication && typeof document !== "undefined"
-        ? createPortal(
-            <SidePanel
-              title={`Communication — ${formatDate(selectedCommunication.sentAt)}`}
-              onDismiss={() => setSelectedCommunication(null)}
-              footer={
-                <ButtonRow
-                  main={
-                    <Button kind="secondary" type="button" onClick={() => setSelectedCommunication(null)}>
-                      Close
-                    </Button>
-                  }
-                />
-              }
-            >
-              <div>
-                <DetailList>
-                  <DetailLine
-                    label="Type"
-                    value={emailTypeName(
-                      selectedCommunication.templateType
-                    )}
-                  />
-                  <DetailLine
-                    label="Date"
-                    value={formatDateTime(selectedCommunication.sentAt)}
-                  />
-                  <DetailLine
-                    label="Status"
-                    value={
-                      <StatusBadge
-                        status={selectedCommunication.status}
-                        statusMap={COMMUNICATION_STATUS_CONFIG}
-                      />
-                    }
-                  />
-                  <DetailLine
-                    label="To"
-                    value={
-                      selectedCommunication.toEmail?.trim() ? (
-                        selectedCommunication.toEmail
-                      ) : (
-                        <EmptyValue />
-                      )
-                    }
-                  />
-                  {selectedCommunication.ccEmail?.trim() ? (
-                    <DetailLine label="CC" value={selectedCommunication.ccEmail} />
-                  ) : null}
-                  {selectedCommunication.bccEmail?.trim() ? (
-                    <DetailLine label="BCC" value={selectedCommunication.bccEmail} />
-                  ) : null}
-                  <DetailLine
-                    label="Subject"
-                    value={
-                      selectedCommunication.subject?.trim() ? (
-                        selectedCommunication.subject
-                      ) : (
-                        <EmptyValue />
-                      )
-                    }
-                  />
-                  <LongTextValue label="Message">
-                    {selectedCommunication.messageText?.trim() ? (
-                      emailWordsForScreen(
-                        selectedCommunication.templateType,
-                        selectedCommunication.messageText
-                      )
-                    ) : (
-                      <EmptyValue />
-                    )}
-                  </LongTextValue>
-                  {selectedCommunication.status === "failed" &&
-                  selectedCommunication.errorMessage?.trim() ? (
-                    <DetailLine
-                      label="Error message"
-                      value={
-                        <span className={statusColours.problem.text}>
-                          {selectedCommunication.errorMessage}
-                        </span>
-                      }
-                    />
-                  ) : null}
-                </DetailList>
-              </div>
-            </SidePanel>,
-            document.body
-          )
-        : null}
+      <FindList first={first} />
 
       {templateVariables ? (
         <SendEmailPanel

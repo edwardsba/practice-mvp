@@ -76,7 +76,7 @@ export function FindList({ first }: { first: FoundList | null }) {
     <div className="space-y-4">
       <ActionWithMessage
         error={asIs ? null : error}
-        control={
+        control={searchWords ? (
           <SearchField
             id="list_search"
             label={searchWords}
@@ -87,7 +87,7 @@ export function FindList({ first }: { first: FoundList | null }) {
               setCount(LIST_SHOWN)
             }}
           />
-        }
+        ) : null}
       />
       {filters ? <FilterRow label={`Which ${things}`} options={filters} value={first.filter} hrefOf={hrefOf} /> : null}
       <div aria-busy={pending || undefined}>

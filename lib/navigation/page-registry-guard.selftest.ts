@@ -218,15 +218,17 @@ function findAppPages(): { rel: string; route: string }[] {
   const live = snapshotBackArrows()
   assert.equal(Object.keys(baseline).length, 56, "baseline must hold 56 routes")
   /** Pages added since. */
-  const added = ["/clients/[client_id]/session-notes/new"]
+  const added = ["/communications", "/clients/[client_id]/session-notes/new"]
   assert.deepEqual(
     Object.keys(live).filter((route) => !(route in baseline)),
     added,
     "a page added since the baseline is listed here"
   )
   for (const route of Object.keys(baseline)) {
+    const now = live[route]
     assert.deepEqual(
-      live[route],
+      // A new list can be gone back to, so only what was there then is compared.
+      now && { ...now, mayGoBackTo: now.mayGoBackTo.filter((from) => !added.includes(from)) },
       baseline[route],
       `${route}: back arrow no longer matches the baseline`
     )

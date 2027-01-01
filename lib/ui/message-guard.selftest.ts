@@ -114,7 +114,7 @@ const LINE_OWNERS = new Set([
 
 const PROBLEM_TEXT_OWNERS = new Set([
   "components/shared/fields/document-text-field.tsx",
-  "app/clients/[client_id]/communications/communications-page-client.tsx",
+  "components/communications/email-panel.tsx",
   "app/clients/[client_id]/communication-preferences-card.tsx",
   "components/shared/details/record-card.tsx",
 ])

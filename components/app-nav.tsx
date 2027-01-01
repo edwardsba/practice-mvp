@@ -37,6 +37,7 @@ const dropdownMenus: NavDropdown[] = [
       { href: "/appointments", label: "All appointments" },
       { href: "/session-notes", label: "All session notes" },
       { href: "/reports", label: "All reports" },
+      { href: "/communications", label: "All communications" },
       { href: "/funding/claims", label: "All claims" },
       { href: "/funding/approvals", label: "All funding approvals" },
       { href: "/contacts/organisations", label: "All organisations" },
@@ -45,6 +46,7 @@ const dropdownMenus: NavDropdown[] = [
       pathname.startsWith("/appointments") ||
       pathname.startsWith("/session-notes") ||
       pathname.startsWith("/reports") ||
+      pathname.startsWith("/communications") ||
       pathname.startsWith("/funding/claims") ||
       pathname.startsWith("/funding/approvals") ||
       pathname.startsWith("/contacts/organisations"),

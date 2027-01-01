@@ -13,7 +13,7 @@ if (typeof window.scrollTo !== "function") {
 }
 
 import assert from "node:assert/strict"
-import { useRef, useState } from "react"
+import { act, useRef, useState } from "react"
 
 import Module from "node:module"
 
@@ -46,6 +46,22 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
       findPickerRow: async (_type: string, id: string) => ({ id, label: "Lee Ng", detail: null }),
     }
   }
+  if (request.includes("communications/open-email")) {
+    return {
+      openEmail: async () => ({
+        sentAt: new Date("2026-12-01T00:00:00.000Z"),
+        templateType: "welcome",
+        toEmail: "lee@example.test",
+        ccEmail: null,
+        bccEmail: null,
+        subject: "Hello",
+        words: "Hello from Pat",
+        status: "sent",
+        errorMessage: null,
+        clientName: "Lee Ng",
+      }),
+    }
+  }
   return load.call(this, request, ...rest)
 }
 
@@ -65,7 +81,6 @@ function footerButtons() {
 }
 
 async function typeInto(selector: string, value: string) {
-  const { act } = await import("react")
   const field = document.querySelector<HTMLInputElement>(`[id="${selector}"]`)
   assert.ok(field, `missing ${selector}`)
   await act(async () => {
@@ -77,7 +92,6 @@ async function typeInto(selector: string, value: string) {
 }
 
 async function pressEnter(selector: string) {
-  const { act } = await import("react")
   const field = document.querySelector<HTMLInputElement>(`[id="${selector}"]`)
   assert.ok(field, `missing ${selector}`)
   const form = field.form
@@ -155,7 +169,6 @@ function PopupOverPanel() {
 }
 
 async function escape() {
-  const { act } = await import("react")
   await act(async () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
   })
@@ -169,7 +182,7 @@ async function main() {
   const { ProfessionalForm } = await import("@/components/contacts/professional-form")
   const { MembershipForm } = await import("@/components/practitioner/membership-form")
   const { ImportSageSrPanel } = await import("@/components/assessments/import-sage-sr-panel")
-  const { CommunicationsPageClient } = await import("@/app/clients/[client_id]/communications/communications-page-client")
+  const { EmailPanel } = await import("@/components/communications/email-panel")
   const { MedicalSupervisionPanel } = await import("@/components/client-background/medical-supervision-panel")
   let savedProfessional = 0
   let close = await show(
@@ -314,51 +327,15 @@ async function main() {
   assert.equal(importClosed, 1, "import closes")
   await close()
 
-  close = await show(
-    <CommunicationsPageClient
-      clientId="c1"
-      clientName="Lee"
-      clientEmail={null}
-      practiceId="p1"
-      practitionerProfileId="pr1"
-      templateVariables={{} as never}
-      defaultAssessments={[]}
-      emails={[
-        {
-          communicationId: "m1",
-          sentAt: "2026-12-01T00:00:00.000Z",
-          templateType: "welcome",
-          toEmail: "lee@example.test",
-          ccEmail: null,
-          bccEmail: null,
-          subject: "Hello",
-          messageText: "Hi",
-          status: "sent",
-          errorMessage: null,
-        },
-      ]}
-      preferences={{
-        commsOptOut: false,
-        reminderOptOut: false,
-        preSessionOptOut: false,
-        postSessionOptOut: false,
-        adminCommsOptOut: false,
-        onlineBookingPermitted: false,
-      }}
-    />,
-  )
-  const row = [...document.querySelectorAll<HTMLElement>("button, a, [role=button]")].find((el) =>
-    (el.textContent ?? "").includes("1 Dec") || (el.getAttribute("aria-label") ?? "").includes("communication"),
-  )
-  assert.ok(row, "communication row opens")
-  await tap(row)
-  assert.equal(dialogs().length, 1, "communication details open")
+  let emailClosed = 0
+  close = await show(<EmailPanel communicationId="m1" onClose={() => (emailClosed += 1)} />)
+  await act(async () => {})
+  assert.equal(dialogs().length, 1, "an email opens")
+  assert.ok(document.body.textContent?.includes("Hello from Pat"), "with its words")
   const detailClose = dialogs()[0]?.querySelector<HTMLElement>('[aria-label="Close"]')
   assert.ok(detailClose)
   await tap(detailClose)
-  assert.equal(dialogs().length, 0)
-  await tap(row)
-  assert.equal(dialogs().length, 1, "communication details reopen")
+  assert.equal(emailClosed, 1)
   await close()
 
   close = await show(

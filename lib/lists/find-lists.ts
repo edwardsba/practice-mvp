@@ -11,13 +11,18 @@ import { resolveAppointmentLocationText } from "@/lib/appointments/location"
 import { requirePractitionerContext } from "@/lib/auth"
 import { professionalName } from "@/lib/client-background/professionals"
 import { clientFirstNameOnScreen, clientNameOnScreen } from "@/lib/clients/client-name"
+import { COMMUNICATION_FILTERS } from "@/lib/communications/filters"
+import { loadCommunications, receivedHref } from "@/lib/communications/load"
 import { formatOrganisationAddress } from "@/lib/contacts/format"
-import { formatDate, formatDateWithWeekday, formatTime } from "@/lib/dates/format"
+import { formatDate, formatDateTimeWithWeekday, formatDateWithWeekday, formatTime } from "@/lib/dates/format"
 import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
+import { emailTypeName } from "@/lib/email/email-types"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import { formatApprovalProgress } from "@/lib/funding/format"
 import { REPORTING_OVERALL_STATUS_CONFIG } from "@/lib/funding/reporting-status"
 import type { PageRegistryKey } from "@/lib/navigation/page-registry"
+import { isUuid } from "@/lib/is-uuid"
+import { emailHref } from "@/lib/navigation/panel-url"
 import { loadReportsForPractice } from "@/lib/reports/load"
 import { REPORT_WORDS } from "@/lib/reports/sections"
 import { SESSION_NOTE_FILTER_VALUES, type SessionNoteFilter } from "@/lib/session-notes/constants"
@@ -26,6 +31,7 @@ import { loadSessionNotesForPractice } from "@/lib/session-notes/load"
 import {
   APPOINTMENT_STATUS_CONFIG,
   CLIENT_STATUS_CONFIG,
+  COMMUNICATION_STATUS_CONFIG,
 } from "@/lib/status"
 import { totalOf, type ListAsk } from "@/lib/lists/search"
 
@@ -48,6 +54,8 @@ type Entry<Columns extends readonly RecordListColumn[]> = {
   things: string
   searchWords: string
   columns: Columns
+  /** The same list on a client's own page: no search, and its own columns. */
+  onClientPage?: { page: PageRegistryKey; columns: readonly RecordListColumn[] }
   /** The first one is shown when the address asks for none. */
   filters?: Filters
   load: (ask: ListAsk & { practiceId: string; filter: string; clientId?: string }) => Promise<Loaded<Columns>>
@@ -187,6 +195,51 @@ const FIND_LISTS = {
             status: { status: note.status, statusMap: DOCUMENT_STATUS_CONFIG },
             psq: psqListStatus(note.preSessionBatterySentAt, note.psqBatteryStatus),
             asq: asqListStatus(note.asqCompleted),
+          },
+        })),
+      }
+    },
+  }),
+  communicationHistory: list({
+    page: "/communications",
+    things: "communications",
+    searchWords: BY_CLIENT,
+    filters: COMMUNICATION_FILTERS,
+    columns: [
+      { id: "client", label: "Client", part: "name" },
+      { id: "type", label: "Type", part: "fact" },
+      { id: "date", label: "Date", part: "fact" },
+      { id: "to", label: "To", part: "hidden" },
+      { id: "subject", label: "Subject", part: "hidden" },
+      { id: "status", label: "Status", part: "status" },
+    ],
+    onClientPage: {
+      page: "/clients/[client_id]/communications",
+      columns: [
+        { id: "date", label: "Date", part: "name" },
+        { id: "type", label: "Type", part: "fact" },
+        { id: "to", label: "To", part: "hidden" },
+        { id: "subject", label: "Subject", part: "hidden" },
+        { id: "status", label: "Status", part: "status" },
+      ],
+    },
+    load: async ({ practiceId, filter, clientId, search, count }) => {
+      const asked = COMMUNICATION_FILTERS.find((item) => item.value === filter)?.value ?? "all"
+      const rows = await loadCommunications(practiceId, asked, clientId, { search, count })
+      const over = clientId ? `/clients/${clientId}/communications` : "/communications"
+      const kept = asked === "all" ? "" : `filter=${asked}`
+      return {
+        total: totalOf(rows),
+        items: rows.map((row) => ({
+          key: row.id,
+          href: row.kind === "received" ? receivedHref(row) : emailHref(over, row.id, kept),
+          cells: {
+            client: clientOf(row),
+            type: row.kind === "received" ? row.type : emailTypeName(row.type),
+            to: row.toEmail,
+            subject: row.subject,
+            date: formatDateTimeWithWeekday(row.at),
+            status: { status: row.status, statusMap: COMMUNICATION_STATUS_CONFIG },
           },
         })),
       }
@@ -354,7 +407,8 @@ export type FoundList = {
   name: FindListName
   page: PageRegistryKey
   things: string
-  searchWords: string
+  /** None on a client's own page: every row is theirs. */
+  searchWords: string | null
   columns: readonly RecordListColumn[]
   filters: Filters | null
   filter: string
@@ -365,8 +419,6 @@ export type FoundList = {
 
 export type FindListAsk = { filter?: string; clientId?: string; search?: string; count: number }
 
-const isId = (id: string | undefined) => (id && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? id : undefined)
-
 /** Always the signed-in person's own practice. What is asked for can come from an address, so it is checked. */
 export async function findList(name: FindListName, ask: FindListAsk): Promise<FoundList | null> {
   const { practiceId } = await requirePractitionerContext()
@@ -374,7 +426,7 @@ export async function findList(name: FindListName, ask: FindListAsk): Promise<Fo
   const entry = FIND_LISTS[name] as unknown as Entry<readonly RecordListColumn[]>
   const filters = entry.filters ?? null
   const filter = filters?.find((item) => item.value === ask.filter)?.value ?? filters?.[0]?.value ?? ""
-  const clientId = isId(ask.clientId)
+  const clientId = isUuid(ask.clientId) ? ask.clientId : undefined
   const count = Math.min(Math.max(Math.trunc(Number(ask.count)) || 1, 1), 5000)
   const { items, total } = await entry.load({
     practiceId,
@@ -383,6 +435,7 @@ export async function findList(name: FindListName, ask: FindListAsk): Promise<Fo
     count,
     search: typeof ask.search === "string" ? ask.search : undefined,
   })
-  const { page, things, searchWords, columns } = entry
-  return { name, page, things, searchWords, columns, filters, filter, clientId, items, total }
+  const { page, columns, searchWords } =
+    clientId && entry.onClientPage ? { ...entry.onClientPage, searchWords: null } : entry
+  return { name, page, things: entry.things, searchWords, columns, filters, filter, clientId, items, total }
 }

@@ -6,17 +6,21 @@ import { AppShell } from "@/components/app-shell"
 import { PageBody } from "@/components/shared/page-body"
 import { clients } from "@/db/schema"
 import { requirePractitionerContext } from "@/lib/auth"
-import { loadCommunicationsForClient } from "@/lib/communications/load"
 import { db } from "@/lib/db"
+import { findList } from "@/lib/lists/find-lists"
+import { LIST_SHOWN } from "@/lib/lists/shown"
 import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { loadClientSendSetup } from "@/lib/email/client-send-setup"
 
 export default async function ClientCommunicationsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ client_id: string }>
+  searchParams: Promise<{ filter?: string }>
 }) {
+  const { filter } = await searchParams
   const { client_id: clientId } = await params
   const context = await requirePractitionerContext()
 
@@ -48,12 +52,14 @@ export default async function ClientCommunicationsPage({
   }
 
   const [
-    emails,
+    first,
     activeTreatmentPlan,
   ] = await Promise.all([
-    loadCommunicationsForClient(clientId, context.practiceId),
+    findList("communicationHistory", { filter, clientId, count: LIST_SHOWN }),
     loadActiveTreatmentPlanSummary(clientId, context.practiceId),
   ])
+
+  if (!first) notFound()
 
   const send = await loadClientSendSetup({
     clientId,
@@ -73,19 +79,6 @@ export default async function ClientCommunicationsPage({
     onlineBookingPermitted: client.onlineBookingPermitted,
   }
 
-  const serializedCommunications = emails.map((communication) => ({
-    communicationId: communication.communicationId,
-    sentAt: communication.sentAt.toISOString(),
-    templateType: communication.templateType,
-    toEmail: communication.toEmail,
-    ccEmail: communication.ccEmail,
-    bccEmail: communication.bccEmail,
-    subject: communication.subject,
-    messageText: communication.messageText,
-    status: communication.status,
-    errorMessage: communication.errorMessage,
-  }))
-
   return (
     <AppShell>
       <PageBody page="/clients/[client_id]/communications">
@@ -97,7 +90,7 @@ export default async function ClientCommunicationsPage({
           practitionerProfileId={context.practitionerProfileId}
           templateVariables={questionnaireTemplateVariables}
           defaultAssessments={sendSetup.defaultAssessments}
-          emails={serializedCommunications}
+          first={first}
           preferences={preferences}
         />
       </PageBody>

@@ -151,7 +151,7 @@ Shared mutations that span multiple routes may live under `lib/actions/`.
 | Funding | `app/funding/` | `lib/funding/`, `lib/actions/funding.ts` | `12` |
 | Contacts | `app/contacts/` | `lib/contacts/`, `lib/actions/contacts.ts` | `10` |
 | Treatment / crisis plans | under `app/clients/[client_id]/` | `lib/treatment-plans/`, `lib/crisis-plans/` | `06`, `07` |
-| Communications / email | client communications + modals | `lib/email/`, `lib/communications/` | `13`, `15` |
+| Communications / email | `app/communications/`, client communications, `EmailPanel`; one history of sent and received (PG-12) | `lib/email/`, `lib/communications/` | `13`, `15` |
 | Practice / practitioner | `app/practice/`, `app/practitioner/`, `app/settings/` | `lib/practitioner/` | `11` |
 | Agreement | client form `AGREEMENT` on `/q`; card on `app/clients/[client_id]/`; PDF `GET /api/documents/agreement/[id]/pdf` | `lib/agreement/` (versions, accept, PDF, chain); bucket `agreement-pdfs` | `21-agreements` |
 

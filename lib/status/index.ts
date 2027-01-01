@@ -89,6 +89,9 @@ export const ACTIVE_STATUS_CONFIG: Record<string, StatusConfig> = {
 export const COMMUNICATION_STATUS_CONFIG: Record<string, StatusConfig> = {
   sent: { label: "Sent", variant: "success" },
   failed: { label: "Failed", variant: "destructive" },
+  /** Sent in by a client, and nobody has opened it (PG-11). */
+  new: { label: "New", variant: "warning" },
+  received: { label: "Received", variant: "muted" },
 }
 
 export function getStatusConfig(

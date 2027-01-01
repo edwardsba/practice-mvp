@@ -25,6 +25,7 @@ export const PAGE_VIEWS: Record<PageRegistryKey, PageView> = {
   "/appointments": { notRecorded: "list" },
   "/session-notes": { notRecorded: "list" },
   "/reports": { notRecorded: "list" },
+  "/communications": { notRecorded: "list" },
   "/funding/claims": { notRecorded: "list" },
   "/funding/approvals": { notRecorded: "list" },
   "/contacts/professionals": { notRecorded: "shared contact" },

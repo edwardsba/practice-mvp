@@ -3,6 +3,7 @@ import { Link } from "@/components/shared/page-link"
 
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"
+import { CardCornerLink } from "@/components/shared/card-corner"
 import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordList } from "@/components/shared/record-list"
@@ -55,7 +56,10 @@ export default async function DashboardPage() {
         <PageHeader page="/dashboard" title={asTyped(welcomeHeading)} />
         <>
           {notices.length > 0 ? (
-            <SectionCard title="Notifications">
+            <SectionCard
+              title="Notifications"
+              corner={<CardCornerLink href="/communications?filter=received">See all</CardCornerLink>}
+            >
               <RecordList
                 page="/dashboard"
                 empty={emptyList("notifications")}

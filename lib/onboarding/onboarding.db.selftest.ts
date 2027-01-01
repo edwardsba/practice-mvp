@@ -81,6 +81,9 @@ async function main() {
       .insert(s.assessmentInstances)
       .values({ assessmentDefinitionId: definition.get(code)!, clientId, practiceId: at, practitionerProfileId: context.practitionerProfileId, status: "submitted", submittedAt: new Date("2027-01-05T04:20:00Z") })
       .returning()
+    await db.insert(s.assessmentAccessLinks).values({
+      assessmentInstanceId: instance!.assessmentInstanceId, clientId, practiceId: at, tokenHash: randomUUID(), expiresAt: new Date("2027-02-05T00:00:00Z"), submittedAt: new Date("2027-01-05T04:20:00Z"),
+    })
     const [result] = await db
       .insert(s.assessmentResults)
       .values({ assessmentInstanceId: instance!.assessmentInstanceId, clientId, practiceId: at })

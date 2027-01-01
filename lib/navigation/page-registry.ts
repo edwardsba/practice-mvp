@@ -58,6 +58,7 @@ export type PageRegistryKey =
   | "/appointments"
   | "/session-notes"
   | "/reports"
+  | "/communications"
   | "/funding/claims"
   | "/funding/approvals"
   | "/contacts/professionals"
@@ -189,6 +190,13 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
     family: areaFamily("reports"),
     defaultParent: () => null,
     ownLabel: () => "all reports",
+  },
+  "/communications": {
+    route: "/communications",
+    type: "list:practice-find",
+    family: areaFamily("communications"),
+    defaultParent: () => null,
+    ownLabel: () => "all communications",
   },
   "/funding/claims": {
     route: "/funding/claims",

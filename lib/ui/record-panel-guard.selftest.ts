@@ -317,7 +317,8 @@ export function checkPanelSource(rel: string, source: string): string[] {
     hits.push(`${rel}: link leaves a form to add a record`)
   }
 
-  const footerOk = new Set(["SidePanelFooter", "ButtonRow"])
+  // SendOrOpenHere is one ButtonRow, shared with the cards (CP-14). Checked at the end.
+  const footerOk = new Set(["SidePanelFooter", "ButtonRow", "SendOrOpenHere"])
   for (const element of collectJsxElements(parsed)) {
     if (element.realName !== "SidePanel") continue
     const footer = element.attributes.get("footer")
@@ -806,6 +807,11 @@ for (const rel of walkRepoFiles(["app", "components", "lib"])) {
 }
 assert.deepEqual(offenders, [], `${offenders.join("\n")}\n${AGENTS_HINT}`)
 const elapsed = Date.now() - started
+assert.equal(
+  readFileSync(join(REPO_ROOT, "components/onboarding/send-or-open-here.tsx"), "utf8").match(/<ButtonRow\b/g)?.length,
+  1,
+  "SendOrOpenHere is one shared button row"
+)
 assert.ok(elapsed < 10_000, `panel guard took ${elapsed} ms`)
 console.log(`ok — panel guard ${elapsed} ms`)
 

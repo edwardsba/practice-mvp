@@ -17,6 +17,7 @@ import { loadDocumentPage } from "@/lib/documents/documents"
 import { documentHref } from "@/lib/documents/kinds"
 import { savesAsDraft } from "@/lib/ui/message-words"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function EditCrisisPlanPage({
   params,
@@ -65,7 +66,7 @@ export default async function EditCrisisPlanPage({
           page="/clients/[client_id]/crisis-plan/[plan_id]/edit"
           data={{ clientId, clientName, planId }}
           kicker="Edit crisis plan"
-          title={clientName}
+          title={asTyped(clientName)}
           summary={page.status === "draft" ? page.summary : savesAsDraft(page.versionNumber)}
         />
 

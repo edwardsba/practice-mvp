@@ -13,6 +13,7 @@ import { EmptyLine } from "@/components/shared/messages"
 import { ScoreTable } from "@/components/shared/score-table"
 import { SectionCard, SectionCards } from "@/components/shared/section-card"
 import type { DocumentBlock, DocumentListItem, DocumentSection } from "@/lib/documents/sections"
+import { titleWords } from "@/lib/ui/title-words"
 
 /**
  * A document's page (DP-13): its first card, then its sections, the twin of
@@ -114,7 +115,7 @@ function Block({ block }: { block: DocumentBlock }) {
     case "pair":
       return block.lists.map((list) => (
         <div key={list.title}>
-          <h3 className="mb-2 text-sm font-semibold">{list.title}</h3>
+          <h3 className="mb-2 text-sm font-semibold">{titleWords(list.title)}</h3>
           <Items items={list.items} />
         </div>
       ))

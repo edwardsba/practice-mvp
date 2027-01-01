@@ -1,4 +1,5 @@
 import type { AgreementBlock, AgreementRun } from "@/lib/agreement/types"
+import { asTyped, titleWords } from "@/lib/ui/title-words"
 
 function Runs({ runs }: { runs: AgreementRun[] }) {
   return (
@@ -22,7 +23,7 @@ export function AgreementBody({ blocks }: { blocks: AgreementBlock[] }) {
         if (block.type === "heading") {
           return (
             <h2 key={index} className="pt-2 text-lg font-semibold tracking-tight">
-              {block.text}
+              {titleWords(asTyped(block.text))}
             </h2>
           )
         }

@@ -25,6 +25,7 @@ import type { BatteryAssessmentChip } from "@/lib/assessments/battery-defaults"
 import { emailTypeName, emailWordsForScreen } from "@/lib/email/email-types"
 import type { QuestionnaireEmailTemplateVariables } from "@/lib/email/templates"
 import { formatDate, formatDateTime } from "@/lib/dates/format"
+import { asTyped } from "@/lib/ui/title-words"
 
 type CommunicationRow = {
   communicationId: string
@@ -78,7 +79,7 @@ export function CommunicationsPageClient({
         page="/clients/[client_id]/communications"
         data={{ clientId, clientName }}
         kicker="Communications"
-        title={clientName}
+        title={asTyped(clientName)}
         summary={`${emails.length} communication${emails.length === 1 ? "" : "s"}`}
         action={
           <ButtonRow

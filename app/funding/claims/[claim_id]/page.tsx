@@ -16,6 +16,7 @@ import { formatApprovalProgress } from "@/lib/funding/format"
 import { formatReportType } from "@/lib/reports/snapshot"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ClaimDetailPage({
   params,
@@ -43,7 +44,7 @@ export default async function ClaimDetailPage({
           page="/funding/claims/[claim_id]"
           data={{ clientId: claim.clientId, claimId }}
           kicker="Claim"
-          title={`${clientNameOnScreen({ firstName: claim.clientFirstName, preferredName: claim.clientPreferredName, lastName: claim.clientLastName })}`}
+          title={asTyped(`${clientNameOnScreen({ firstName: claim.clientFirstName, preferredName: claim.clientPreferredName, lastName: claim.clientLastName })}`)}
           summary={claim.claimTypeName}
         />
 

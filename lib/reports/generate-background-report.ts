@@ -67,6 +67,7 @@ import {
 } from "@/lib/reports/background-report-prose"
 import type { LetterBodyDoc, LetterBodyNode } from "@/lib/reports/letter-body-types"
 import { professionalName } from "@/lib/client-background/professionals"
+import { titleWords } from "@/lib/ui/title-words"
 
 export { lowerKeepingTypedCase }
 
@@ -296,7 +297,7 @@ function paragraph(text: string): LetterBodyNode {
 }
 
 function numberedHeading(text: string): LetterBodyNode {
-  return { type: "heading", attrs: { level: 2, numbered: true }, content: [textNode(text)] }
+  return { type: "heading", attrs: { level: 2, numbered: true }, content: [textNode(titleWords(text))] }
 }
 
 function orderedList(items: string[]): LetterBodyNode {

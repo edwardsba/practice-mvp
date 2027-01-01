@@ -2,6 +2,7 @@ import { DOCUMENT_WORDS } from "@/lib/documents/sections"
 import type { AgreementBlock } from "@/lib/agreement/types"
 import { formatAcceptedTime } from "@/lib/dates/format"
 import { makePdf } from "@/lib/pdf/pdf-document"
+import { asTyped } from "@/lib/ui/title-words"
 
 /** Said only in the PDF, under the agreement itself. */
 const ACCEPTANCE_WORDS = { heading: "Acceptance" } as const
@@ -31,7 +32,7 @@ export function generateAgreementPdf(input: AgreementPdfInput): Promise<Buffer> 
   const { acceptance } = input
   return makePdf(
     {
-      title: input.title,
+      title: asTyped(input.title),
       clientName: input.clientName,
       details: [{ label: DOCUMENT_WORDS.version, value: String(input.versionNumber) }],
       banner: input.isDraft ? AGREEMENT_PDF_DRAFT_BANNER : null,
@@ -39,12 +40,12 @@ export function generateAgreementPdf(input: AgreementPdfInput): Promise<Buffer> 
     },
     (pdf) => {
       for (const block of input.blocks) {
-        if (block.type === "heading") pdf.heading(block.text)
+        if (block.type === "heading") pdf.heading(asTyped(block.text))
         else if (block.type === "paragraph") pdf.text(block.runs)
         else pdf.list(block.items)
       }
 
-      pdf.heading(ACCEPTANCE_WORDS.heading)
+      pdf.heading(asTyped(ACCEPTANCE_WORDS.heading))
       pdf.text(acceptance.tickWording?.trim() || AGREEMENT_PDF_ACCEPT_TICK)
       pdf.text(`Accepted by ${acceptance.acceptedName}`)
       pdf.text(`Accepted on ${formatAcceptedTime(acceptance.acceptedAt)}`)

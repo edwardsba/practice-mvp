@@ -14,6 +14,7 @@ import {
   SectionCard,
 } from "@/components/shared/section-card"
 import { useState } from "react"
+import { titleWords } from "@/lib/ui/title-words"
 
 function FoldHarness() {
   const [value, setValue] = useState("")
@@ -113,7 +114,7 @@ function layOut(row: number, gap: number, items: { flex: Flex; words: number; lo
 
 function headingButton(title: string): HTMLButtonElement {
   const button = [...document.querySelectorAll("button[aria-expanded]")].find(
-    (item) => item.querySelector("[data-fold-title]")?.textContent === title,
+    (item) => item.querySelector("[data-fold-title]")?.textContent === titleWords(title),
   )
   assert.ok(button, title)
   return button as HTMLButtonElement
@@ -224,7 +225,7 @@ async function main() {
   await checkSummaryRule()
 
   let close = await show(<FoldHarness />)
-  const heading = find("button", "Contact details")
+  const heading = find("button", "Contact Details")
   assert.equal(heading.getAttribute("aria-expanded"), "true")
   await tap(heading)
   assert.equal(
@@ -265,8 +266,8 @@ async function main() {
     phone!.dispatchEvent(new Event("input", { bubbles: true }))
     phone!.dispatchEvent(new Event("change", { bubbles: true }))
   })
-  await tap(find("button", "Contact details"))
-  await tap(find("button", "Contact details"))
+  await tap(find("button", "Contact Details"))
+  await tap(find("button", "Contact Details"))
   const again = document.querySelector<HTMLInputElement>("#phone")
   assert.equal(
     again?.value,

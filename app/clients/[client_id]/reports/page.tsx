@@ -23,6 +23,7 @@ import { REPORT_TEMPLATE_LABELS } from "@/lib/reports/templates"
 import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
+import { asTyped } from "@/lib/ui/title-words"
 
 /**
  * One row of the merged reports list, regardless of which table it actually comes
@@ -173,7 +174,7 @@ export default async function ClientReportsPage({
           page="/clients/[client_id]/reports"
           data={{ clientId, clientName }}
           kicker="Reports"
-          title={clientName}
+          title={asTyped(clientName)}
           summary={`${reports.length} report${reports.length === 1 ? "" : "s"}`}
           action={
             <ButtonRow main={<Button kind="main" href={`/clients/${clientId}/reports/new`}>+ Add report</Button>} />

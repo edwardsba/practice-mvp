@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { OrganisationDetails } from "@/components/contacts/organisation-details"
 import { getProfessionalOrganisationById } from "@/lib/actions/contacts"
 import { panelHref } from "@/lib/navigation/panel-url"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function OrganisationDetailPage({
   params,
@@ -31,7 +32,7 @@ export default async function OrganisationDetailPage({
             organisationName: organisation.organisationName,
           }}
           kicker="Professional organisation"
-          title={organisation.organisationName}
+          title={asTyped(organisation.organisationName)}
           summary={organisation.organisationType ?? "No organisation type set"}
         />
 

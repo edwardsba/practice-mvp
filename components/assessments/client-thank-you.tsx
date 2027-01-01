@@ -4,6 +4,7 @@ import { useRef } from "react"
 
 import { clientThankYouContent } from "@/lib/assessments/client-form-copy"
 import { useScrollToTopOnMount } from "@/lib/ui/use-scroll-to-top-on-mount"
+import { titleWords } from "@/lib/ui/title-words"
 
 /**
  * One universal thank-you screen for every client assessment (CP-5).
@@ -25,7 +26,7 @@ export function ClientThankYou({ practiceName }: { practiceName: string }) {
           tabIndex={-1}
           className="text-2xl font-semibold tracking-tight outline-none"
         >
-          {copy.heading}
+          {titleWords(copy.heading)}
         </h1>
         <p className="text-base">{copy.line1}</p>
         <p className="text-sm text-muted-foreground">{copy.line2}</p>

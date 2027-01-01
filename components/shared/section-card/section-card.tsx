@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { sectionSaveHighlightClass } from "@/lib/ui/section-form-panel"
 import { problemBorderClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+import { titleShown, type Title } from "@/lib/ui/title-words"
 
 /**
  * One section card (PG-4). The look ClientPanel had: 16 px padding, 16 px
@@ -24,7 +25,7 @@ export function SectionCard({
   openButtonRef,
   children,
 }: {
-  title?: ReactNode
+  title?: ReactNode | Title
   corner?: ReactNode
   id?: string
   problem?: boolean
@@ -56,7 +57,7 @@ export function SectionCard({
             {title != null && title !== "" ? (
               <CardTitle className="min-w-0 text-base font-semibold">
                 <h2 className="min-w-0 text-base font-semibold break-words [overflow-wrap:break-word]">
-                  {title}
+                  {titleShown(title) as ReactNode}
                 </h2>
               </CardTitle>
             ) : (

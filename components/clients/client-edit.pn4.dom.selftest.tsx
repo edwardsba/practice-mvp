@@ -17,6 +17,7 @@ if (typeof window.scrollTo !== "function") {
 
 import assert from "node:assert/strict"
 import Module from "node:module"
+import { titleWords } from "@/lib/ui/title-words"
 
 const savedForms: FormData[] = []
 
@@ -156,7 +157,7 @@ function editIn(name: string) {
 
 function heading(name: string) {
   const found = [...document.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")].find((button) =>
-    button.textContent?.includes(name),
+    button.textContent?.includes(titleWords(name)),
   )
   assert.ok(found, `no heading ${name}`)
   return found
@@ -241,7 +242,7 @@ async function main() {
     await tap(heading(name))
   }
   await tap(heading("Details"))
-  assert.ok(document.body.textContent?.includes("Contact information"))
+  assert.ok(document.body.textContent?.includes("Contact Information"))
   assert.ok(document.body.textContent?.includes("Alexandra"))
   await close()
 
@@ -296,7 +297,7 @@ async function main() {
   assert.equal(groupEdits.length, 6)
   await tap(groupEdits[1]!)
   await wait()
-  assert.ok(document.querySelector('[role="dialog"]')?.textContent?.includes("Gender and sexuality"))
+  assert.ok(document.querySelector('[role="dialog"]')?.textContent?.includes("Gender and Sexuality"))
   await tap(find("button", "Cancel"))
   await wait()
   await tap(groupEdits[3]!)

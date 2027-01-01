@@ -33,6 +33,7 @@ import { documentPaperClass } from "@/lib/ui/status-colours"
 import "@/components/report/report-print.css"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
+import { asTyped } from "@/lib/ui/title-words"
 
 /**
  * A SAGE-SR report, written on the page it's read on. Edit opens a finalised one to
@@ -125,7 +126,7 @@ export default async function SavedSageSrDiagnosticReportPage({
             page="/clients/[client_id]/reports/sage-sr/[report_id]"
             data={{ clientId, clientName, reportId }}
             kicker="Report"
-            title={clientName}
+            title={asTyped(clientName)}
             summary={reportTitle}
             badge={<DocumentBadge page={page} />}
           />

@@ -28,6 +28,7 @@ import { InternalError } from "@/lib/ui/user-message"
 import { SAVING } from "@/lib/ui/message-words"
 import { sidePanelScrimClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+import { titleWords, type Title } from "@/lib/ui/title-words"
 
 /**
  * Shared right-hand side panel (PN-2, FM-13).
@@ -38,7 +39,6 @@ export function SidePanel({
   title,
   summary,
   leading,
-  ariaLabel,
   onDismiss,
   goesBack = false,
   context,
@@ -50,12 +50,11 @@ export function SidePanel({
   saving = false,
   bodyRef,
 }: {
-  title: string
+  title: Title
   /** One summary line under the title (info page). */
   summary?: string
   /** Avatar (people), tag (events), or nothing (relationships, issues). */
   leading?: ReactNode
-  ariaLabel?: string
   onDismiss: () => void
   /** Leaving goes back a step inside this panel, so its button is Back, not ×. */
   goesBack?: boolean
@@ -160,7 +159,7 @@ export function SidePanel({
   const claim = useCallback(() => {
     claimedRef.current += 1
     if (claimedRef.current > 1 && process.env.NODE_ENV !== "production") {
-      throw new InternalError(`Two button rows claimed the footer of ${title}`)
+      throw new InternalError(`Two button rows claimed the footer of ${titleWords(title)}`)
     }
     setClaimed(claimedRef.current)
   }, [title])
@@ -169,7 +168,7 @@ export function SidePanel({
     setClaimed(claimedRef.current)
   }, [])
   const hostValue = useMemo(
-    () => ({ host: footerHost, formId, title, claim, release, acceptFormRows: footer == null }),
+    () => ({ host: footerHost, formId, title: titleWords(title), claim, release, acceptFormRows: footer == null }),
     [footerHost, formId, title, claim, release, footer],
   )
 
@@ -204,11 +203,11 @@ export function SidePanel({
           footerHost?.querySelector('[data-button-row] button[type="submit"]'),
         )
         if (submitRows.length > 0 && !footerSubmit) {
-          throw new InternalError(`The submit row of ${title} is not in the footer`)
+          throw new InternalError(`The submit row of ${titleWords(title)} is not in the footer`)
         }
         const formHasSubmit = Boolean(form.querySelector('button[type="submit"]'))
         if (formHasSubmit && !footerSubmit && submitRows.length === 0) {
-          throw new InternalError(`The submit row of ${title} is not in the footer`)
+          throw new InternalError(`The submit row of ${titleWords(title)} is not in the footer`)
         }
       }
     }, 0)
@@ -242,7 +241,7 @@ export function SidePanel({
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            aria-label={ariaLabel ?? title}
+            aria-label={titleWords(title)}
             tabIndex={-1}
             className={cn(
               "absolute inset-y-0 right-0 flex h-dvh w-full flex-col bg-background shadow-xl outline-none sm:w-[560px]",

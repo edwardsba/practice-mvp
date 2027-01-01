@@ -1,4 +1,5 @@
 import type { ScoreTableData } from "@/lib/score-table/score-table"
+import { titleWords } from "@/lib/ui/title-words"
 
 /**
  * One table of scores in a document (DP-8): the session note document and the
@@ -10,7 +11,7 @@ export function ScoreTable({ table }: { table: ScoreTableData }) {
     <section className="report-results-section">
       {table.title ? (
         <h4 className="mb-1 text-sm break-words italic [overflow-wrap:anywhere]">
-          {table.title}
+          {titleWords(table.title)}
         </h4>
       ) : null}
       {table.rows.length === 0 ? (

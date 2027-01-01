@@ -18,6 +18,7 @@ import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { loadSessionNoteForPractice, type SessionNoteRow } from "@/lib/session-notes/load"
 import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
 import { loadNewSessionNote } from "@/lib/session-notes/new-note"
+import { asTyped } from "@/lib/ui/title-words"
 
 async function savedHere(opens: string, id: string, practiceId: string) {
   if (opens !== id) return null
@@ -70,11 +71,11 @@ export default async function NewSessionNotePage({
           data={{ clientId: note.clientId }}
           identifyingSearchKeys={["note_id", "appointment_id"]}
           kicker="Session note"
-          title={clientNameOnScreen({
+          title={asTyped(clientNameOnScreen({
             firstName: note.clientFirstName,
             preferredName: note.clientPreferredName,
             lastName: note.clientLastName,
-          })}
+          }))}
           summary={formatDateWithWeekday(note.sessionDate)}
           badge={<DocumentBadge page={page} />}
         />

@@ -105,6 +105,7 @@ import {
 } from "@/lib/client-background/types"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+import { titleWords, asTyped } from "@/lib/ui/title-words"
 
 type Selection =
   | { kind: "entry"; id: string }
@@ -655,6 +656,7 @@ export function HistoryTreeSection({
 
   // While editing, keep a stable header — do not bind to draft.title (each
   // keystroke would rewrite the panel heading on mobile).
+  const typedTitle = (words: string | undefined) => (words?.trim() ? asTyped(words.trim()) : null)
   const panelTitle =
     selection?.kind === "new_issue"
       ? "New issue"
@@ -663,7 +665,7 @@ export function HistoryTreeSection({
         : selection?.kind === "step" || draft?.parentEventId
           ? mode === "edit"
             ? "Step"
-            : draft?.title.trim() || "Step"
+            : typedTitle(draft?.title) ?? "Step"
           : mode === "edit"
             ? draft
               ? EVENT_TYPE_LABELS[draft.eventType]
@@ -672,8 +674,8 @@ export function HistoryTreeSection({
                     issueDraft.category as ConditionEventType
                   ] ?? "Issue")
                 : "History"
-            : draft?.title.trim() ||
-              issueDraft?.title.trim() ||
+            : typedTitle(draft?.title) ??
+              typedTitle(issueDraft?.title) ??
               (draft ? EVENT_TYPE_LABELS[draft.eventType] : "History")
   const panelSummary =
     mode !== "view"
@@ -810,7 +812,6 @@ export function HistoryTreeSection({
               title={panelTitle}
               summary={panelSummary}
               leading={panelLeading}
-              ariaLabel={panelTitle}
               onDismiss={requestClose}
               dirty={
                 mode === "edit" &&
@@ -1008,7 +1009,6 @@ export function HistoryTreeSection({
       {ready && unplacedDraftOpen
         ? createPortal(
             <RelationshipPanelShell
-              ariaLabel="New person"
               title="New person"
               dirty={unplacedDirty}
               saving={unplacedDraftSaving}
@@ -1104,7 +1104,7 @@ function dated(
 }
 
 function TreeCard({ title, children }: { title: string; children: ReactNode }) {
-  return <SectionCard title={<>{title}</>}>{children}</SectionCard>
+  return <SectionCard title={title}>{children}</SectionCard>
 }
 
 type SectionBodyProps = {
@@ -1214,7 +1214,7 @@ function CategoryBlock({
     >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className={cn(treeLayer1ClassName, "min-w-0 flex-1")}>
-          {node.title}
+          {titleWords(node.title)}
         </h3>
         {showScreeningSelect ? (
           <TreeInlineSelect

@@ -6,6 +6,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { getEmailTemplateById } from "@/lib/actions/email-templates"
 import { requirePractitionerContext } from "@/lib/auth"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function EditEmailTemplatePage({
   params,
@@ -27,7 +28,7 @@ export default async function EditEmailTemplatePage({
           page="/settings/email-templates/[template_id]/edit"
           data={{ templateId }}
           kicker="Edit email template"
-          title={template.name}
+          title={asTyped(template.name)}
         />
 
         <EmailTemplateForm

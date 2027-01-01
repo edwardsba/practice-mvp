@@ -2,6 +2,7 @@ import type { SageSrDiagnosticReportContent } from "@/lib/assessment-summary/loa
 import { formatDate } from "@/lib/dates/format"
 import { makePdf } from "@/lib/pdf/pdf-document"
 import { SAGE_SR_WORDS, sageSrSections } from "@/lib/reports/sage-sr-sections"
+import { asTyped } from "@/lib/ui/title-words"
 
 export type SageSrDiagnosticReportPdfMeta = {
   title: string
@@ -29,7 +30,7 @@ export function generateSageSrDiagnosticReportPdf(
 ): Promise<Buffer> {
   return makePdf(
     {
-      title: meta.title,
+      title: asTyped(meta.title),
       draft,
       clientName: meta.clientName,
       dateOfBirth: meta.dateOfBirth,

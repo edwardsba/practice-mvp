@@ -20,6 +20,7 @@ import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { APPOINTMENT_STATUS_CONFIG } from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ClientAppointmentsPage({
   params,
@@ -63,7 +64,7 @@ export default async function ClientAppointmentsPage({
           page="/clients/[client_id]/appointments"
           data={{ clientId, clientName }}
           kicker="Appointments"
-          title={clientName}
+          title={asTyped(clientName)}
           summary={`${appointments.length} appointment${appointments.length === 1 ? "" : "s"}`}
           action={
             <ButtonRow main={<Button kind="main" href={panelHref(`/clients/${clientId}/appointments`, "new-appointment", { start: { client_id: clientId } })}>+ Add appointment</Button>} />

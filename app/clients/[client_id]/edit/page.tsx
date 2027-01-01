@@ -26,6 +26,7 @@ import {
   loadMedicalContactsWithSupervises,
 } from "@/lib/medical-contacts/load"
 import { treatingProfessionalsOf } from "@/lib/medical-contacts/treating-professionals"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function EditClientPage({
   params,
@@ -120,7 +121,7 @@ export default async function EditClientPage({
           page="/clients/[client_id]/edit"
           data={{ clientId, clientName }}
           kicker="Edit client"
-          title={clientName}
+          title={asTyped(clientName)}
         />
 
         <ScrollToOpenPanel panelId={openPanel} />

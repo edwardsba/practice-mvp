@@ -26,6 +26,7 @@ import { suicideAttemptItemsFromJson } from "@/lib/treatment-plans/serialize"
 
 import "@/components/report/report-print.css"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function NewReportPage({
   params,
@@ -153,7 +154,7 @@ export default async function NewReportPage({
             page="/clients/[client_id]/reports/new"
             data={{ clientId, clientName }}
             kicker="New report"
-            title={clientName}
+            title={asTyped(clientName)}
           />
         </div>
 

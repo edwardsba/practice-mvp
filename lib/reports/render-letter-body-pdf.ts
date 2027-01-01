@@ -1,5 +1,6 @@
 import type { Pdf } from "@/lib/pdf/pdf-document"
 import type { LetterBodyDoc, LetterBodyNode } from "@/lib/reports/letter-body-types"
+import { asTyped } from "@/lib/ui/title-words"
 
 function nodeText(node: LetterBodyNode): string {
   if (node.text) return node.text
@@ -29,9 +30,9 @@ export function renderLetterBodyPdf(pdf: Pdf, letterBody: LetterBodyDoc) {
       if (underNumberedHeading) {
         section += 1
         item = 0
-        pdf.numberedHeading(`${section}.`, nodeText(node))
+        pdf.numberedHeading(`${section}.`, asTyped(nodeText(node)))
       } else {
-        pdf.heading(nodeText(node))
+        pdf.heading(asTyped(nodeText(node)))
       }
       return
     }

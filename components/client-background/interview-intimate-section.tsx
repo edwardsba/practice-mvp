@@ -43,6 +43,7 @@ import {
   type RelationshipBlockAnswers,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
+import { type Title } from "@/lib/ui/title-words"
 
 type PanelState =
   | { type: "status" }
@@ -440,7 +441,6 @@ export function InterviewIntimateSection({
       {ready && panel
         ? createPortal(
             <RelationshipPanelShell
-              ariaLabel={panelShell.ariaLabel}
               title={panelShell.title}
               summary={panelShell.summary}
               onDismiss={requestClosePanel}
@@ -542,20 +542,20 @@ function panelShellFor(
   panel: PanelState,
   addToBlock: RelationshipBlock | undefined,
   people: RelationshipRecord[] = []
-): { ariaLabel: string; title: string; summary?: string } {
-  if (!panel) return { ariaLabel: "Panel", title: "Panel" }
+): { title: Title; summary?: string } {
+  if (!panel) return { title: "Panel" }
   if (panel.type === "status") {
-    return { ariaLabel: "Relationship status", title: "Relationship status" }
+    return { title: "Relationship status" }
   }
   if (panel.type === "add_to") {
     const title = addToBlock ? addToBlockTitle(addToBlock, people) : "Add"
-    return { ariaLabel: title, title }
+    return { title }
   }
-  if (panel.type === "add_partner") return { ariaLabel: "New partner", title: "New partner" }
+  if (panel.type === "add_partner") return { title: "New partner" }
   if (panel.type === "add_previous_partner") {
-    return { ariaLabel: "Former partner", title: "Former partner" }
+    return { title: "Former partner" }
   }
-  return { ariaLabel: "New child", title: "New child" }
+  return { title: "New child" }
 }
 
 function YellowPrompt({

@@ -5,6 +5,7 @@ import { CardCornerPlace, MessagePlace, MessageSlot } from "@/components/shared/
 import { sectionSaveHighlightClass } from "@/lib/ui/section-form-panel"
 import { cn } from "@/lib/utils"
 import { SubHeading } from "@/components/shared/section-card/headings"
+import { type Title } from "@/lib/ui/title-words"
 
 /**
  * A group inside a section card (PG-4). Optional small heading, then the
@@ -19,7 +20,7 @@ export function CardGroup({
   id,
   children,
 }: {
-  title?: ReactNode
+  title?: ReactNode | Title
   corner?: ReactNode
   highlighted?: boolean
   id?: string

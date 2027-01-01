@@ -11,6 +11,7 @@ import {
   REPORT_TEMPLATE_LABELS,
   resolveTemplateKey,
 } from "@/lib/reports/templates"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ReportTypeDetailPage({
   params,
@@ -32,7 +33,7 @@ export default async function ReportTypeDetailPage({
           page="/settings/report-types/[type_id]"
           data={{ typeId, typeName: reportType.name }}
           kicker="Report type"
-          title={reportType.name}
+          title={asTyped(reportType.name)}
           summary={
             REPORT_TEMPLATE_LABELS[resolveTemplateKey(reportType.templateKey)]
           }

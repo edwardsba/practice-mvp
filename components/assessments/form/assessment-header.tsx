@@ -3,6 +3,7 @@
  */
 
 import type { Ref } from "react"
+import { titleWords } from "@/lib/ui/title-words"
 
 export function AssessmentHeader({
   variant,
@@ -29,7 +30,7 @@ export function AssessmentHeader({
           tabIndex={-1}
           className="text-2xl font-semibold tracking-tight outline-none"
         >
-          {title}
+          {titleWords(title)}
         </h1>
       </header>
     )
@@ -37,7 +38,7 @@ export function AssessmentHeader({
 
   return (
     <header>
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{titleWords(title)}</h1>
     </header>
   )
 }

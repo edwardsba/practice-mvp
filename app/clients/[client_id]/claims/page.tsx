@@ -6,6 +6,7 @@ import { PageBody } from "@/components/shared/page-body"
 import { PageHeader } from "@/components/shared/page-header"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
 import { loadFundingClient } from "@/lib/record-panels/load"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ClientClaimsPage({
   params,
@@ -30,7 +31,7 @@ export default async function ClientClaimsPage({
           page="/clients/[client_id]/claims"
           data={{ clientId, clientName: loaded.clientName }}
           kicker="Claims, referrals and funding"
-          title={loaded.clientName}
+          title={asTyped(loaded.clientName)}
         />
 
         <ClaimsFundingPage

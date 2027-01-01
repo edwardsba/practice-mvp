@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { menuItemLook } from "@/lib/ui/menu-look"
 import { cn } from "@/lib/utils"
+import { titleWords } from "@/lib/ui/title-words"
 
 export type MenuItem = {
   label: string
@@ -24,6 +25,9 @@ export type MenuItem = {
   /** The page that is open now. */
   current?: boolean
 } & (
+  /** A page, named as on the page itself (TX-5). */
+  | { page: string }
+  /** Something to do that has an address, such as adding. */
   | { href: string }
   /** `keepOpen` while something happens in the menu itself. */
   | { onSelect: () => void; keepOpen?: boolean }
@@ -60,7 +64,7 @@ export function Menu({
         {groups.map((group, index) => (
           <Fragment key={group.title ?? index}>
             {index > 0 ? <DropdownMenuSeparator /> : null}
-            {group.title ? <DropdownMenuLabel>{group.title}</DropdownMenuLabel> : null}
+            {group.title ? <DropdownMenuLabel>{titleWords(group.title)}</DropdownMenuLabel> : null}
             {group.items.map((item) => (
               <Row key={item.label} item={item} />
             ))}
@@ -76,16 +80,17 @@ function Row({ item }: { item: MenuItem }) {
   const words = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block break-words">{item.label}</span>
+        <span className="block break-words">{"page" in item ? titleWords(item.label) : item.label}</span>
         {item.hint ? <span className="block text-xs text-muted-foreground">{item.hint}</span> : null}
       </span>
       {item.note ? <span className="shrink-0 text-xs text-muted-foreground">{item.note}</span> : null}
     </>
   )
-  if ("href" in item) {
+  const href = "page" in item ? item.page : "href" in item ? item.href : null
+  if (href !== null) {
     return (
       <DropdownMenuItem asChild disabled={item.disabled} className={look}>
-        <Link href={item.href} aria-current={item.current ? "page" : undefined}>
+        <Link href={href} aria-current={item.current ? "page" : undefined}>
           {words}
         </Link>
       </DropdownMenuItem>

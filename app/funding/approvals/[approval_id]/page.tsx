@@ -26,6 +26,7 @@ import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { FUNDING_APPROVAL_STATUS_CONFIG, APPOINTMENT_STATUS_CONFIG } from "@/lib/status"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime, formatDate } from "@/lib/dates/format"
+import { asTyped } from "@/lib/ui/title-words"
 
 function computeExpiryPercent(
   startDate: string | null,
@@ -90,7 +91,7 @@ export default async function FundingApprovalDetailPage({
             claimId: approval.claimId ?? undefined,
           }}
           kicker="Funding approval"
-          title={`${clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}`}
+          title={asTyped(`${clientNameOnScreen({ firstName: approval.clientFirstName, preferredName: approval.clientPreferredName, lastName: approval.clientLastName })}`)}
           summary={approval.approvalTypeName ?? undefined}
           badge={
             <StatusBadge

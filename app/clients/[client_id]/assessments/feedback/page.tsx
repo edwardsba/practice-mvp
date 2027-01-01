@@ -10,6 +10,7 @@ import { loadPsfFeedbackForClient } from "@/lib/assessments/load-psf-feedback"
 import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ClientFeedbackPage({
   params,
@@ -52,7 +53,7 @@ export default async function ClientFeedbackPage({
           page="/clients/[client_id]/assessments/feedback"
           data={{ clientId, clientName }}
           kicker="Feedback"
-          title={clientName}
+          title={asTyped(clientName)}
           summary="Post-session feedback over time"
         />
 

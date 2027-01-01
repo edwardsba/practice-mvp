@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { ArrowLeft, X } from "lucide-react"
 
 import { IconButton } from "@/components/shared/buttons"
+import { titleWords, type Title } from "@/lib/ui/title-words"
 
 /**
  * One header for the side panel and the full-size view (PN-2).
@@ -18,7 +19,7 @@ export function OverlayHeader({
   closeDisabled = false,
   onClose,
 }: {
-  title: string
+  title: Title
   titleId: string
   summary?: string
   leading?: ReactNode
@@ -36,7 +37,7 @@ export function OverlayHeader({
           {leading ? <div className="shrink-0">{leading}</div> : null}
           <div className="min-w-0 flex-1 pt-[calc((2.75rem-1lh)/2)]">
             <h2 id={titleId} className="text-lg font-semibold leading-snug break-words">
-              {title}
+              {titleWords(title)}
             </h2>
             {summary ? <p className="mt-0.5 text-sm text-muted-foreground break-words">{summary}</p> : null}
           </div>
@@ -46,7 +47,7 @@ export function OverlayHeader({
           {leading ? <div className="flex h-11 shrink-0 items-center">{leading}</div> : null}
           <div className="min-w-0 flex-1 pt-[calc((2.75rem-1lh)/2)]">
             <h2 id={titleId} className="text-lg font-semibold leading-snug break-words">
-              {title}
+              {titleWords(title)}
             </h2>
             {summary ? <p className="mt-0.5 text-sm text-muted-foreground break-words">{summary}</p> : null}
           </div>

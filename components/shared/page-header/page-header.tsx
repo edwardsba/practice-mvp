@@ -14,6 +14,7 @@ import {
   isPracticeListType,
 } from "@/lib/navigation/page-types"
 import { pageHeaderActionLook } from "@/lib/ui/button-look"
+import { titleWords, type Title } from "@/lib/ui/title-words"
 
 /**
  * One page header (PG-1). The page's type sets the layout.
@@ -35,7 +36,7 @@ export function PageHeader({
   data?: PageNavData
   identifyingSearchKeys?: string[]
   kicker?: string
-  title: string
+  title: Title
   summary?: ReactNode
   badge?: ReactNode
   action?: ReactNode
@@ -72,7 +73,7 @@ export function PageHeader({
               name={
                 smallWords ? (
                   <p className="min-w-0 text-sm text-muted-foreground break-words [overflow-wrap:anywhere]">
-                    {smallWords}
+                    {titleWords(smallWords)}
                   </p>
                 ) : (
                   <span />
@@ -91,7 +92,7 @@ export function PageHeader({
                       : "min-w-0 text-2xl font-semibold tracking-tight break-words [overflow-wrap:anywhere]"
                   }
                 >
-                  {title}
+                  {titleWords(title)}
                 </h1>
               }
               status={badge}
@@ -104,7 +105,7 @@ export function PageHeader({
                   : "min-w-0 text-2xl font-semibold tracking-tight break-words [overflow-wrap:anywhere]"
               }
             >
-              {title}
+              {titleWords(title)}
             </h1>
           )}
           {summary && !plainTitle ? (

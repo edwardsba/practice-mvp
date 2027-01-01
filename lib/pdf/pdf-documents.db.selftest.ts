@@ -6,6 +6,7 @@
 import assert from "node:assert/strict"
 
 import { startTestDb } from "@/lib/testing/real-db"
+import { asTyped } from "@/lib/ui/title-words"
 
 type Item = { text: string; x: number; y: number; right: number; size: number; font: string }
 
@@ -100,7 +101,7 @@ async function main() {
       const last = body.filter((item) => item.y === lowest).map((item) => item.text).join(" ")
       assert.doesNotMatch(
         last,
-        /^(Signs that|Things |Suicide attempt history|Medication supervision$|Crisis plan$|.* results$|A sentence that leads)/,
+        /^(Signs that|Things |Suicide attempt history|Medication supervision$|Crisis plan$|.* results$|A sentence that leads)/i,
         `${where}: a subheading is left alone at the foot`
       )
     })
@@ -151,7 +152,7 @@ async function main() {
   const drawnAt = async (words: string) => {
     const [page] = await readPages(
       await makePdf(
-        { title: words, clientName: words, top: { kind: "record", practiceName: "Example" } },
+        { title: asTyped(words), clientName: words, top: { kind: "record", practiceName: "Example" } },
         (pdf) => {
           pdf.text(`${words} end`)
           pdf.list([`${words} end`])
@@ -200,7 +201,7 @@ async function main() {
   const odd = "Zoe\u0308\u200b one\r\n\u202atwo\rthree\tfour\ufeff\ufe0f\u202c"
   const typed = await readPages(
     await makePdf(
-      { title: odd, clientName: "Alex Example", top: { kind: "record", practiceName: "Example" } },
+      { title: asTyped(odd), clientName: "Alex Example", top: { kind: "record", practiceName: "Example" } },
       (pdf) => {
         pdf.text(odd)
         pdf.list([odd])

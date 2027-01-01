@@ -23,6 +23,7 @@ import {
 } from "@/lib/client-background/medication"
 import { loadDocumentSend } from "@/lib/email/send-document-email"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function TreatmentPlanViewPage({
   params,
@@ -73,7 +74,7 @@ export default async function TreatmentPlanViewPage({
           page="/clients/[client_id]/treatment-plan/[plan_id]"
           data={{ clientId, clientName, planId }}
           kicker="Treatment plan"
-          title={clientName}
+          title={asTyped(clientName)}
           summary={page.summary}
           badge={<DocumentBadge page={page} />}
         />

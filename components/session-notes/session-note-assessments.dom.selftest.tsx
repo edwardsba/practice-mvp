@@ -145,9 +145,9 @@ async function main() {
   const said = text()
   const order = [
     "Mood", "PHQ-9", "GAD-7", "DASS-21",
-    "Treatment plan", "BTP", "Walk", "ASSIST", "PTSD PCL-5",
+    "Treatment Plan", "BTP", "Walk", "ASSIST", "PTSD PCL-5",
     "Risk", "ASQ", "LRAMP", "Crisis plan",
-    "Mental status", "MSE",
+    "Mental Status", "MSE",
   ]
   let at = -1
   for (const name of order) {

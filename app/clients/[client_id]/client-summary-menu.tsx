@@ -105,12 +105,12 @@ export function ClientSummaryPanel({
     {
       title: "Pages",
       items: [
-        { label: "Appointments", href: `${page}/appointments` },
-        { label: "Session notes", href: `${page}/session-notes` },
-        { label: "Reports", href: `${page}/reports` },
-        { label: "Assessments", href: `${page}/assessments` },
-        { label: "Claims, referrals and funding", href: `${page}/claims` },
-        { label: "Communications", href: `${page}/communications` },
+        { label: "Appointments", page: `${page}/appointments` },
+        { label: "Session notes", page: `${page}/session-notes` },
+        { label: "Reports", page: `${page}/reports` },
+        { label: "Assessments", page: `${page}/assessments` },
+        { label: "Claims, referrals and funding", page: `${page}/claims` },
+        { label: "Communications", page: `${page}/communications` },
         { label: "Tasks", note: "Coming soon", disabled: true },
       ],
     },

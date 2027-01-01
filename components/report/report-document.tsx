@@ -15,6 +15,7 @@ import {
 } from "@/lib/reports/sections"
 import { clientNameOnRecord } from "@/lib/clients/client-name"
 import { formatDate } from "@/lib/dates/format"
+import { asTyped, titleWords } from "@/lib/ui/title-words"
 
 /** The first line of a letter's block stands out, the address under it is lighter. */
 function LetterLines({ lines }: { lines: string[] }) {
@@ -97,7 +98,7 @@ function ReportResults({
 }) {
   return reportResultSections(snapshot, !omitEmptySections).map((section) => (
     <section key={section.title} className="report-assessment-data space-y-4">
-      <h3 className="text-lg font-semibold">{section.title}</h3>
+      <h3 className="text-lg font-semibold">{titleWords(section.title)}</h3>
       {section.blocks.map((block, index) =>
         block.kind === "table" ? (
           <ScoreTable key={index} table={block.table} />
@@ -127,7 +128,7 @@ export function ReportDocument({
     <article className={`report-document mx-auto max-w-3xl ${documentPaperClass} text-foreground`}>
       <header className="report-header space-y-6 pb-6">
         <LetterHeader snapshot={snapshot} />
-        <h2 className="text-lg font-semibold">{snapshot.reportTitle}</h2>
+        <h2 className="text-lg font-semibold">{titleWords(asTyped(snapshot.reportTitle))}</h2>
       </header>
       <div className="space-y-4">
         <ReportDetails snapshot={snapshot} />

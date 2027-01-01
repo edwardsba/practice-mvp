@@ -16,6 +16,7 @@ import { sectionSaveHighlightClass } from "@/lib/ui/section-form-panel"
 import { assertFoldingCardPage } from "@/lib/ui/section-folding"
 import { interviewSectionNumberClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+import { titleShown, type Title } from "@/lib/ui/title-words"
 
 type FrameProps = Parameters<typeof FoldingCardFrame>[0]
 
@@ -43,7 +44,7 @@ export function FoldingCardFrame({
   highlighted,
   children,
 }: {
-  title: ReactNode
+  title: ReactNode | Title
   id?: string
   letter?: Pick<SectionStatus, "letter" | "status"> & { isCurrent?: boolean }
   progress?: Pick<
@@ -117,7 +118,7 @@ export function FoldingCardFrame({
               showSummary ? "flex-[0_1_auto]" : "flex-[1_1_auto]",
             )}
           >
-            {title}
+            {titleShown(title) as ReactNode}
           </span>
           {notAsked ? (
             <span className="shrink-0 text-xs text-muted-foreground">Not asked</span>

@@ -70,6 +70,7 @@ import { personAge } from "@/lib/reports/background-report-prose"
 import { isSectionFormDirty } from "@/lib/ui/section-form-panel"
 import { statusColours, treeDeceasedBorderClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+import { asTyped } from "@/lib/ui/title-words"
 
 type EditorStateResult = {
   error?: string
@@ -388,7 +389,6 @@ export function CaregiversSection({
       {panel?.type === "arrangement_add_person" && typeof document !== "undefined"
         ? createPortal(
             <RelationshipPanelShell
-              ariaLabel={panel.role === "sibling" ? "New sibling" : "New caregiver"}
               title={panel.role === "sibling" ? "New sibling" : "New caregiver"}
               onDismiss={() => setPanel(null)}
               dirty={panelDirty}
@@ -943,7 +943,7 @@ function CaregiverPersonEditPanel({
 
   if (typeof document === "undefined") return null
 
-  const title = person.givenName.trim() || (requirePlacement ? "Place person" : "Edit person")
+  const title = person.givenName.trim() ? asTyped(person.givenName.trim()) : (requirePlacement ? "Place person" : "Edit person")
 
   return createPortal(
     <SidePanel

@@ -6,6 +6,7 @@ import { CardEditLink } from "@/components/shared/card-corner"
 import { SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList } from "@/components/shared/details"
 import { panelHref } from "@/lib/navigation/panel-url"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function PracticePage() {
   const practice = await getPractice()
@@ -27,7 +28,7 @@ export default async function PracticePage() {
         <PageHeader
           page="/practice"
           kicker="Practice"
-          title={practice.practiceName}
+          title={asTyped(practice.practiceName)}
           summary={
             practice.address?.trim() || practice.abn?.trim() || undefined
           }

@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { recordView } from "@/lib/audit/record-opened"
 import { requirePractitionerContext } from "@/lib/auth"
 import { loadBackgroundPage } from "@/lib/client-background/load-page"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ClientBackgroundRoute({
   params,
@@ -34,7 +35,7 @@ export default async function ClientBackgroundRoute({
           page="/clients/[client_id]/background"
           data={{ clientId, clientName }}
           kicker="Client background"
-          title={clientName}
+          title={asTyped(clientName)}
           summary="Intake details, background and history"
           action={
             <StartBackgroundInterviewButton

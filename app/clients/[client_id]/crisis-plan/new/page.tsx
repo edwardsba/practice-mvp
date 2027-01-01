@@ -12,6 +12,7 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { documentHref } from "@/lib/documents/kinds"
 import { findClientPlan } from "@/lib/documents/versions"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function NewCrisisPlanPage({
   params,
@@ -41,7 +42,7 @@ export default async function NewCrisisPlanPage({
           page="/clients/[client_id]/crisis-plan/new"
           data={{ clientId, clientName }}
           kicker="New crisis plan"
-          title={clientName}
+          title={asTyped(clientName)}
         />
 
         <CrisisPlanForm

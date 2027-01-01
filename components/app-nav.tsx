@@ -10,6 +10,7 @@ import { Menu } from "@/components/shared/menu"
 import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { GroupHeading } from "@/components/shared/section-card/headings"
+import { titleWords } from "@/lib/ui/title-words"
 
 type NavLink = {
   href: string
@@ -92,7 +93,7 @@ function NavLinkButton({ href, label }: NavLink) {
 
   return (
     <Link href={href} className={cn(appMenuButtonLook, activeNavClass(active))}>
-      {label}
+      {titleWords(label)}
     </Link>
   )
 }
@@ -104,13 +105,13 @@ function NavDropdownMenu({ menu }: { menu: NavDropdown }) {
   return (
     <Menu
       align="start"
-      groups={[{ items: menu.items.map((item) => ({ ...item, current: isLinkActive(pathname, item.href) })) }]}
+      groups={[{ items: menu.items.map((item) => ({ label: item.label, page: item.href, current: isLinkActive(pathname, item.href) })) }]}
     >
       <button
         type="button"
         className={cn(appMenuButtonLook, "gap-1", activeNavClass(active))}
       >
-        {menu.label}
+        {titleWords(menu.label)}
         <ChevronDownIcon className="size-3.5 opacity-70" />
       </button>
     </Menu>
@@ -151,7 +152,7 @@ function MobileNav() {
                 href={item.href}
                 className={mobileLinkClass(isLinkActive(pathname, item.href))}
               >
-                {item.label}
+                {titleWords(item.label)}
               </Link>
             </SheetClose>
           ))}
@@ -169,7 +170,7 @@ function MobileNav() {
                       isLinkActive(pathname, item.href)
                     )}
                   >
-                    {item.label}
+                    {titleWords(item.label)}
                   </Link>
                 </SheetClose>
               ))}
@@ -184,7 +185,7 @@ function MobileNav() {
                   isLinkActive(pathname, profileLink.href)
                 )}
               >
-                {profileLink.label}
+                {titleWords(profileLink.label)}
               </Link>
             </SheetClose>
           </div>
@@ -214,7 +215,7 @@ export function AppNav() {
           href={profileLink.href}
           className={cn(appMenuButtonLook, activeNavClass(profileActive))}
         >
-          {profileLink.label}
+          {titleWords(profileLink.label)}
         </Link>
       </div>
 

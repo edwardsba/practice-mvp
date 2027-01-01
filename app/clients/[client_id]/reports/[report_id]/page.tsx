@@ -23,6 +23,7 @@ import { parseLetterBodyJson } from "@/lib/reports/letter-body-types"
 
 import "@/components/report/report-print.css"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function SavedReportPage({
   params,
@@ -167,7 +168,7 @@ export default async function SavedReportPage({
             page="/clients/[client_id]/reports/[report_id]"
             data={{ clientId, clientName, reportId }}
             kicker="Report"
-            title={clientName}
+            title={asTyped(clientName)}
             summary={`${snapshot.reportTitle}${fundingApproval ? ` — ${fundingApproval.approvalTypeName}` : ""}`}
             badge={<DocumentBadge page={page} />}
           />

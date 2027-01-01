@@ -16,6 +16,7 @@ import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
 import { DOCUMENT_STATUS_CONFIG } from "@/lib/documents/kinds"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateWithWeekday, formatTime } from "@/lib/dates/format"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ClientSessionNotesPage({
   params,
@@ -59,7 +60,7 @@ export default async function ClientSessionNotesPage({
           page="/clients/[client_id]/session-notes"
           data={{ clientId, clientName }}
           kicker="Session notes"
-          title={clientName}
+          title={asTyped(clientName)}
           summary={`${notes.length} session note${notes.length === 1 ? "" : "s"}`}
           action={
             <ButtonRow main={<Button kind="main" href={newSessionNoteHref(clientId)}>+ Add session note</Button>} />

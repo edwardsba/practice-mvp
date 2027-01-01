@@ -20,6 +20,7 @@ import {
   type RelationshipLivingSituation,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
+import { asTyped, type Title } from "@/lib/ui/title-words"
 
 export const PERSON_FORM_GROUP_IDS = [
   "details",
@@ -89,15 +90,21 @@ export function relationshipPanelSubtitle(block: Pick<RelationshipBlock, "kind">
 }
 
 /** Short title for the relationship panel header (status / arrangement). */
-export function relationshipPanelTitle(block: RelationshipBlock): string {
+/** The panel's title. What was typed stays as typed (TX-5). */
+export function relationshipPanelHeading(block: RelationshipBlock): Title {
   if (block.kind === "caregiver_arrangement") {
     return arrangementTypeLabel(block.arrangementType, block.arrangementDetail) || "Arrangement"
   }
   if (block.kind === "client_other_children") {
-    return block.statusDetail.trim() || "Other children"
+    return block.statusDetail.trim() ? asTyped(block.statusDetail.trim()) : "Other children"
   }
-  if (block.status === "other") return block.statusDetail.trim() || "Other"
+  if (block.status === "other") return block.statusDetail.trim() ? asTyped(block.statusDetail.trim()) : "Other"
   return blockStatusDisplayLabel(block.status) || "Relationship"
+}
+
+export function relationshipPanelTitle(block: RelationshipBlock): string {
+  const heading = relationshipPanelHeading(block)
+  return typeof heading === "string" ? heading : heading.asTyped
 }
 
 /** Role label for cards / Part of (Wife, Son, Sister, …). */

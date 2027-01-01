@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog"
 import { TextField } from "@/components/shared/fields/text-field"
 import { messageForUser } from "@/lib/ui/user-message"
+import { titleWords } from "@/lib/ui/title-words"
 
 /** Standard "Discard changes?" wording (PN-5). */
 export function discardChangesCopy(): {
@@ -139,7 +140,7 @@ export function ConfirmDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle>{titleWords(title)}</DialogTitle>
           {description ? (
             <DialogDescription>{description}</DialogDescription>
           ) : items && items.length > 0 ? (

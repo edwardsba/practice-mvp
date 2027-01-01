@@ -5,6 +5,7 @@ import { ImportedResultDetailsCard } from "@/components/assessments/answers/impo
 import { BackButton } from "@/components/ui/back-button"
 import { completedByLabel } from "@/lib/assessments/completed-by-label"
 import { practiceDayOf } from "@/lib/dates/practice-time"
+import { titleWords } from "@/lib/ui/title-words"
 
 /**
  * Shared results page header (AT-23): back, nickname, formal name, details card.
@@ -63,7 +64,7 @@ export function ResultHeader({
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{nickname}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{titleWords(nickname)}</h1>
           {showFormal ? (
             <p className="text-sm text-muted-foreground">{formalName}</p>
           ) : null}

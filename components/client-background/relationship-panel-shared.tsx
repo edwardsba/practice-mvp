@@ -49,6 +49,7 @@ import { treeDeceasedBorderClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 import { GroupHeading } from "@/components/shared/section-card/headings"
 import { SubHeading } from "@/components/shared/section-card/headings"
+import { type Title } from "@/lib/ui/title-words"
 
 export type PersonDraft = {
   givenName: string
@@ -670,7 +671,6 @@ export function MoveStep({
 }
 
 export function RelationshipPanelShell({
-  ariaLabel,
   onDismiss,
   title,
   summary,
@@ -682,9 +682,8 @@ export function RelationshipPanelShell({
   error,
   children,
 }: {
-  ariaLabel: string
   onDismiss: () => void
-  title?: string
+  title: Title
   summary?: string
   leading?: ReactNode
   context?: ReactNode
@@ -696,10 +695,9 @@ export function RelationshipPanelShell({
 }) {
   return (
     <SidePanel
-      title={title ?? ariaLabel}
+      title={title}
       summary={summary}
       leading={leading}
-      ariaLabel={ariaLabel}
       onDismiss={onDismiss}
       context={context}
       footer={footer}

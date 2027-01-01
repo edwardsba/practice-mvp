@@ -14,6 +14,7 @@ import {
 } from "@/lib/reports/sage-sr-sections"
 import { documentPaperClass, statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+import { asTyped, titleWords } from "@/lib/ui/title-words"
 
 function FieldCaption({ children }: { children: ReactNode }) {
   return (
@@ -53,7 +54,7 @@ export function SageSrDiagnosticReportEditor({
       <DraftWordsBody locked={locked}>
       <div className={`rounded-xl border ${documentPaperClass} p-8 shadow-sm`}>
         <article className={`report-document mx-auto max-w-3xl space-y-6 ${documentPaperClass} text-foreground`}>
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="text-lg font-semibold">{titleWords(asTyped(title))}</h2>
           {initialContent.introduction !== null ? (
             <div>
               <FieldCaption>Introduction</FieldCaption>
@@ -81,7 +82,7 @@ export function SageSrDiagnosticReportEditor({
           </div>
           {content.background ? (
             <div className="space-y-2">
-              <h3 className="font-medium">{SAGE_SR_WORDS.background}</h3>
+              <h3 className="font-medium">{titleWords(SAGE_SR_WORDS.background)}</h3>
               {SAGE_SR_BACKGROUND_PARTS.map((field) => {
                 if (initialContent.background?.[field] == null) return null
                 return (
@@ -106,7 +107,7 @@ export function SageSrDiagnosticReportEditor({
             </div>
           ) : null}
           <div className="space-y-2">
-            <h3 className="font-medium">{SAGE_SR_WORDS.core}</h3>
+            <h3 className="font-medium">{titleWords(SAGE_SR_WORDS.core)}</h3>
             {initialContent.core.alertsSentence ? (
               <div>
                 <FieldCaption>Alerts</FieldCaption>
@@ -179,7 +180,7 @@ export function SageSrDiagnosticReportEditor({
           </div>
           {content.personality ? (
             <div className="space-y-2">
-              <h3 className="font-medium">{SAGE_SR_WORDS.personality}</h3>
+              <h3 className="font-medium">{titleWords(SAGE_SR_WORDS.personality)}</h3>
               {content.personality.paragraphs.map((paragraph, index) => (
                 <div key={paragraph.disorder}>
                   <FieldCaption>{paragraph.disorder}</FieldCaption>

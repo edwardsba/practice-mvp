@@ -10,6 +10,7 @@ import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDateTimeWithWeekday } from "@/lib/dates/format"
 import { panelHref } from "@/lib/navigation/panel-url"
 import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function AppointmentDetailPage({
   params,
@@ -39,11 +40,11 @@ export default async function AppointmentDetailPage({
             appointmentDate: appointment.appointmentDate,
           }}
           kicker="Appointment"
-          title={clientNameOnScreen({
+          title={asTyped(clientNameOnScreen({
             firstName: appointment.clientFirstName,
             preferredName: appointment.clientPreferredName,
             lastName: appointment.clientLastName,
-          })}
+          }))}
           summary={formatDateTimeWithWeekday(appointment.appointmentDate, appointment.appointmentTime)}
           action={
             <ButtonRow

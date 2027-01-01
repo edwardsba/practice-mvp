@@ -149,7 +149,7 @@ async function main() {
   await press(box("referrer_id"))
   assert.equal(dialogs().length, 2)
   assert.deepEqual(names(), ["Dr Ben Lee", "Dr Ana Ash", "Kim Oak"], "the client's own come first")
-  assert.match(top().textContent ?? "", /This client's own.*Everyone else/)
+  assert.match(top().textContent ?? "", /This Client's Own.*Everyone Else/)
   await search("bay psych")
   assert.deepEqual(names(), ["Dr Ana Ash"], "searches the line underneath, in any order")
   await search("nobody")

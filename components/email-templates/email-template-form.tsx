@@ -144,7 +144,7 @@ export function EmailTemplateForm({
   }
 
   return (
-    <SectionCard title={<>{initialValues?.emailTemplateId ? "Edit template" : "New template"}</>}>
+    <SectionCard title={initialValues?.emailTemplateId ? "Edit template" : "New template"}>
 {systemTemplateNote ? (
           <p className="mb-4 text-sm text-muted-foreground">
             {systemTemplateNote}

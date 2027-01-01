@@ -52,6 +52,7 @@ import { fieldPickerRowLook } from "@/lib/ui/field-look"
 import { couldNot, emptyList, noneMatch, working } from "@/lib/ui/message-words"
 import { messageForUser } from "@/lib/ui/user-message"
 import { SubHeading } from "@/components/shared/section-card/headings"
+import { asTyped, type Title } from "@/lib/ui/title-words"
 
 export type RecordPanelPrefill = unknown | (() => unknown | Promise<unknown>)
 
@@ -279,11 +280,12 @@ export function RecordPanel(props: RecordPanelProps) {
     dispatch({ type: "add-new" })
   }
 
-  function title(): string {
+  function title(): Title {
     if (step === "choose" && choosing) return choosing.title
     if (step === "form") return recordTypeTitle(recordType, recordId ? "Edit" : "Add")
     const name = recordTypeName(recordType)
-    return (details ? entry.titleOf(details) : "") || name.charAt(0).toUpperCase() + name.slice(1)
+    const own = details ? entry.titleOf(details) : ""
+    return own ? asTyped(own) : name.charAt(0).toUpperCase() + name.slice(1)
   }
 
   return (

@@ -7,6 +7,7 @@ import { AppFrame } from "@/components/app-shell"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { StatusLine } from "@/components/shared/messages"
 import { working } from "@/lib/ui/message-words"
+import { titleWords } from "@/lib/ui/title-words"
 
 /**
  * PG-10: a page that isn't there, a page that failed, and a page still on its way. One
@@ -23,7 +24,7 @@ function Frame({ children }: { children: ReactNode }) {
 function Message({ title, words, buttons }: { title: string; words: string; buttons?: ReactNode }) {
   return (
     <div className="space-y-4 pt-8">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{titleWords(title)}</h1>
       <p className="text-sm">{words}</p>
       {buttons}
     </div>

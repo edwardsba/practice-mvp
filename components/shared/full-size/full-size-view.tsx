@@ -13,6 +13,7 @@ import { LayerBoundary, stopLayerSubmit } from "@/components/shared/layer-bounda
 import { OverlayHeader } from "@/components/shared/overlay-header"
 import { useOverlayLayer } from "@/components/shared/overlay-stack"
 import { resolveReturnFocusTarget } from "@/lib/ui/section-form-panel"
+import { type Title } from "@/lib/ui/title-words"
 
 /**
  * One full-size view for something that needs the whole screen (PN-1).
@@ -30,7 +31,7 @@ export function FullSizeView({
   returnFocusRef,
   closeDisabled = false,
 }: {
-  title: string
+  title: Title
   children: ReactNode
   footer?: ReactNode
   error?: string | null

@@ -135,9 +135,9 @@ const plant = (find: string, put: string) => {
   return frameFaults(frame.replace(find, put))
 }
 for (const [name, found] of [
-  ["a size", plant("  heading(text: string) {", "  heading(text: string, size = 13) {")],
-  ["a style", plant("  heading(text: string) {", "  heading(text: string, label?: Style) {")],
-  ["a flag", plant("  heading(text: string) {", "  heading(text: string, options: { small?: boolean }) {")],
+  ["a size", plant("  heading(title: Title) {", "  heading(title: Title, size = 13) {")],
+  ["a style", plant("  heading(title: Title) {", "  heading(title: Title, label?: Style) {")],
+  ["a flag", plant("  heading(title: Title) {", "  heading(title: Title, options: { small?: boolean }) {")],
   ["a size on a document", plant("export type PdfAbout = {", "export type PdfAbout = {\n  textSize?: number")],
   ["the page itself", plant("  readonly #doc:", "  readonly doc:")],
   ["a second way in", plant("export type Pdf = PdfWriter", "export { PdfWriter }\nexport class Pdf {}")],

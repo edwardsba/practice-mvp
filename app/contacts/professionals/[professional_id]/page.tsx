@@ -7,6 +7,7 @@ import { ProfessionalDetails } from "@/components/contacts/professional-details"
 import { getProfessionalById } from "@/lib/actions/contacts"
 import { professionalName } from "@/lib/client-background/professionals"
 import { panelHref } from "@/lib/navigation/panel-url"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ProfessionalDetailPage({
   params,
@@ -30,7 +31,7 @@ export default async function ProfessionalDetailPage({
           page="/contacts/professionals/[professional_id]"
           data={{ professionalId, professionalName: displayName }}
           kicker="Professional"
-          title={displayName}
+          title={asTyped(displayName)}
           summary={professional.professionName ?? "No profession set"}
         />
 

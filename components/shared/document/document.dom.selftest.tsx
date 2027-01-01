@@ -96,7 +96,7 @@ async function main() {
   await tap(find("button", "Preview PDF"))
   assert.deepEqual(previews, ["crisis_plan:plan"])
   assert.ok(document.querySelector("[data-pdf]"))
-  assert.match(pageText(), /Crisis plan preview/)
+  assert.match(pageText(), /Crisis Plan Preview/)
   assert.equal(find("button", "Finalise").getAttribute("type"), "submit")
   for (const word of ["Send", "Download"]) assert.equal(words().includes(word), false, `a draft has no ${word}`)
   await tap(find("button", "Pages")) // The phone couldn't draw the pages.
@@ -109,7 +109,7 @@ async function main() {
   close = await show(card(page("finalised")))
   for (const word of NEVER_IN_CORNER) assert.equal(words().includes(word), false, `${word} is only in the preview`)
   await tap(find("button", "Preview PDF"))
-  assert.match(pageText(), /Crisis plan, version 2/)
+  assert.match(pageText(), /Crisis Plan, Version 2/)
   assert.equal(words().includes("Finalise"), false)
   assert.equal(find("link", "Download").getAttribute("href"), "/api/documents/crisis_plan/plan/pdf")
   await tap(find("button", "Send"))
@@ -294,7 +294,7 @@ async function main() {
   close = await show(
     <PreviousVersions page="/clients/[client_id]/crisis-plan/[plan_id]" kind="crisis_plan" clientId="client" versions={[older]} />
   )
-  const fold = find("button", "Previous versions (1)")
+  const fold = find("button", "Previous Versions (1)")
   assert.equal(fold.getAttribute("aria-expanded"), "false")
   await tap(fold)
   assert.match(pageText(), /Version 1/)
@@ -304,7 +304,7 @@ async function main() {
   close = await show(
     <PreviousVersions page="/clients/[client_id]" kind="agreement" clientId="client" versions={[older]} />
   )
-  assert.ok(find("button", "Previous agreements (1)"), "an agreement has the same list")
+  assert.ok(find("button", "Previous Agreements (1)"), "an agreement has the same list")
   await close()
   close = await show(<PreviousVersions page="/clients/[client_id]/crisis-plan/[plan_id]" kind="crisis_plan" clientId="client" versions={[]} />)
   assert.equal(count("button"), 0)

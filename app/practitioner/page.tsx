@@ -21,6 +21,7 @@ import {
   formatPractitionerViewName,
 } from "@/lib/practitioner/format"
 import { formatTime } from "@/lib/dates/format"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function PractitionerPage() {
   const profile = await getPractitionerProfile()
@@ -44,7 +45,7 @@ export default async function PractitionerPage() {
         <PageHeader
           page="/practitioner"
           kicker="Profile"
-          title={formatPractitionerViewName(profile)}
+          title={asTyped(formatPractitionerViewName(profile))}
           summary={formatPractitionerRegistration(
             profile.registrationBody,
             profile.registrationNumber,

@@ -40,6 +40,7 @@ import { getSignatureAsDataUrl } from "@/lib/practitioner/signature"
 
 import "@/components/report/report-print.css"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function EditReportPage({
   params,
@@ -235,7 +236,7 @@ export default async function EditReportPage({
           page="/clients/[client_id]/reports/[report_id]/edit"
           data={{ clientId, clientName, reportId }}
           kicker="Edit report"
-          title={clientName}
+          title={asTyped(clientName)}
           summary={isFinalised ? savesAsDraft(page.versionNumber) : page.summary}
         />
 

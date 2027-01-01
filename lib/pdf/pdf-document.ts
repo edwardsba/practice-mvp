@@ -10,6 +10,7 @@ import { BOLD, ITALIC, registerFonts, REGULAR } from "@/lib/pdf/pdf-fonts"
 import type { ScoreTableData } from "@/lib/score-table/score-table"
 import { NONE_RECORDED, NOT_RECORDED } from "@/lib/ui/empty-words"
 import { InternalError } from "@/lib/ui/user-message"
+import { titleWords, type Title } from "@/lib/ui/title-words"
 
 /**
  * The one frame every PDF is drawn in (DP-9): page, title, headings, text,
@@ -61,7 +62,7 @@ export type PdfListItem = PdfWords | { text: string; under: string[] }
 
 export type PdfAbout = {
   /** The document's title: at the top, and in every footer. */
-  title: string
+  title: Title
   clientName: string
   /** Left out when this document doesn't give it; null when it isn't recorded. */
   dateOfBirth?: string | null
@@ -117,7 +118,7 @@ class PdfWriter {
         size: "A4",
         margins: { top: TOP, bottom: BOTTOM, left: SIDE, right: SIDE },
         bufferPages: true,
-        info: { Title: clean(about.title) },
+        info: { Title: clean(titleWords(about.title)) },
       })
       const chunks: Buffer[] = []
       doc.on("data", (chunk: Buffer) => chunks.push(chunk))
@@ -131,8 +132,8 @@ class PdfWriter {
     })
   }
 
-  heading(text: string) {
-    this.#waiting.push({ kind: "heading", text })
+  heading(title: Title) {
+    this.#waiting.push({ kind: "heading", text: titleWords(title) })
   }
 
   subheading(text: string) {
@@ -145,8 +146,8 @@ class PdfWriter {
   }
 
   /** A numbered heading in a letter. */
-  numberedHeading(number: string, text: string) {
-    this.#waiting.push({ kind: "heading", text, number })
+  numberedHeading(number: string, title: Title) {
+    this.#waiting.push({ kind: "heading", text: titleWords(title), number })
   }
 
   /** A paragraph. One with nothing in it says so. */
@@ -203,7 +204,7 @@ class PdfWriter {
   ) {
     const width = (WIDTH - COLUMN_GAP) / 2
     const heightOf = (column: { title: string; items: string[] }) =>
-      this.#height(column.title, MUTED_TEXT, width) +
+      this.#height(titleWords(column.title), MUTED_TEXT, width) +
       HEADINGS.subheading.below +
       (column.items.length === 0
         ? this.#height(NONE_RECORDED, EMPTY, width)
@@ -212,7 +213,7 @@ class PdfWriter {
 
     if (this.#waitingHeight() + tallest > this.#pageHeight()) {
       for (const column of [left, right]) {
-        this.subheading(column.title)
+        this.subheading(titleWords(column.title))
         this.list(column.items)
       }
       return
@@ -223,7 +224,7 @@ class PdfWriter {
     for (const [index, column] of [left, right].entries()) {
       const x = SIDE + index * (width + COLUMN_GAP)
       this.#doc.y = y
-      this.#write(column.title, MUTED_TEXT, x, width)
+      this.#write(titleWords(column.title), MUTED_TEXT, x, width)
       this.#doc.y += HEADINGS.subheading.below
       if (column.items.length === 0) this.#write(NONE_RECORDED, EMPTY, x, width)
       for (const item of column.items) this.#drawItem(item, x, width)
@@ -233,7 +234,7 @@ class PdfWriter {
 
   /** A table, or its own words when there is nothing in it (DP-8). */
   table(table: ScoreTableData) {
-    if (table.title) this.subheading(table.title)
+    if (table.title) this.subheading(titleWords(table.title))
     if (table.rows.length === 0) {
       this.nothing(table.empty)
       return
@@ -333,7 +334,7 @@ class PdfWriter {
       this.#doc.y += BLOCK_GAP
     }
 
-    this.#write(about.title, TITLE, SIDE, WIDTH)
+    this.#write(titleWords(about.title), TITLE, SIDE, WIDTH)
     this.#doc.y += BLOCK_GAP
     this.#drawDetail({ label: DOCUMENT_WORDS.client, value: about.clientName })
     if (about.dateOfBirth !== undefined) {
@@ -531,7 +532,7 @@ class PdfWriter {
     this.#use(SMALL)
     const client = this.#cut(this.#clean(clientName), width - 60)
     const rest = ` · ${client}`
-    return `${this.#cut(this.#clean(title), width - this.#doc.widthOfString(rest))}${rest}`
+    return `${this.#cut(this.#clean(titleWords(title)), width - this.#doc.widthOfString(rest))}${rest}`
   }
 
   #cut(text: string, width: number): string {

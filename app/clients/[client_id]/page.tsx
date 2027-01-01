@@ -69,6 +69,7 @@ import { ATTENDANCE_RISK_CONFIG, CLIENT_STATUS_CONFIG } from "@/lib/status"
 import { formatDateTimeWithWeekday, formatDate } from "@/lib/dates/format"
 import { currentPracticeYear } from "@/lib/dates/practice-time"
 import { NOT_RECORDED } from "@/lib/ui/empty-words"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ClientDetailPage({
   params,
@@ -206,7 +207,7 @@ export default async function ClientDetailPage({
           page="/clients/[client_id]"
           data={{ clientId, clientName }}
           kicker="Client details"
-          title={clientName}
+          title={asTyped(clientName)}
           summary={`Date of birth: ${formatDate(client.dateOfBirth) || NOT_RECORDED}`}
           badge={
             <StatusBadge

@@ -11,11 +11,12 @@ import {
   signatureLines,
 } from "@/lib/reports/sections"
 import type { ReportSnapshot } from "@/lib/reports/snapshot"
+import { asTyped } from "@/lib/ui/title-words"
 
 export function generateReportPdf(snapshot: ReportSnapshot, draft = false): Promise<Buffer> {
   return makePdf(
     {
-      title: snapshot.reportTitle,
+      title: asTyped(snapshot.reportTitle),
       draft,
       clientName: clientNameOnRecord({
         firstName: snapshot.client.firstName,

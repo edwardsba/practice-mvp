@@ -12,6 +12,7 @@ import { requirePractitionerContext } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { addAssessmentHref } from "@/lib/navigation/panel-url"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ClientAssessmentsPage({
   params,
@@ -51,7 +52,7 @@ export default async function ClientAssessmentsPage({
           page="/clients/[client_id]/assessments"
           data={{ clientId, clientName }}
           kicker="Assessments"
-          title={clientName}
+          title={asTyped(clientName)}
           summary={`${results.length} result${results.length === 1 ? "" : "s"}`}
           action={
             <ButtonRow

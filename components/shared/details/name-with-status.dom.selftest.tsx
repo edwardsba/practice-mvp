@@ -119,7 +119,7 @@ async function main() {
   const noteTitle = document.querySelector("h1")
   assert.ok(noteTitle)
   assert.equal(noteTitle!.closest("[data-name-with-status]"), null)
-  const kicker = [...document.querySelectorAll("p")].find((node) => node.textContent === "Session note")
+  const kicker = [...document.querySelectorAll("p")].find((node) => node.textContent === "Session Note")
   assert.ok(kicker)
   assert.equal(
     kicker!.closest("[data-name-with-status]")?.querySelector("[data-name-with-status-chip]")?.textContent,

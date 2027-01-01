@@ -25,6 +25,7 @@ import {
   loadProfessionalsByIds,
 } from "@/lib/medical-contacts/load"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function EditTreatmentPlanPage({
   params,
@@ -92,7 +93,7 @@ export default async function EditTreatmentPlanPage({
           page="/clients/[client_id]/treatment-plan/[plan_id]/edit"
           data={{ clientId, clientName, planId }}
           kicker="Edit treatment plan"
-          title={clientName}
+          title={asTyped(clientName)}
           summary={page.status === "draft" ? page.summary : savesAsDraft(page.versionNumber)}
         />
 

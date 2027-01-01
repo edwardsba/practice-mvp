@@ -23,6 +23,7 @@ import {
   clientNameOnRecord,
   clientNameOnScreen,
 } from "@/lib/clients/client-name"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function CrisisPlanViewPage({
   params,
@@ -76,7 +77,7 @@ export default async function CrisisPlanViewPage({
           page="/clients/[client_id]/crisis-plan/[plan_id]"
           data={{ clientId, clientName, planId }}
           kicker="Crisis plan"
-          title={clientName}
+          title={asTyped(clientName)}
           summary={page.summary}
           badge={<DocumentBadge page={page} />}
         />

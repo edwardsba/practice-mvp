@@ -14,6 +14,7 @@ import { isWriting } from "@/lib/documents/kinds"
 import { frozenSessionNote } from "@/lib/documents/rules"
 import { loadSessionNoteViewContext } from "@/lib/session-notes/load-context"
 import { loadSessionNoteForPractice } from "@/lib/session-notes/load"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function SessionNoteViewPage({
   params,
@@ -57,11 +58,11 @@ export default async function SessionNoteViewPage({
           page="/session-notes/[session_note_id]"
           data={{ clientId: note.clientId, sessionNoteId, sessionNoteDate: note.sessionDate }}
           kicker="Session note"
-          title={clientNameOnScreen({
+          title={asTyped(clientNameOnScreen({
             firstName: note.clientFirstName,
             preferredName: note.clientPreferredName,
             lastName: note.clientLastName,
-          })}
+          }))}
           summary={formatDateWithWeekday(note.sessionDate)}
           badge={<DocumentBadge page={page} />}
         />

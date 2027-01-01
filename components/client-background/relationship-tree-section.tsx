@@ -75,7 +75,7 @@ import {
   personCardSubtitle,
   personRoleLabel,
   relationshipPanelSubtitle,
-  relationshipPanelTitle,
+  relationshipPanelHeading,
   relationshipViewGroups,
 } from "@/lib/client-background/relationship-panel-display"
 import {
@@ -99,6 +99,7 @@ import {
 } from "@/lib/client-background/types"
 import { statusColours, treeDeceasedBorderClass } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
+import { titleWords, asTyped } from "@/lib/ui/title-words"
 
 type EditorState = {
   relationships?: RelationshipRecord[]
@@ -392,7 +393,6 @@ export function RelationshipTreeSection({
   const panelShell = (() => {
     if (!selection) {
       return {
-        ariaLabel: "Panel",
         title: "Panel",
         summary: undefined as string | undefined,
         leading: undefined as ReactNode,
@@ -403,7 +403,7 @@ export function RelationshipTreeSection({
         selection.kind === "caregiver_arrangement"
           ? "New arrangement"
           : "New relationship"
-      return { ariaLabel: title, title, summary: undefined, leading: undefined }
+      return { title, summary: undefined, leading: undefined }
     }
     if (selection.type === "new_person_draft") {
       const title =
@@ -412,16 +412,15 @@ export function RelationshipTreeSection({
           : selection.role === "sibling"
             ? "New sibling"
             : "New partner"
-      return { ariaLabel: title, title, summary: undefined, leading: undefined }
+      return { title, summary: undefined, leading: undefined }
     }
     if (selection.type === "person" && person) {
       const role = personRoleLabel(person, personBlock)
       const context = personBlock
-        ? relationshipPanelTitle(personBlock)
+        ? relationshipPanelHeading(personBlock)
         : "Not placed"
       return {
-        ariaLabel: personDisplayName,
-        title: personDisplayName,
+        title: asTyped(personDisplayName),
         summary: `${role} · ${context}`,
         leading: (
           <PersonAvatar
@@ -432,16 +431,14 @@ export function RelationshipTreeSection({
       }
     }
     if (selection.type === "block" && block) {
-      const title = relationshipPanelTitle(block)
+      const title = relationshipPanelHeading(block)
       return {
-        ariaLabel: title,
         title,
         summary: relationshipPanelSubtitle(block),
         leading: undefined,
       }
     }
     return {
-      ariaLabel: "Relationship",
       title: "Relationship",
       summary: undefined,
       leading: undefined,
@@ -496,7 +493,6 @@ export function RelationshipTreeSection({
         {ready && selection
           ? createPortal(
               <RelationshipPanelShell
-                ariaLabel={panelShell.ariaLabel}
                 title={panelShell.title}
                 summary={mode === "view" ? panelShell.summary : undefined}
                 leading={mode === "view" ? panelShell.leading : undefined}
@@ -692,7 +688,7 @@ function TreeCard({
           <div key={node.title} className="space-y-2">
             <div className="flex items-center gap-2">
               <h3 className={cn(treeLayer1ClassName, "min-w-0 flex-1")}>
-                {node.title}
+                {titleWords(node.title)}
               </h3>
               {(() => {
                 const spec = relationshipSectionAddSpec(node.title)
@@ -794,7 +790,7 @@ function TreeCard({
     return <CardGroup title={title}>{body}</CardGroup>
   }
 
-  return <SectionCard title={<>{title}</>}>{body}</SectionCard>
+  return <SectionCard title={title}>{body}</SectionCard>
 }
 
 function BranchList({

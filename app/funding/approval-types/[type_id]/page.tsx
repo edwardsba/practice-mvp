@@ -7,6 +7,7 @@ import { getFundingApprovalTypeById } from "@/lib/actions/funding"
 import { ApprovalTypeDetails } from "@/components/funding/approval-type-details"
 import { panelHref } from "@/lib/navigation/panel-url"
 import { requirePractitionerContext } from "@/lib/auth"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function FundingApprovalTypeDetailPage({
   params,
@@ -28,7 +29,7 @@ export default async function FundingApprovalTypeDetailPage({
           page="/funding/approval-types/[type_id]"
           data={{ typeId, typeName: type.name }}
           kicker="Funding approval type"
-          title={type.name}
+          title={asTyped(type.name)}
           summary={type.claimTypeName ?? "No claim type set"}
         />
 

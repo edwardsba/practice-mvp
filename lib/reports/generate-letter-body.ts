@@ -19,12 +19,13 @@ import {
   getPhq9ResultsFromSnapshot,
 } from "@/lib/reports/snapshot"
 import { buildTreatmentPlanSummaryLines } from "@/lib/reports/treatment-plan-summary"
+import { titleWords } from "@/lib/ui/title-words"
 
 function heading(text: string): LetterBodyNode {
   return {
     type: "heading",
     attrs: { level: 2 },
-    content: [{ type: "text", text }],
+    content: [{ type: "text", text: titleWords(text) }],
   }
 }
 

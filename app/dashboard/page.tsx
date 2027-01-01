@@ -21,6 +21,7 @@ import {
 import { todayDateString } from "@/lib/dates/practice-time"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatTime } from "@/lib/dates/format"
+import { asTyped } from "@/lib/ui/title-words"
 
 export default async function DashboardPage() {
   const context = await requirePractitionerContext()
@@ -48,7 +49,7 @@ export default async function DashboardPage() {
   return (
     <AppShell>
       <PageBody page="/dashboard">
-        <PageHeader page="/dashboard" title={welcomeHeading} />
+        <PageHeader page="/dashboard" title={asTyped(welcomeHeading)} />
         <>
           <SectionCard title="Today's appointments">
             <p className="text-sm text-muted-foreground">

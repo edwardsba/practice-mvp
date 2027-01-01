@@ -144,7 +144,12 @@ async function main() {
   noticeSeen(context, { clientId: alex, resultId: intakeResult })
   await Promise.all(later)
   assert.deepEqual(await said(), ["Alex Example: Accepted the agreement"])
-  noticeSeen(context, { clientId: alex, agreement: true })
+  const [line] = await loadNotices(practiceId)
+  assert.equal(line!.href, `/clients/${alex}?notice=${line!.id}`, "the line says which it was")
+  noticeSeen(context, { clientId: stranger, noticeId: line!.id })
+  await Promise.all(later)
+  assert.equal((await said()).length, 1, "only with its own client")
+  noticeSeen(context, { clientId: alex, noticeId: line!.id })
   await Promise.all(later)
   assert.deepEqual(await said(), [])
 

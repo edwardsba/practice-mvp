@@ -19,6 +19,7 @@ import {
 } from "@/components/shared/details"
 import { OnboardingCard } from "@/components/onboarding/onboarding-card"
 import type { OutstandingSend } from "@/components/onboarding/send-or-open-here"
+import { isUuid } from "@/lib/is-uuid"
 import { loadOnboarding } from "@/lib/onboarding/load"
 import { noticeSeen } from "@/lib/onboarding/notices"
 import { agreementCardModel } from "@/lib/agreement/card-state"
@@ -77,10 +78,14 @@ import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ClientDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ client_id: string }>
+  /** `notice`: opened from that line of Notifications (PG-11). */
+  searchParams: Promise<{ notice?: string }>
 }) {
   const { client_id: clientId } = await params
+  const { notice: noticeId } = await searchParams
   const context = await requirePractitionerContext()
 
   const [client] = await db
@@ -159,7 +164,7 @@ export default async function ClientDetailPage({
       findClientPlan("crisis_plan", clientId, context.practiceId),
       loadOnboarding(clientId, context.practiceId),
     ])
-  noticeSeen(context, { clientId, agreement: true })
+  if (isUuid(noticeId)) noticeSeen(context, { clientId, noticeId })
   const agreementCard = agreementCardModel(
     currentAgreement
       ? {

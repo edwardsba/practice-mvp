@@ -60,21 +60,22 @@ export async function loadNotices(practiceId: string): Promise<Notice[]> {
     clientName: clientNameOnScreen(row),
     words: WORDS[row.code]!,
     sentIn: formatDateTimeWithWeekday(row.submittedAt),
-    // The agreement is on the client's own page.
+    // An agreement has no answers to open. Its line opens the client's page, and says which it was.
     href:
       row.code !== "AGREEMENT" && row.resultId
         ? `/clients/${row.clientId}/results/${row.resultId}`
-        : `/clients/${row.clientId}`,
+        : `/clients/${row.clientId}?notice=${row.id}`,
   }))
 }
 
 /**
- * The page that shows it was opened, so it leaves Notifications: a result's own page, or
- * the client's page for the agreement. After the page is sent, like `recordView`.
+ * It was opened, so it leaves Notifications: the answers on their own page, from wherever,
+ * or the line itself when it only leads to the client's page. Passing through the client's
+ * page clears nothing. After the page is sent, like `recordView`.
  */
 export function noticeSeen(
   context: SignedIn,
-  seen: { clientId: string; resultId: string } | { clientId: string; agreement: true }
+  seen: { clientId: string; resultId: string } | { clientId: string; noticeId: string }
 ): void {
   after(async () => {
     try {
@@ -89,19 +90,7 @@ export function noticeSeen(
                   eq(assessmentResults.practiceId, context.practiceId)
                 )
               )
-          : db
-              .select({ id: assessmentInstances.assessmentInstanceId })
-              .from(assessmentInstances)
-              .innerJoin(
-                assessmentDefinitions,
-                eq(assessmentDefinitions.assessmentDefinitionId, assessmentInstances.assessmentDefinitionId)
-              )
-              .where(
-                and(
-                  eq(assessmentInstances.clientId, seen.clientId),
-                  eq(assessmentDefinitions.assessmentCode, "AGREEMENT")
-                )
-              )
+          : [seen.noticeId]
       await db
         .update(assessmentInstances)
         .set({ noticeSeenAt: new Date() })

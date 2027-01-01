@@ -115,6 +115,12 @@ async function main() {
       item.score,
     ])
   assert.deepEqual(await shown(), [[goals[0], 4], [goals[1], 2]], "on the note, each goal with its own rating")
+  const { preSession } = await loadSessionNoteViewContext((await loadSessionNoteForPractice(noteId, practiceId))!)
+  assert.deepEqual(
+    preSession?.questionnaires.filter((item) => item.name === "BTP").map((item) => item.received),
+    [true],
+    "the note's top line counts it"
+  )
   const [listed] = await loadAssessmentResultsForClient(clientId, practiceId)
   assert.equal(listed!.scoreLabel, "2 targets: 4, 2")
 

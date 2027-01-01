@@ -15,8 +15,8 @@ import {
   PRESCRIBING_DOCTOR_ROLE,
   TreatingProfessionals,
   treatingProfessionalCards,
-  type TreatingProfessional,
 } from "@/components/medical-contacts/treating-professionals"
+import type { TreatingProfessional } from "@/lib/medical-contacts/treating-professionals"
 import type { MedicationSupervisionRecord } from "@/lib/client-background/types"
 
 function person(
@@ -43,7 +43,7 @@ function medication(
   return { takingMedication: taking, supervisingProfessionalId: id }
 }
 
-const all = { scope: "all" as const, facts: "organisation" as const }
+const all = "all" as const
 
 const none = treatingProfessionalCards([], medication(null), all)
 assert.deepEqual(
@@ -132,7 +132,7 @@ const detailsOnly = treatingProfessionalCards(
     person("physio", "Sam Lee"),
   ],
   medication("rx"),
-  { scope: "main-and-prescriber", facts: "organisation" }
+  "main-and-prescriber"
 )
 assert.equal(detailsOnly.length, 2)
 assert.equal(detailsOnly.some((card) => card.role === OTHER_PROFESSIONAL_ROLE), false)
@@ -141,21 +141,21 @@ console.log("ok — client details leaves out other professionals")
 const notes = treatingProfessionalCards(
   [person("gp", "Dr Chen", { isMain: true })],
   medication(null),
-  { scope: "all", facts: "notes" }
+  all
 )
-assert.deepEqual(notes[0]?.facts, ["Tuesday mornings"])
+assert.deepEqual(notes[0]?.facts, ["Northside Clinic", "(02) 9000 1111", "Tuesday mornings"])
+assert.equal(notes[0]?.contactId, "gp", "a tap opens the client's own record of them")
 assert.equal(
   notes[0]?.facts.some((fact) => fact?.includes("Supervises")),
   false
 )
-console.log("ok — the edit form grey line is the note")
+console.log("ok — every page shows the clinic, the phone and the note")
 
 const html = renderToStaticMarkup(
   createElement(TreatingProfessionals, {
     contacts: [person("gp", "Dr Chen", { isMain: true })],
     medication: medication(null, "no"),
     scope: "all",
-    facts: "organisation",
   })
 )
 assert.match(html, new RegExp(MAIN_GP_ROLE))

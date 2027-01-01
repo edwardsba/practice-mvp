@@ -140,6 +140,24 @@ function placeHits(rel: string, parsed: ReturnType<typeof parseSource>): string[
       hits.push(`${rel}: this panel opens from its address, in PanelHost`)
     }
   }
+  if (specifiers.includes("next/link") && rel !== "components/shared/page-link.tsx") {
+    hits.push(`${rel}: a link that doesn't keep the page's place: use components/shared/page-link`)
+  }
+  if (!/^components\/shared\/(?:page-link\.tsx|leaving\/)/.test(rel)) {
+    const moves = (node: ts.Node) => {
+      const named = (ts.isPropertyAssignment(node) && node.name.getText() === "scroll") || (ts.isJsxAttribute(node) && node.name.getText() === "scroll")
+      if (named) hits.push(`${rel}: a page that says where it scrolls when something opens`)
+      ts.forEachChild(node, moves)
+    }
+    moves(parsed.sf)
+  }
+  if (rel !== "components/shared/record-panel/record-panel.tsx") {
+    for (const element of collectJsxElements(parsed)) {
+      if (element.realName === "SidePanel" && element.attributes.has("goesBack")) {
+        hits.push(`${rel}: only the record panel says what is behind a form`)
+      }
+    }
+  }
   if (rel !== "components/shared/side-panel.tsx") {
     for (const binding of collectImports(parsed)) {
       if (PLACE_IMPORT.test(binding.specifier) && /PanelPlaceProvider/.test(parsed.sf.text)) {
@@ -716,6 +734,24 @@ const PLANTS: Plant[] = [
     rel: "components/shared/overlay-stack.ts",
     source: `export function useOverlayLayer() { useState(() => { registerOverlay({}) }) }`,
     reason: "stack registration outside a layout effect",
+  },
+  {
+    name: "a link of its own",
+    rel: "components/broken.tsx",
+    source: `import Link from "next/link"\nexport function P() { return <Link href="/x?panel=edit-claim">Edit</Link> }`,
+    reason: "a link that doesn't keep the page's place",
+  },
+  {
+    name: "a page that sets its own scroll",
+    rel: "components/broken.tsx",
+    source: `export function P() { return <PageLink scroll={false} href="/x">Edit</PageLink> }`,
+    reason: "says where it scrolls",
+  },
+  {
+    name: "a page that sets what is behind a form",
+    rel: "components/broken.tsx",
+    source: `export function P() { return <SidePanel title="A" goesBack onDismiss={() => {}}>x</SidePanel> }`,
+    reason: "only the record panel says what is behind",
   },
   {
     name: "page heading in a record's details",

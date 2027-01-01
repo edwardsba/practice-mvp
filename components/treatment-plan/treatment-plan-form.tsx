@@ -2,7 +2,7 @@
 
 import { SAVING } from "@/lib/ui/message-words"
 import { useActionState } from "react"
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { EmptyLine } from "@/components/shared/messages"
 import {

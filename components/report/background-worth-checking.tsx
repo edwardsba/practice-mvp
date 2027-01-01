@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { Notice } from "@/components/shared/messages"
 import type { BackgroundCheck } from "@/lib/client-background/checks"

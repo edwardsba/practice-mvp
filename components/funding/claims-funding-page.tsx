@@ -3,7 +3,7 @@
 import { emptyList } from "@/lib/ui/message-words"
 import { EmptyLine } from "@/components/shared/messages"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { AddButton, AddMenu } from "@/components/shared/buttons"
 import { AttachToClaimPicker } from "@/components/funding/attach-to-claim-picker"

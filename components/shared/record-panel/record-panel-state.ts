@@ -87,14 +87,13 @@ export function reduceRecordPanel(
         detailsFlags: event.details ?? null,
       }
 
-    // Back, ×, Cancel, Escape or a tap outside: from adding someone back to the list, otherwise out.
+    // Back, ×, Cancel, Escape or a tap outside: one step back, to where the form was opened from.
     // A choice being saved finishes first.
-    case "leave":
+    case "leave": {
       if (state.pendingChosenId) return state
-      if (state.step === "form" && state.mode === "choose") {
-        return { ...state, step: "choose" }
-      }
-      return { ...state, open: false }
+      const back = stepBehind(state)
+      return back ? { ...state, step: back } : { ...state, open: false }
+    }
 
     case "close":
       return { ...state, open: false, pendingChosenId: null }
@@ -102,6 +101,13 @@ export function reduceRecordPanel(
     default:
       return state
   }
+}
+
+/** What is behind the form: the list it was added from, or the details Edit was tapped on. Nothing when a page opened it. */
+export function stepBehind(state: RecordPanelProcessState): "choose" | "details" | null {
+  if (state.step !== "form") return null
+  if (state.mode === "choose") return "choose"
+  return state.mode !== "edit" && state.recordId ? "details" : null
 }
 
 /** True when the form should load once. */

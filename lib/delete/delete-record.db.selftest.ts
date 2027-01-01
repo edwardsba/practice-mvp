@@ -487,13 +487,13 @@ async function main() {
   assert.equal((await blocked("professional", gonePro!.professionalId)).blockedReason, undefined)
   assert.equal((await run("professional", gonePro!.professionalId)).success, true)
 
-  // wrong client id does not delete the contact
+  // another practice's id does not delete the contact
   const [ownClient] = await db.insert(s.clients).values({ practiceId, firstName: "Test", lastName: "Test" }).returning()
-  const [otherClient] = await db.insert(s.clients).values({ practiceId, firstName: "Test", lastName: "Test" }).returning()
+  const otherPracticeId = crypto.randomUUID()
   const [ownContact] = await db.insert(s.clientEmergencyContacts).values({ practiceId, clientId: ownClient!.clientId, name: "Test" }).returning()
   const { deleteEmergencyContact } = await import("@/app/clients/[client_id]/emergency-contacts/actions")
-  const wrong = await deleteEmergencyContact(otherClient!.clientId, ownContact!.contactId)
-  assert.equal(wrong.error, "Emergency contact not found.")
+  const wrong = await deleteEmergencyContact(ownContact!.contactId, otherPracticeId)
+  assert.equal(wrong.error, "Unauthorized practice access.")
   const stillContact = await db.select().from(s.clientEmergencyContacts).where(eq(s.clientEmergencyContacts.contactId, ownContact!.contactId))
   assert.equal(stillContact.length, 1)
 
@@ -503,7 +503,7 @@ async function main() {
   const [medOwnContact] = await db.insert(s.clientMedicalContacts).values({ practiceId, clientId: medOwn!.clientId, professionalId: medOwnPro!.professionalId }).returning()
   const { deleteMedicalContact } = await import("@/lib/medical-contacts/mutations")
   const wrongMed = await deleteMedicalContact({ clientId: medOther!.clientId, practiceId, userId, medicalContactId: medOwnContact!.medicalContactId })
-  assert.equal(wrongMed.error, "Medical contact not found.")
+  assert.equal(wrongMed.error, "Treating professional not found.")
   const stillMed = await db.select().from(s.clientMedicalContacts).where(eq(s.clientMedicalContacts.medicalContactId, medOwnContact!.medicalContactId))
   assert.equal(stillMed.length, 1)
 

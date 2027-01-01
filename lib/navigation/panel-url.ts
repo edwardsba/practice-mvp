@@ -130,6 +130,15 @@ export function withoutPanel(pathname: string, current: Query): string {
   return withQuery(pathname, stripPanel(current))
 }
 
+/**
+ * True when `href` opens a side panel over the page we are on. The page under it must not
+ * move (PN-2), so it is opened without going to the top.
+ */
+export function opensOverThisPage(href: string, pathname: string | null): boolean {
+  const [path, query = ""] = href.replace(/#.*$/, "").split("?")
+  return (path === "" || path === pathname) && new URLSearchParams(query).has("panel")
+}
+
 /** What an address asks for, or null. */
 export function readPanel(
   current: URLSearchParams

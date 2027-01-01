@@ -64,7 +64,7 @@ import {
   formatStressorsSummary,
 } from "@/lib/clients/stressors-summary"
 import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
-import { formatMedicalContactLabel } from "@/lib/medical-contacts/rules"
+import { treatingProfessionalsOf } from "@/lib/medical-contacts/treating-professionals"
 import { ATTENDANCE_RISK_CONFIG, CLIENT_STATUS_CONFIG } from "@/lib/status"
 import { formatDateTimeWithWeekday, formatDate } from "@/lib/dates/format"
 import { currentPracticeYear } from "@/lib/dates/practice-time"
@@ -323,17 +323,9 @@ export default async function ClientDetailPage({
                 </div>
               )}
               <TreatingProfessionals
-                contacts={medicalContacts.map((contact) => ({
-                  id: contact.medicalContactId,
-                  professionalId: contact.professionalId,
-                  name: formatMedicalContactLabel(contact.professional),
-                  isMain: contact.isMain,
-                  organisationName: contact.organisationName,
-                  phone: contact.phone,
-                }))}
+                contacts={treatingProfessionalsOf(medicalContacts)}
                 medication={medication}
                 scope="main-and-prescriber"
-                facts="organisation"
               />
               <DetailList>
                 <DetailLine

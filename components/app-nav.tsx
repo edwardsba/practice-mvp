@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
 import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react"

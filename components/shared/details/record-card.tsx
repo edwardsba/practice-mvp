@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode, Ref } from "react"
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 import { ChevronRight } from "lucide-react"
 
 import { DetailLine, DetailList } from "@/components/shared/details/detail-line"

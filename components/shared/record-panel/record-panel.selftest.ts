@@ -9,6 +9,7 @@ import {
   initialRecordPanelState,
   reduceRecordPanel,
   shouldLoadForm,
+  stepBehind,
   type RecordPanelEvent,
   type RecordPanelProcessState,
 } from "@/components/shared/record-panel/record-panel-state"
@@ -61,7 +62,17 @@ function run(state: RecordPanelProcessState, ...events: RecordPanelEvent[]) {
   check("view opens on details", [view.step, view.recordId], ["details", "r2"])
   const edit = run(view, { type: "edit" })
   check("Edit opens the form", [edit.step, edit.recordId], ["form", "r2"])
-  check("leaving an edit closes", run(edit, { type: "leave" }).open, false)
+  const left = run(edit, { type: "leave" })
+  check("leaving an edit goes back to the details", [left.open, left.step, left.recordId], [true, "details", "r2"])
+  check("and then closes", run(left, { type: "leave" }).open, false)
+  check("an edit a page opened closes on that page", run(initialRecordPanelState("edit", "r3"), { type: "leave" }).open, false)
+  const addedThenEdited = run(added, { type: "edit" }, { type: "leave" })
+  check("the same after adding", [addedThenEdited.open, addedThenEdited.step], [true, "details"])
+  check(
+    "Back is shown only when there is a step behind",
+    [view, edit, added, run(added, { type: "edit" }), initialRecordPanelState("edit", "r3"), initialRecordPanelState("add")].map(stepBehind),
+    [null, "details", null, "details", null, null]
+  )
   check("edit mode opens the form", initialRecordPanelState("edit", "r3").step, "form")
   const fromPage = initialRecordPanelState("edit", "r3")
   check("a saved edit closes", run(fromPage, { type: "save", id: "r3" }).open, false)
@@ -82,7 +93,7 @@ function run(state: RecordPanelProcessState, ...events: RecordPanelEvent[]) {
 
 // Every record type is named once, and its titles are made from that.
 {
-  assert.equal(recordTypeIds().length, 12)
+  assert.equal(recordTypeIds().length, 14)
   for (const id of recordTypeIds()) {
     check(`${id} title`, recordTypeTitle(id, "Add"), `Add ${recordTypeName(id)}`)
   }

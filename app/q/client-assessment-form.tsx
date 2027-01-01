@@ -3,7 +3,6 @@
 import { FormCard } from "@/components/shared/section-card"
 import { SUBMITTING } from "@/lib/ui/message-words"
 
-import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { usePageMove, useUnsaved } from "@/components/shared/leaving"
 
@@ -106,7 +105,6 @@ export function ClientAssessmentForm({
   batteryNav?: BatteryNavContext
   clientDateOfBirth?: string | null
 }) {
-  const router = useRouter()
   const move = usePageMove()
   const headingRef = useRef<HTMLHeadingElement>(null)
   useScrollToTopOnMount(headingRef)
@@ -498,7 +496,7 @@ export function ClientAssessmentForm({
       const data = (await response.json()) as SubmitResponse
       if (data.reload) {
         move.samePage("/q")
-        router.refresh()
+        move.refresh()
         return
       }
       if (!response.ok || !data.success) {
@@ -514,7 +512,7 @@ export function ClientAssessmentForm({
       dirtyRef.current = false
       if (data.next) {
         move.samePage("/q")
-        router.refresh()
+        move.refresh()
         return
       }
       setSubmitted(true)

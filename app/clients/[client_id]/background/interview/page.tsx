@@ -30,11 +30,11 @@ import {
   anyReferralRecorded,
 } from "@/lib/funding/referral-funding-card-props"
 import { interviewClaimsFromModel } from "@/lib/client-background/interview-section-1-4-facts"
-import { professionalOptionLabel } from "@/lib/client-background/professionals"
 import {
   loadClientProfessionals,
   loadMedicalContactsWithSupervises,
 } from "@/lib/medical-contacts/load"
+import { treatingProfessionalsOf } from "@/lib/medical-contacts/treating-professionals"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 
 export default async function BackgroundInterviewRoute({
@@ -173,24 +173,7 @@ export default async function BackgroundInterviewRoute({
           medicalContacts={medicalContacts.contacts.map(
             (row) => row.professional,
           )}
-          medicalContactItems={medicalContacts.contacts.map((contact) => ({
-            medicalContactId: contact.medicalContactId,
-            professionalId: contact.professionalId,
-            isMain: contact.isMain,
-            isResolvedMain: contact.isResolvedMain,
-            notes: contact.notes,
-            supervisesLine: contact.supervisesLine,
-            professional: contact.professional,
-          }))}
-          medicalContactLines={medicalContacts.contacts.map((row) => ({
-            id: row.medicalContactId,
-            professionalId: row.professionalId,
-            name: professionalOptionLabel(row.professional),
-            professionName: row.professional.professionName,
-            organisationName: row.organisationName ?? null,
-            phone: row.phone ?? null,
-            isMain: row.isMain,
-          }))}
+          treatingProfessionals={treatingProfessionalsOf(medicalContacts.contacts)}
           emergencyContactRows={emergencyContacts}
           interviewClaims={interviewClaims}
           contactClient={{

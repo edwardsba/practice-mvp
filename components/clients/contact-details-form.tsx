@@ -1,9 +1,9 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
+import { usePageMove } from "@/components/shared/leaving"
 import {
   updateClientContactDetails,
   type UpdateClientFormState,
@@ -234,7 +234,7 @@ export function ContactDetailsForm({
   onSaved?: (client: ContactDetailsClient) => void
   onClose: () => void
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const bodyRef = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<ContactDetailsClient>(client)
   const [dateOfBirthPartial, setDateOfBirthPartial] = useState(false)
@@ -271,8 +271,8 @@ export function ContactDetailsForm({
     savedOnce.current = true
     onSaved?.(draft)
     onClose()
-    router.refresh()
-  }, [state.success, draft, onSaved, onClose, router])
+    move.refresh()
+  }, [state.success, draft, onSaved, onClose, move])
 
   if (typeof document === "undefined") return null
 

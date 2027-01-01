@@ -1,8 +1,8 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import { useRouter } from "next/navigation"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { ActionWithMessage } from "@/components/shared/messages"
 import {
   ClientAnswerCrossButton,
@@ -48,7 +48,7 @@ export function IntakeLinkLines({
   initialItems: IntakeLinkItem[]
   onCounts?: (counts: { section2: number; section4: number }) => void
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const [items, setItems] = useState<IntakeLinkItem[]>(initialItems)
   const [openItem, setOpenItem] = useState<IntakeLinkItem | null>(null)
   const [insurerKind, setInsurerKind] = useState<"WorkCover" | "Private" | "">(
@@ -79,7 +79,7 @@ export function IntakeLinkLines({
 
   async function afterChange() {
     await reload()
-    router.refresh()
+    move.refresh()
   }
 
   async function link(payload: Parameters<typeof linkIntakeItemAction>[0]) {

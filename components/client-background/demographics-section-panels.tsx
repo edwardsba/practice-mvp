@@ -2,8 +2,8 @@
 
 import { useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { useRouter } from "next/navigation"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   saveEducationAction,
@@ -46,7 +46,7 @@ function SectionValuePanel<T>({
   onClose: () => void
   children: (value: T, onChange: (next: T) => void) => ReactNode
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const [draft, setDraft] = useState<T>(saved)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -64,7 +64,7 @@ function SectionValuePanel<T>({
     }
     onSaved?.(result.value ?? draft)
     onClose()
-    router.refresh()
+    move.refresh()
   }
 
   if (typeof document === "undefined") return null
@@ -249,7 +249,7 @@ export function LivingSituationPanel({
   }) => void
   onClose: () => void
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const [draft, setDraft] = useState(livingSituation)
   const [people, setPeople] = useState(relationships)
   const [saving, setSaving] = useState(false)
@@ -294,7 +294,7 @@ export function LivingSituationPanel({
     }
     onSaved?.({ livingSituation: result.livingSituation, relationships: nextPeople })
     onClose()
-    router.refresh()
+    move.refresh()
   }
 
   if (typeof document === "undefined") return null

@@ -317,12 +317,6 @@ const EXCEPTIONS: {
     reason: "Still to ask row (BT-11).",
   },
   {
-    path: "components/client-background/interview-section-row.tsx",
-    component: "EmptyListAddRow",
-    classes: "flex min-h-11 w-full items-center gap-1.5 rounded-sm text-left",
-    reason: "Still to ask add row (BT-11).",
-  },
-  {
     path: "components/client-background/worth-checking.tsx",
     component: "WorthCheckingLinks",
     classes: "text-left underline",

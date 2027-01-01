@@ -21,7 +21,6 @@ import {
   loadLatestBackgroundSelfReport,
 } from "@/lib/client-background/load"
 import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
-import { professionalOptionLabel } from "@/lib/client-background/professionals"
 import { emptyMedicationSupervision } from "@/lib/client-background/types"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
@@ -34,6 +33,7 @@ import {
   loadClientProfessionals,
   loadMedicalContactsWithSupervises,
 } from "@/lib/medical-contacts/load"
+import { treatingProfessionalsOf } from "@/lib/medical-contacts/treating-professionals"
 
 export type BackgroundPageData = Parameters<typeof ClientBackgroundPage>[0]
 
@@ -197,24 +197,7 @@ export async function loadBackgroundPage(clientId: string, context: SignedIn): P
       : null,
     professionals,
     medicalContacts: medicalContacts.contacts.map((row) => row.professional),
-    medicalContactItems: medicalContacts.contacts.map((contact) => ({
-      medicalContactId: contact.medicalContactId,
-      professionalId: contact.professionalId,
-      isMain: contact.isMain,
-      isResolvedMain: contact.isResolvedMain,
-      notes: contact.notes,
-      supervisesLine: contact.supervisesLine,
-      professional: contact.professional,
-    })),
-    medicalContactLines: medicalContacts.contacts.map((row) => ({
-      id: row.medicalContactId,
-      professionalId: row.professionalId,
-      name: professionalOptionLabel(row.professional),
-      professionName: row.professional.professionName,
-      organisationName: row.organisationName ?? null,
-      phone: row.phone ?? null,
-      isMain: row.isMain,
-    })),
+    treatingProfessionals: treatingProfessionalsOf(medicalContacts.contacts),
     emergencyContactRows: emergencyContacts,
     interviewClaims,
   }

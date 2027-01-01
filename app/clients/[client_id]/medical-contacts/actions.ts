@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache"
 
 import { requirePractitionerContext } from "@/lib/auth"
+import { runDelete } from "@/lib/delete/run-delete"
 import {
-  deleteMedicalContact,
   ensureMedicalContact,
   updateMedicalContact,
 } from "@/lib/medical-contacts/mutations"
+import { couldNot } from "@/lib/ui/message-words"
 
 export type MedicalContactFormState = {
   error?: string
@@ -74,24 +75,18 @@ export async function updateMedicalContactAction(
   return { success: true, medicalContactId }
 }
 
-export async function deleteMedicalContactAction(
-  clientId: string,
-  medicalContactId: string
-): Promise<MedicalContactFormState> {
-  const context = await requirePractitionerContext()
-  const result = await deleteMedicalContact({
-    clientId,
-    practiceId: context.practiceId,
-    userId: context.userId,
-    medicalContactId,
+export async function deleteMedicalContactAction(medicalContactId: string, practiceId: string) {
+  const result = await runDelete({
+    kind: "medical_contact",
+    id: medicalContactId,
+    practiceId,
+    unable: couldNot("delete", "the treating professional"),
   })
-  if (result.error) return { error: result.error }
-
-  refresh(clientId)
-  return { success: true }
+  if (result.success && result.clientId) refresh(result.clientId)
+  return result
 }
 
-/** Add a professional to the medical contacts list (used from History medication form). */
+/** Puts a professional on the client's list of treating professionals (used from a History medication). */
 export async function ensureMedicalContactAction(
   clientId: string,
   professionalId: string

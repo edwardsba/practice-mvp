@@ -1,16 +1,15 @@
 "use client"
 
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 import { useEffect, useMemo, useState } from "react"
 
 import {
   BackgroundSectionsView,
-  type BackgroundMedicalContactLine,
 } from "@/components/client-background/background-sections-view"
 import { LeadsAway } from "@/components/shared/panel-place"
 import type { LatestStressorsSummary } from "@/components/client-background/current-stressors-section"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
-import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
+import type { TreatingProfessional } from "@/lib/medical-contacts/treating-professionals"
 import { assessAge, displayedAge } from "@/lib/dates/age"
 import {
   backgroundAnchorToSection,
@@ -62,8 +61,7 @@ export function ClientBackgroundPage({
   latestStressors = null,
   professionals,
   medicalContacts = [],
-  medicalContactItems = [],
-  medicalContactLines = [],
+  treatingProfessionals = [],
   emergencyContactRows = [],
   interviewClaims = [],
 }: {
@@ -79,8 +77,7 @@ export function ClientBackgroundPage({
   /** Only those this client's record names. */
   professionals: ProfessionalOption[]
   medicalContacts?: ProfessionalOption[]
-  medicalContactItems?: MedicalContactListItem[]
-  medicalContactLines?: BackgroundMedicalContactLine[]
+  treatingProfessionals?: TreatingProfessional[]
   emergencyContactRows?: EmergencyContactRow[]
   interviewClaims?: InterviewClaimFactInput[]
 }) {
@@ -162,7 +159,7 @@ export function ClientBackgroundPage({
         ageLabel: age,
         claims: interviewClaims,
         emergencyContactCount: emergencyContactRows.length,
-        medicalContactCount: medicalContactLines.length,
+        medicalContactCount: treatingProfessionals.length,
         medication,
         professionals,
         demographics,
@@ -177,7 +174,7 @@ export function ClientBackgroundPage({
       age,
       interviewClaims,
       emergencyContactRows.length,
-      medicalContactLines.length,
+      treatingProfessionals.length,
       medication,
       professionals,
       demographics,
@@ -225,8 +222,7 @@ export function ClientBackgroundPage({
         issues={issues}
         screening={screening}
         medicalContacts={medicalContacts}
-        medicalContactItems={medicalContactItems}
-        medicalContactLines={medicalContactLines}
+        treatingProfessionals={treatingProfessionals}
         emergencyContactRows={emergencyContactRows}
         professionals={professionals}
         claims={interviewClaims}

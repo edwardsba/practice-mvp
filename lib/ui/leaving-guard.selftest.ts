@@ -19,33 +19,19 @@ const SAME_WORDS = new Set([
 ])
 
 function leavingFaults(rel: string, source: string): string[] {
-  if (rel.startsWith(LEAVING) || rel.includes(".selftest.")) return []
+  if (rel.startsWith(LEAVING) || rel.includes(".selftest.") || rel.startsWith("lib/testing/")) return []
   const faults: string[] = []
   if (/["'`]beforeunload["'`]|onbeforeunload/.test(source)) faults.push(`${rel}: watches the tab closing; use useUnsaved`)
   if (/["'`]popstate["'`]|onpopstate|history\s*\.\s*pushState/.test(source)) faults.push(`${rel}: watches the browser's Back; use useUnsaved`)
   if (/["'`>]\s*Discard (changes|your)/.test(source) && !SAME_WORDS.has(rel)) faults.push(`${rel}: asks for itself; use useUnsaved`)
   if (/\bdiscardChangesCopy\b/.test(source) && !SAME_WORDS.has(rel)) faults.push(`${rel}: asks for itself; use useUnsaved`)
   if (/<BackButton\b[^>]*\b(isDirty|discard\w*)=/.test(source)) faults.push(`${rel}: a back arrow with a question of its own`)
-  // Only `usePageMove` opens another page from code. The router is left for `refresh`.
+  // Only `usePageMove` has the router: it opens pages, and its `refresh` reaches a panel too.
   const { sf } = parseSource(rel, source)
-  const routers = new Set<string>()
   visit(sf, (node) => {
-    if (ts.isImportSpecifier(node) && (node.propertyName ?? node.name).text === "useRouter" && node.propertyName) {
-      faults.push(`${rel}: useRouter under another name`)
-    }
-    if (!ts.isCallExpression(node) || node.expression.getText(sf).split(".").at(-1) !== "useRouter") return
-    const kept = node.parent
-    if (ts.isVariableDeclaration(kept) && ts.isIdentifier(kept.name)) routers.add(kept.name.text)
-    else if (!(ts.isPropertyAccessExpression(kept) && kept.name.text === "refresh")) faults.push(`${rel}: the router is taken apart`)
+    if (ts.isIdentifier(node) && node.text === "useRouter") faults.push(`${rel}: has the router; use usePageMove`)
   })
   visit(sf, (node) => {
-    if (ts.isIdentifier(node) && routers.has(node.text)) {
-      const { parent } = node
-      const isOwnName = (ts.isVariableDeclaration(parent) && parent.name === node) || ts.isArrayLiteralExpression(parent)
-      const refreshes = ts.isPropertyAccessExpression(parent) && parent.expression === node && parent.name.text === "refresh"
-      const isOther = (ts.isPropertyAccessExpression(parent) && parent.name === node) || ts.isPropertyAssignment(parent)
-      if (!isOwnName && !refreshes && !isOther) faults.push(`${rel}: opens a page with the router; use usePageMove`)
-    }
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && /\blocation(\.href)?$/.test(node.left.getText(sf))) {
       faults.push(`${rel}: sets the address; use usePageMove`)
     }
@@ -69,6 +55,7 @@ const broken: Array<[string, string]> = [
   ["the router taken apart", `const { push } = useRouter()`],
   ["the router handed on", `const router = useRouter(); go(router)`],
   ["the router renamed", `import { useRouter as useNav } from "next/navigation"`],
+  ["a refresh of its own", `const router = useRouter(); router.refresh()`],
   ["the address set", `window.location.href = url`],
   ["the address replaced", `window.location.assign(url)`],
 ]
@@ -82,7 +69,7 @@ const files = [...walkRepoFiles(["app", "components", "lib"])].filter((rel) => /
 assert.ok(files.length > 500, "the whole app is read")
 assert.deepEqual(files.flatMap((rel) => leavingFaults(rel, read(rel))), [])
 
-assert.deepEqual(leavingFaults("app/ok/page.tsx", `const router = useRouter(); useEffect(() => { router.refresh() }, [router])`), [])
+assert.deepEqual(leavingFaults("app/ok/page.tsx", `const move = usePageMove(); useEffect(() => { move.refresh() }, [move])`), [])
 
 // Everything a person types in says when it isn't saved, and the question is drawn once.
 assert.match(read("app/layout.tsx"), /<LeaveQuestion \/>/)

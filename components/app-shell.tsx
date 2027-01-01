@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { AppNav } from "@/components/app-nav"
 import { PanelHost } from "@/components/shared/record-panel/panel-host"

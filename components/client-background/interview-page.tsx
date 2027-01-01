@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 import { couldNot } from "@/lib/ui/message-words"
 import {
   useCallback,
@@ -24,7 +24,6 @@ import {
 } from "@/app/clients/[client_id]/background/actions"
 import {
   BackgroundSectionsView,
-  type BackgroundMedicalContactLine,
 } from "@/components/client-background/background-sections-view"
 import type { LatestStressorsSummary } from "@/components/client-background/current-stressors-section"
 import { InterviewClientEntryRow } from "@/components/client-background/interview-client-entry-row"
@@ -41,7 +40,7 @@ import {
 import { InterviewYnLine } from "@/components/client-background/interview-yn-line"
 import { scrollToBackgroundCheck } from "@/components/client-background/worth-checking"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
-import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
+import type { TreatingProfessional } from "@/lib/medical-contacts/treating-professionals"
 import { SectionProgressChips } from "@/components/shared/section-progress-chips"
 import { BackButton } from "@/components/ui/back-button"
 import { Button, ButtonRow } from "@/components/shared/buttons"
@@ -166,8 +165,6 @@ function clientAge(dateOfBirth: string | null) {
   )
 }
 
-export type InterviewMedicalContactLine = BackgroundMedicalContactLine
-
 export function InterviewPage({
   clientId,
   practiceId,
@@ -178,8 +175,7 @@ export function InterviewPage({
   selfReport,
   professionals,
   medicalContacts = [],
-  medicalContactLines = [],
-  medicalContactItems = [],
+  treatingProfessionals = [],
   emergencyContactRows = [],
   contactClient,
   interviewClaims = [],
@@ -199,8 +195,7 @@ export function InterviewPage({
   /** Only those this client's record names. */
   professionals: ProfessionalOption[]
   medicalContacts?: ProfessionalOption[]
-  medicalContactItems?: MedicalContactListItem[]
-  medicalContactLines?: InterviewMedicalContactLine[]
+  treatingProfessionals?: TreatingProfessional[]
   emergencyContactRows?: EmergencyContactRow[]
   contactClient: ContactDetailsClient
   interviewClaims?: InterviewClaimFactInput[]
@@ -259,9 +254,9 @@ export function InterviewPage({
   const livingContactIds = useMemo(
     () => ({
       emergencyContactIds: emergencyContactRows.map((row) => row.contactId),
-      medicalContactIds: medicalContactItems.map((row) => row.medicalContactId),
+      medicalContactIds: treatingProfessionals.map((row) => row.id),
     }),
-    [emergencyContactRows, medicalContactItems],
+    [emergencyContactRows, treatingProfessionals],
   )
   const [interviewAnswersRaw, setInterviewAnswers] = useState(initialAnswers)
   const [stressorsBase, setStressorsBase] = useState<InterviewStressorsState>(
@@ -548,7 +543,7 @@ export function InterviewPage({
         ageLabel: age,
         claims: interviewClaims,
         emergencyContactCount: emergencyContactRows.length,
-        medicalContactCount: medicalContactLines.length,
+        medicalContactCount: treatingProfessionals.length,
         medication,
         professionals,
         demographics: effectiveDemographics,
@@ -563,7 +558,7 @@ export function InterviewPage({
       age,
       interviewClaims,
       emergencyContactRows.length,
-      medicalContactLines.length,
+      treatingProfessionals.length,
       medication,
       professionals,
       effectiveDemographics,
@@ -778,15 +773,15 @@ export function InterviewPage({
 
   const gpContacts = useMemo(
     () =>
-      medicalContactLines.filter((line) => isGpProfession(line.professionName)),
-    [medicalContactLines],
+      treatingProfessionals.filter((line) => isGpProfession(line.professionName)),
+    [treatingProfessionals],
   )
   const otherMedicalContacts = useMemo(
     () =>
-      medicalContactLines.filter(
+      treatingProfessionals.filter(
         (line) => !isGpProfession(line.professionName),
       ),
-    [medicalContactLines],
+    [treatingProfessionals],
   )
 
   const section4Extras = useMemo(
@@ -1196,8 +1191,7 @@ export function InterviewPage({
           issues={issues}
           screening={screening}
           medicalContacts={medicalContacts}
-          medicalContactItems={medicalContactItems}
-          medicalContactLines={medicalContactLines}
+          treatingProfessionals={treatingProfessionals}
           emergencyContactRows={emergencyContactRows}
           professionals={professionals}
           claims={interviewClaims}

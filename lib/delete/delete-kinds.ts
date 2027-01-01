@@ -38,7 +38,7 @@ export const DELETE_KIND_LABELS: Record<DeleteKind, string> = {
   email_template: "email template",
   membership: "membership",
   emergency_contact: "emergency contact",
-  medical_contact: "medical contact",
+  medical_contact: "treating professional",
   funding_approval: "funding approval",
   report: "report",
   sage_sr_report: "report",

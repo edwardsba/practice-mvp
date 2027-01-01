@@ -7,6 +7,7 @@ import nextConfig from "../../next.config"
 import {
   addAssessmentHref,
   backgroundPanelHref,
+  opensOverThisPage,
   panelHref,
   readAddAssessment,
   readBackground,
@@ -85,6 +86,13 @@ void (async () => {
 assert.equal(readStart(new URLSearchParams("clientId=a&date=2026-12-31")).client_id, "a")
 assert.equal(readStart(new URLSearchParams("claimId=b")).claim_id, "b")
 assert.equal(readStart(new URLSearchParams("client_id=new&clientId=old")).client_id, "new")
+
+// --- a panel over this page leaves it where it is ---
+assert.equal(opensOverThisPage("/session-notes/n1?panel=appointment&id=a1", "/session-notes/n1"), true)
+assert.equal(opensOverThisPage("?panel=appointment&id=a1", "/session-notes/n1"), true)
+assert.equal(opensOverThisPage("/calendar?panel=appointment&id=a1", "/session-notes/n1"), false, "another page opens at its top")
+assert.equal(opensOverThisPage("/session-notes/n1?edit=1", "/session-notes/n1"), false)
+assert.equal(opensOverThisPage("/session-notes/n1", "/session-notes/n1"), false)
 
 // --- the client's Background ---
 const background = backgroundPanelHref("/session-notes/n1", "c1", "panel=appointment&id=a1")

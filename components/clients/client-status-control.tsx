@@ -1,7 +1,7 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { updateClientStatus } from "@/app/clients/[client_id]/actions"
 import { StatusTransitionControl } from "@/components/ui/status-transition-control"
 import {
@@ -17,7 +17,7 @@ export function ClientStatusControl({
   clientId: string
   currentStatus: string
 }) {
-  const router = useRouter()
+  const move = usePageMove()
 
   return (
     <StatusTransitionControl
@@ -27,7 +27,7 @@ export function ClientStatusControl({
       onTransition={async (newStatus) => {
         const result = await updateClientStatus(clientId, newStatus)
         if (result?.error) throw new UserMessage(result.error)
-        router.refresh()
+        move.refresh()
       }}
     />
   )

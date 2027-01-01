@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import { usePageMove } from "@/components/shared/leaving"
 
 import { TextField } from "@/components/shared/fields"
@@ -12,7 +11,6 @@ import { SIGNING_IN, signInFailed } from "@/lib/ui/message-words"
 import { SaveForm } from "@/components/shared/save-form"
 
 export default function LoginPage() {
-  const router = useRouter()
   const move = usePageMove()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -38,7 +36,7 @@ export default function LoginPage() {
     }
 
     move.saved("/dashboard")
-    router.refresh()
+    move.refresh()
   }
 
   return (

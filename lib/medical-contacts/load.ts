@@ -23,7 +23,6 @@ import {
 import type { MedicationSupervisionRecord } from "@/lib/client-background/types"
 import { db } from "@/lib/db"
 import {
-  formatSupervisesLine,
   resolveMainMedicalContact,
   type MedicalContactWithProfessional,
 } from "@/lib/medical-contacts/rules"
@@ -245,7 +244,6 @@ export async function loadMedicalContactsWithSupervises(
   return {
     contacts: contacts.map((contact) => ({
       ...contact,
-      supervisesLine: formatSupervisesLine(medication, contact.professionalId),
       isResolvedMain: main?.medicalContactId === contact.medicalContactId,
     })),
     medication,

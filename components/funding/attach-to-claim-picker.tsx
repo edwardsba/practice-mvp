@@ -1,9 +1,9 @@
 "use client"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { SAVING } from "@/lib/ui/message-words"
 
 import { useActionState, useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
 
 import {
   attachFundingApprovalToClaim,
@@ -40,7 +40,7 @@ export function AttachToClaimPicker({
   returnPath: string
   onCancel: () => void
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const [selectedClaimId, setSelectedClaimId] = useState<string>("")
   const [state, formAction, pending] = useActionState(
     attachFundingApprovalToClaim,
@@ -49,10 +49,10 @@ export function AttachToClaimPicker({
 
   useEffect(() => {
     if (state.success) {
-      router.refresh()
+      move.refresh()
       onCancel()
     }
-  }, [state.success, onCancel, router])
+  }, [state.success, onCancel, move])
 
   const ordered = [
     ...claims.filter((row) => row.isActive),

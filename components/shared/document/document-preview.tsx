@@ -2,8 +2,9 @@
 
 import { useActionState, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { PdfViewer } from "@/components/documents/pdf-viewer"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { CardCornerButton } from "@/components/shared/card-corner"
@@ -57,7 +58,7 @@ export function DocumentPreviewView({
   send,
   onClose,
 }: ViewProps & { onClose: () => void }) {
-  const router = useRouter()
+  const move = usePageMove()
   const { kind, id, status } = page
   const isDraft = status === "draft"
   const [shown, setShown] = useState<Shown | null>(null)
@@ -174,7 +175,7 @@ export function DocumentPreviewView({
           {...send}
           open={sending}
           onOpenChange={setSending}
-          onSendComplete={() => router.refresh()}
+          onSendComplete={() => move.refresh()}
         />
       ) : null}
     </>,

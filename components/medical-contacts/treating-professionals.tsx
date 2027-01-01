@@ -5,6 +5,7 @@ import { RecordCard, RecordCardList } from "@/components/shared/details"
 import { formatAustralianPhone } from "@/lib/format/phone"
 import type { MedicationSupervisionRecord } from "@/lib/client-background/types"
 import { resolveMainMedicalContact } from "@/lib/medical-contacts/rules"
+import type { TreatingProfessional } from "@/lib/medical-contacts/treating-professionals"
 
 export const MAIN_GP_ROLE = "Main GP"
 export const PRESCRIBING_DOCTOR_ROLE = "Prescribing doctor"
@@ -12,23 +13,14 @@ export const MAIN_GP_AND_PRESCRIBER_ROLE = "Main GP · Prescribing doctor"
 export const OTHER_PROFESSIONAL_ROLE = "Other professional"
 export const NO_MEDICATION = "No medication"
 
-export type TreatingProfessional = {
-  id: string
-  professionalId: string
-  name: string
-  isMain: boolean
-  organisationName?: string | null
-  phone?: string | null
-  notes?: string | null
-}
-
 export type TreatingProfessionalCard = {
   key: string
+  /** The client's own record of them, or null for a role nobody holds. */
+  contactId: string | null
   role: string
   name: string | null
   /** Shown in place of the name when nobody holds the role. */
   missing: "not-recorded" | "no-medication" | null
-  professionalId: string | null
   facts: readonly (string | null)[]
 }
 
@@ -37,12 +29,9 @@ function phoneFact(phone: string | null | undefined): string | null {
   return formatted || null
 }
 
-function factsFor(
-  person: TreatingProfessional,
-  facts: "organisation" | "notes"
-): readonly (string | null)[] {
-  if (facts === "notes") return [person.notes ?? null]
-  return [person.organisationName ?? null, phoneFact(person.phone)]
+/** The same on every page: where they work, the phone, and the note when there is one. */
+function factsFor(person: TreatingProfessional): readonly (string | null)[] {
+  return [person.organisationName ?? null, phoneFact(person.phone), person.notes?.trim() || null]
 }
 
 /**
@@ -52,10 +41,7 @@ function factsFor(
 export function treatingProfessionalCards(
   contacts: readonly TreatingProfessional[],
   medication: MedicationSupervisionRecord | null | undefined,
-  options: {
-    scope: "main-and-prescriber" | "all"
-    facts: "organisation" | "notes"
-  }
+  scope: "main-and-prescriber" | "all"
 ): TreatingProfessionalCard[] {
   const main = resolveMainMedicalContact([...contacts])
   const prescriberId = medication?.supervisingProfessionalId ?? null
@@ -74,8 +60,8 @@ export function treatingProfessionalCards(
       role: mainIsPrescriber ? MAIN_GP_AND_PRESCRIBER_ROLE : MAIN_GP_ROLE,
       name: main.name.trim() || null,
       missing: null,
-      professionalId: main.professionalId,
-      facts: factsFor(main, options.facts),
+      contactId: main.id,
+      facts: factsFor(main),
     })
     shown.add(main.professionalId)
   } else {
@@ -84,7 +70,7 @@ export function treatingProfessionalCards(
       role: MAIN_GP_ROLE,
       name: null,
       missing: "not-recorded",
-      professionalId: null,
+      contactId: null,
       facts: [],
     })
   }
@@ -98,8 +84,8 @@ export function treatingProfessionalCards(
         role: PRESCRIBING_DOCTOR_ROLE,
         name: person.name.trim() || null,
         missing: null,
-        professionalId: person.professionalId,
-        facts: factsFor(person, options.facts),
+        contactId: person.id,
+        facts: factsFor(person),
       })
       shown.add(person.professionalId)
       prescriberShown = true
@@ -112,12 +98,12 @@ export function treatingProfessionalCards(
       role: PRESCRIBING_DOCTOR_ROLE,
       name: medication?.takingMedication === "no" ? NO_MEDICATION : null,
       missing: medication?.takingMedication === "no" ? "no-medication" : "not-recorded",
-      professionalId: null,
+      contactId: null,
       facts: [],
     })
   }
 
-  if (options.scope === "all") {
+  if (scope === "all") {
     for (const person of contacts) {
       if (shown.has(person.professionalId)) continue
       cards.push({
@@ -125,8 +111,8 @@ export function treatingProfessionalCards(
         role: OTHER_PROFESSIONAL_ROLE,
         name: person.name.trim() || null,
         missing: null,
-        professionalId: person.professionalId,
-        facts: factsFor(person, options.facts),
+        contactId: person.id,
+        facts: factsFor(person),
       })
     }
   }
@@ -142,35 +128,29 @@ export function TreatingProfessionals({
   contacts,
   medication,
   scope,
-  facts,
   onOpenContact,
   onOpenMissing,
   onAdd,
-  addLabel = "+ Add treating professional",
 }: {
   contacts: readonly TreatingProfessional[]
   medication: MedicationSupervisionRecord | null | undefined
   scope: "main-and-prescriber" | "all"
-  facts: "organisation" | "notes"
   /** Opens that person's own form. */
-  onOpenContact?: (professionalId: string) => void
-  /** Opens the same form today's empty role card opened. */
-  onOpenMissing?: () => void
+  onOpenContact?: (contactId: string) => void
+  /** Nobody holds this role: opens the form that sets it. */
+  onOpenMissing?: (role: "main" | "prescriber") => void
   onAdd?: () => void
-  addLabel?: string
 }) {
-  const cards = treatingProfessionalCards(contacts, medication, { scope, facts })
+  const cards = treatingProfessionalCards(contacts, medication, scope)
 
   return (
     <div className="space-y-2">
       <RecordCardList>
         {cards.map((card) => {
-          const professionalId = card.professionalId
-          const open = professionalId
-            ? onOpenContact
-              ? () => onOpenContact(professionalId)
-              : onOpenMissing
-            : onOpenMissing
+          const { contactId } = card
+          const open = contactId
+            ? onOpenContact && (() => onOpenContact(contactId))
+            : onOpenMissing && (() => onOpenMissing(card.role === PRESCRIBING_DOCTOR_ROLE ? "prescriber" : "main"))
           return (
             <RecordCard
               key={card.key}
@@ -184,7 +164,7 @@ export function TreatingProfessionals({
       </RecordCardList>
       {onAdd ? (
         <div className="pt-2">
-          <AddButton onClick={onAdd}>{addLabel}</AddButton>
+          <AddButton onClick={onAdd}>+ Add treating professional</AddButton>
         </div>
       ) : null}
     </div>

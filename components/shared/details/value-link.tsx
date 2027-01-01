@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { useLeadsNowhere } from "@/components/shared/panel-place"
 import { linkTextClass } from "@/lib/ui/status-colours"

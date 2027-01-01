@@ -2,7 +2,6 @@
 
 import { SUBMITTING } from "@/lib/ui/message-words"
 
-import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { usePageMove, useUnsaved } from "@/components/shared/leaving"
 
@@ -53,7 +52,6 @@ export function ClientQuestionnaireForm({
   stepId: string
   data: ClientQuestionnaireData
 }) {
-  const router = useRouter()
   const move = usePageMove()
   const headingRef = useRef<HTMLHeadingElement>(null)
   useScrollToTopOnMount(headingRef)
@@ -169,7 +167,7 @@ export function ClientQuestionnaireForm({
     dirtyRef.current = false
     if (body.next) {
       move.samePage("/q")
-      router.refresh()
+      move.refresh()
       return
     }
     setSubmitted(true)
@@ -204,7 +202,7 @@ export function ClientQuestionnaireForm({
     const body = (await response.json()) as SubmitResponse
     if (body.reload) {
       move.samePage("/q")
-      router.refresh()
+      move.refresh()
       return
     }
     if (!response.ok || !body.success) {
@@ -224,7 +222,7 @@ export function ClientQuestionnaireForm({
     const body = (await response.json()) as SubmitResponse
     if (body.reload) {
       move.samePage("/q")
-      router.refresh()
+      move.refresh()
       return
     }
     if (!response.ok || !body.success) {

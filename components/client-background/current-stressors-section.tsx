@@ -6,7 +6,7 @@ import { emptyList } from "@/lib/ui/message-words"
 import { LeadsAway } from "@/components/shared/panel-place"
 import { EmptyLine } from "@/components/shared/messages"
 
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { FoldingCard, SectionCard } from "@/components/shared/section-card"
 import { STRESSORS_ASSESSMENT_CODE } from "@/lib/assessments/definitions/stressors"

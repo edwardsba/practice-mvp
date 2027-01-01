@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { PsqStatusBadge } from "@/components/session-notes/psq-status-badge"
 import {

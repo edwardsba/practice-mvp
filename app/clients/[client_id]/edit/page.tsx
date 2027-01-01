@@ -15,7 +15,7 @@ import {
   loadClientBackground,
 } from "@/lib/client-background/load"
 import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
-import { emptyBlockAnswers } from "@/lib/client-background/types"
+import { emptyBlockAnswers, emptyMedicationSupervision } from "@/lib/client-background/types"
 import { formatCommunicationSummary } from "@/lib/clients/communication-summary"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { parseEditDetailsOpenParam } from "@/lib/clients/edit-details-panels"
@@ -25,6 +25,7 @@ import {
   loadClientProfessionals,
   loadMedicalContactsWithSupervises,
 } from "@/lib/medical-contacts/load"
+import { treatingProfessionalsOf } from "@/lib/medical-contacts/treating-professionals"
 
 export default async function EditClientPage({
   params,
@@ -112,16 +113,6 @@ export default async function EditClientPage({
     onlineBookingPermitted: client.onlineBookingPermitted,
   })
 
-  const medicalContactItems = medicalBundle.contacts.map((contact) => ({
-    medicalContactId: contact.medicalContactId,
-    professionalId: contact.professionalId,
-    isMain: contact.isMain,
-    isResolvedMain: contact.isResolvedMain,
-    notes: contact.notes,
-    supervisesLine: contact.supervisesLine,
-    professional: contact.professional,
-  }))
-
   return (
     <AppShell>
       <PageBody page="/clients/[client_id]/edit">
@@ -151,8 +142,8 @@ export default async function EditClientPage({
           screening={interview?.latest?.screening ?? {}}
           professionals={professionals}
           medicalContacts={medicalBundle.contacts.map((row) => row.professional)}
-          medicalContactItems={medicalContactItems}
-          medication={background.medication ?? null}
+          treatingProfessionals={treatingProfessionalsOf(medicalBundle.contacts)}
+          medication={background.medication ?? emptyMedicationSupervision()}
           issues={background.issues ?? []}
           emergencyContacts={emergencyContacts}
           communicationSummary={communicationSummary}

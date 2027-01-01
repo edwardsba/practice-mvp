@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { useRouter } from "next/navigation"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { savePersonalDetailsAction } from "@/app/clients/[client_id]/background/actions"
 import { SingleChoiceField, TextField } from "@/components/shared/fields"
 import { FormClientAnswerLine } from "@/components/client-background/form-client-answer-line"
@@ -113,7 +113,7 @@ export function PersonalDetailsPanel({
   onSaved?: (updated: { contact: ContactDetailsClient; identity: IdentityFields }) => void
   onClose: () => void
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const bodyRef = useRef<HTMLDivElement>(null)
   const ethnicitySectionRef = useRef<HTMLElement>(null)
 
@@ -228,7 +228,7 @@ export function PersonalDetailsPanel({
 
     onSaved?.({ contact: result.contact, identity: result.identity })
     onClose()
-    router.refresh()
+    move.refresh()
   }
 
   const showCulturalWhich =

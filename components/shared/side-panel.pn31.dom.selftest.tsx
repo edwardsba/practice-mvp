@@ -167,8 +167,6 @@ async function main() {
   const { ClientRecordForm } = await import("@/components/clients/client-record-form")
   const { OrganisationForm } = await import("@/components/contacts/organisation-form")
   const { ProfessionalForm } = await import("@/components/contacts/professional-form")
-  const { EmergencyContactsSection } = await import("@/components/emergency-contacts/emergency-contacts-section")
-  const { MedicalContactsSection } = await import("@/components/medical-contacts/medical-contacts-section")
   const { MembershipForm } = await import("@/components/practitioner/membership-form")
   const { ImportSageSrPanel } = await import("@/components/assessments/import-sage-sr-panel")
   const { CommunicationsPageClient } = await import("@/app/clients/[client_id]/communications/communications-page-client")
@@ -292,36 +290,6 @@ async function main() {
   await escape()
   assert.equal(document.body.textContent?.includes("Remove this?"), false, "Escape closes the pop-up")
   assert.equal(dialogs().length, 1, "the panel stays")
-  await close()
-
-  close = await show(<EmergencyContactsSection clientId="c1" contacts={[]} />)
-  await tap(find("button", "+ Add emergency contact"))
-  await typeInto("name", "Pat")
-  await tap(find("button", "Close"))
-  await tap(find("button", "Discard"))
-  await tap(find("button", "+ Add emergency contact"))
-  assert.equal(document.querySelector<HTMLInputElement>('[id="name"]')?.value, "", "reopened emergency contact is empty")
-  await typeInto("name", "Pat")
-  await tap(find("button", "Save"))
-  await new Promise((resolve) => setTimeout(resolve, 40))
-  assert.equal(dialogs().length, 0, "successful save closes the emergency contact")
-  await tap(find("button", "+ Add emergency contact"))
-  assert.equal(dialogs().length, 1, "Add opens again after a save")
-  assert.equal(document.querySelector<HTMLInputElement>('[id="name"]')?.value, "")
-  await close()
-
-  close = await show(
-    <MedicalContactsSection
-      clientId="c1"
-      contacts={[]}
-    />,
-  )
-  await tap(find("button", "+ Add medical contact"))
-  await typeInto("notes", "Pat")
-  await tap(find("button", "Close"))
-  await tap(find("button", "Discard"))
-  await tap(find("button", "+ Add medical contact"))
-  assert.equal(document.querySelector<HTMLInputElement>('[id="notes"]')?.value, "", "reopened medical contact is empty")
   await close()
 
   close = await show(

@@ -82,8 +82,6 @@ async function main() {
   const { FullSizeView } = await import("@/components/shared/full-size/full-size-view")
   const { Button, ButtonRow } = await import("@/components/shared/buttons")
   const { EntityDeleteSection } = await import("@/components/entity-delete-section")
-  const { EmergencyContactDialog } = await import("@/components/emergency-contacts/emergency-contact-dialog")
-  const { MedicalContactsSection } = await import("@/components/medical-contacts/medical-contacts-section")
   const { ClientRecordForm } = await import("@/components/clients/client-record-form")
   const { NewPersonDraftForm } = await import("@/components/client-background/new-person-draft-form")
   const { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } = await import(
@@ -180,58 +178,6 @@ async function main() {
     </SidePanel>,
     "Delete",
   )
-
-  await openDelete(
-    <EmergencyContactDialog
-      open
-      onOpenChange={() => {}}
-      clientId="c1"
-      contact={{
-        contactId: "e1",
-        clientId: "c1",
-        practiceId: "p1",
-        role: null,
-        name: "Pat",
-        phone: null,
-        email: null,
-        displayOrder: 0,
-      }}
-    />,
-    "Delete",
-  )
-
-  close = await show(
-    <MedicalContactsSection
-      clientId="c1"
-      contacts={[
-        {
-          medicalContactId: "m1",
-          professionalId: "pro-1",
-          isMain: false,
-          isResolvedMain: false,
-          notes: null,
-          supervisesLine: "",
-          professional: {
-            professionalId: "pro-1",
-            title: null,
-            firstName: "Sam",
-            lastName: "Lee",
-            professionName: null,
-          },
-        },
-      ]}
-    />,
-  )
-  await wait()
-  const contactOpen = [...document.querySelectorAll("button")].find((item) => (item.textContent ?? "").includes("Sam"))
-  if (contactOpen) await tap(contactOpen)
-  await wait()
-  const medicalDelete = [...document.querySelectorAll("button")].find((item) => (item.textContent ?? "").includes("Delete"))
-  assert.ok(medicalDelete, "medical contact delete")
-  await tap(medicalDelete)
-  await wait()
-  assert.ok(buttonsIn(popup()).includes("Cancel"))
-  await close()
 
   close = await show(
     <SidePanel title="Add client" onDismiss={() => {}}>

@@ -6,7 +6,6 @@ import {
   MEDICAL_CONTACT_IN_USE_MESSAGE,
   formatMedicalContactLabel,
   formatMedicationSupervisedAnswer,
-  formatSupervisesLine,
   medicalContactSupervisesHistoryMedication,
   resolveMainMedicalContact,
 } from "@/lib/medical-contacts/rules"
@@ -59,19 +58,6 @@ const sertraline = med({
   title: "Sertraline",
   prescriberProfessionalId: "p1",
 })
-assert.equal(
-  formatSupervisesLine({ takingMedication: "yes", supervisingProfessionalId: "p1" }, "p1"),
-  "Supervises medication"
-)
-assert.equal(
-  formatSupervisesLine({ takingMedication: "yes", supervisingProfessionalId: "p1" }, "p2"),
-  ""
-)
-assert.equal(
-  formatSupervisesLine({ takingMedication: "no", supervisingProfessionalId: "p1" }, "p1"),
-  ""
-)
-assert.equal(formatSupervisesLine(null, "p1"), "")
 
 const ended = med({
   eventRecordId: "e2",

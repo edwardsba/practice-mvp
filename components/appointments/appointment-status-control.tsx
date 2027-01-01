@@ -1,7 +1,7 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { transitionAppointmentStatus } from "@/app/appointments/actions"
 import { StatusTransitionControl } from "@/components/ui/status-transition-control"
 import {
@@ -17,7 +17,7 @@ export function AppointmentStatusControl({
   appointmentId: string
   currentStatus: string
 }) {
-  const router = useRouter()
+  const move = usePageMove()
 
   return (
     <StatusTransitionControl
@@ -30,7 +30,7 @@ export function AppointmentStatusControl({
           newStatus
         )
         if (result?.error) throw new UserMessage(result.error)
-        router.refresh()
+        move.refresh()
       }}
     />
   )

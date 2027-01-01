@@ -16,6 +16,8 @@ const NAMES = {
   membership: "practice membership",
   appointment_type: "appointment type",
   report_type: "report type",
+  treating_professional: "treating professional",
+  emergency_contact: "emergency contact",
 } as const
 
 export type RecordTypeId = keyof typeof NAMES

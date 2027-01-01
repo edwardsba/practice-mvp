@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { buildCalendarUrl, getMonthGridDays } from "@/lib/calendar/dates"
 import {

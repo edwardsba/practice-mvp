@@ -445,7 +445,7 @@ export const DELETE_RULES: Record<DeleteKind, DeleteRule> = {
   medical_contact: {
     nameOnScreen: DELETE_KIND_LABELS.medical_contact,
     table: "client_medical_contacts",
-    notFound: "Medical contact not found.",
+    notFound: "Treating professional not found.",
     find: async (tx, input) => {
       const [row] = await tx.select({ id: clientMedicalContacts.medicalContactId, clientId: clientMedicalContacts.clientId, professionalId: clientMedicalContacts.professionalId }).from(clientMedicalContacts).where(and(eq(clientMedicalContacts.medicalContactId, input.id), eq(clientMedicalContacts.practiceId, input.practiceId), clientClause(input.clientId, clientMedicalContacts.clientId))).for("update").limit(1)
       return row ? { id: row.id, practiceId: input.practiceId, clientId: row.clientId, professionalId: row.professionalId } : null

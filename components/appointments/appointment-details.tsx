@@ -1,9 +1,9 @@
 "use client"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { newSessionNoteHref } from "@/lib/session-notes/new-note-href"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 
 import { PreSessionBatteryStatus } from "@/app/appointments/[appointment_id]/pre-session-battery-status"
 import { AppointmentClaim, AppointmentFees } from "@/components/appointments/appointment-funding"
@@ -27,7 +27,7 @@ import {
   type AppointmentMode,
 } from "@/lib/appointments/constants"
 import { resolveAppointmentLocationText } from "@/lib/appointments/location"
-import { getAppointmentDetails } from "@/lib/actions/appointments"
+import type { getAppointmentDetails } from "@/lib/actions/appointments"
 import { WELCOME_TEMPLATE_KEY } from "@/lib/email/templates"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
 import { formatDate, formatDateTime, formatDateTimeWithWeekday } from "@/lib/dates/format"
@@ -61,23 +61,13 @@ export function AppointmentDetails({
   /** Given by its page. In the panel, Edit is at the bottom (PN-9). */
   editHref?: string
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   // Its page has the session note as the main button at the top.
   const inPanel = !useOnItsOwnPage()
-  const [seenDetails, setSeenDetails] = useState(details)
-  const [refreshed, setRefreshed] = useState<AppointmentDetailsData | null>(
-    null,
-  )
   const [promptHidden, setPromptHidden] = useState(false)
   const [sendOpen, setSendOpen] = useState(false)
-  if (details !== seenDetails) {
-    setSeenDetails(details)
-    setRefreshed(null)
-  }
-  const current = refreshed ?? details
-
-  const appointment = current.appointment
-  const linkedSessionNote = current.linkedSessionNote
+  const appointment = details.appointment
+  const linkedSessionNote = details.linkedSessionNote
   const appointmentId = appointment.appointmentId
   const clientName = clientNameOnScreen({
     firstName: appointment.clientFirstName,
@@ -85,19 +75,13 @@ export function AppointmentDetails({
     lastName: appointment.clientLastName,
   })
   const notes = appointment.notes?.trim() ?? ""
-  const blockedReason = welcomeSendBlockedReason(current)
+  const blockedReason = welcomeSendBlockedReason(details)
   const showWelcomePrompt =
     offerWelcome &&
     !promptHidden &&
-    current.isFirstAppointment &&
-    !current.welcomeEmailSentAt
-  const showWelcomeAdmin = current.isFirstAppointment
-
-  async function refreshDetails() {
-    const next = await getAppointmentDetails(appointmentId)
-    if (next) setRefreshed(next)
-    router.refresh()
-  }
+    details.isFirstAppointment &&
+    !details.welcomeEmailSentAt
+  const showWelcomeAdmin = details.isFirstAppointment
 
   function openWelcomeSend() {
     if (blockedReason) return
@@ -260,12 +244,12 @@ export function AppointmentDetails({
               <DetailLine
                 label="Welcome email"
                 value={
-                  current.welcomeEmailSentAt
-                    ? `Sent ${formatDate(current.welcomeEmailSentAt)}`
+                  details.welcomeEmailSentAt
+                    ? `Sent ${formatDate(details.welcomeEmailSentAt)}`
                     : "Not sent"
                 }
                 action={
-                  current.welcomeEmailSentAt ? undefined : (
+                  details.welcomeEmailSentAt ? undefined : (
                     <div className="space-y-1">
                       <Button kind="secondary" type="button" disabled={Boolean(blockedReason)} onClick={openWelcomeSend}>
                         Send welcome email
@@ -284,20 +268,20 @@ export function AppointmentDetails({
         </SectionCard>
       </SectionCards>
 
-      {current.templateVariables ? (
+      {details.templateVariables ? (
         <SendEmailPanel
           kind="communication"
           open={sendOpen}
           onOpenChange={setSendOpen}
-          practiceId={current.practiceId}
+          practiceId={details.practiceId}
           clientId={appointment.clientId}
           clientEmail={appointment.clientEmail?.trim() || null}
-          practitionerProfileId={current.practitionerProfileId}
-          templateVariables={current.templateVariables}
+          practitionerProfileId={details.practitionerProfileId}
+          templateVariables={details.templateVariables}
           initialTemplateKey={WELCOME_TEMPLATE_KEY}
           appointmentId={appointmentId}
           onSendComplete={({ sent }) => {
-            if (sent) void refreshDetails()
+            if (sent) move.refresh()
           }}
         />
       ) : null}

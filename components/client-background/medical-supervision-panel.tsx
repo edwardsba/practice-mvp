@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react"
 import { createPortal } from "react-dom"
-import { useRouter } from "next/navigation"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { saveMedicationSupervisionAction } from "@/app/clients/[client_id]/background/actions"
 import { PrescriberField } from "@/components/medical-contacts/prescriber-field"
 import { SingleChoiceField } from "@/components/shared/fields"
@@ -91,7 +91,7 @@ export function MedicalSupervisionPanel({
   onSaved?: (medication: MedicationSupervisionRecord) => void
   onClose: () => void
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const saved = useMemo(
     () => sanitizeMedicationSupervision(initialMedication),
     [initialMedication]
@@ -114,7 +114,7 @@ export function MedicalSupervisionPanel({
     }
     onSaved?.(result.medication)
     onClose()
-    router.refresh()
+    move.refresh()
   }
 
   if (typeof document === "undefined") return null

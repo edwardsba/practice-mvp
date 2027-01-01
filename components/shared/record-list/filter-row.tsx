@@ -1,7 +1,7 @@
 "use client"
 
 import { useId } from "react"
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { SelectField } from "@/components/shared/fields"
 import { filterButtonActiveLook, filterButtonIdleLook, filterButtonLook } from "@/lib/ui/button-look"

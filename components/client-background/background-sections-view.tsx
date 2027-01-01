@@ -1,9 +1,9 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useMemo, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
+import { usePageMove } from "@/components/shared/leaving"
 import {
   DisabilityPanel,
   EducationPanel,
@@ -13,12 +13,9 @@ import {
 } from "@/components/client-background/demographics-section-panels"
 import { HistoryTreeSection } from "@/components/client-background/history-tree-section"
 import {
-  InterviewEmergencyContactsEditor,
-  InterviewMedicalContactsEditor,
   InterviewMedicareEditor,
 } from "@/components/client-background/interview-item-editors"
 import {
-  EmptyListAddRow,
   StillToAskButton,
 } from "@/components/client-background/interview-section-row"
 import { InterviewSectionRowsList } from "@/components/client-background/interview-section-rows-list"
@@ -28,11 +25,10 @@ import {
 } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
 import { IntakeLinkLines } from "@/components/client-background/intake-link-lines"
-import { AddButton } from "@/components/shared/buttons"
 import { DetailStack } from "@/components/shared/details"
 import { RecordPanel } from "@/components/shared/record-panel/record-panel"
-import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
-import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
+import { EmergencyContactsSection } from "@/components/emergency-contacts/emergency-contacts-section"
+import { TreatingProfessionalsSection } from "@/components/medical-contacts/treating-professionals-section"
 import {
   CurrentStressorsSection,
   type LatestStressorsSummary,
@@ -41,7 +37,7 @@ import { PersonalDetailsPanel } from "@/components/client-background/personal-de
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
 import { intakeLinkWaitingCount } from "@/lib/client-background/intake-link-items"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
-import type { MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
+import type { TreatingProfessional } from "@/lib/medical-contacts/treating-professionals"
 import { FoldingCard, SectionCards } from "@/components/shared/section-card"
 import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
@@ -94,24 +90,12 @@ export type BackgroundEditorKey =
   | "personal_ethnicity"
   | "medicare"
   | "funding"
-  | "emergency"
-  | "medical"
   | "medication"
   | "gender_sexuality"
   | "disability"
   | "education"
   | "occupation"
   | "living"
-
-export type BackgroundMedicalContactLine = {
-  id: string
-  professionalId: string
-  name: string
-  professionName: string | null
-  organisationName: string | null
-  phone: string | null
-  isMain: boolean
-}
 
 const TREE_SECTIONS = new Set([11, 12, 13, 14])
 
@@ -121,10 +105,6 @@ function editorForSection(sectionNumber: number): BackgroundEditorKey | null {
       return "personal_contact"
     case 2:
       return "funding"
-    case 3:
-      return "emergency"
-    case 4:
-      return "medical"
     case 5:
       return "gender_sexuality"
     case 6:
@@ -166,8 +146,7 @@ export function BackgroundSectionsView({
   issues,
   screening,
   medicalContacts,
-  medicalContactItems,
-  medicalContactLines,
+  treatingProfessionals,
   emergencyContactRows,
   professionals,
   claims,
@@ -215,8 +194,7 @@ export function BackgroundSectionsView({
   issues: HistoryIssue[]
   screening: ScreeningAnswers
   medicalContacts: ProfessionalOption[]
-  medicalContactItems: MedicalContactListItem[]
-  medicalContactLines: BackgroundMedicalContactLine[]
+  treatingProfessionals: TreatingProfessional[]
   emergencyContactRows: EmergencyContactRow[]
   professionals: ProfessionalOption[]
   claims: InterviewClaimFactInput[]
@@ -257,7 +235,7 @@ export function BackgroundSectionsView({
   onHistoryHeadingAdd?: (screeningKey: HistoryQuestionKey) => void
   intakeLinkItems?: import("@/lib/client-background/intake-link-items").IntakeLinkItem[]
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const [openEditor, setOpenEditor] = useState<BackgroundEditorKey | null>(null)
   const [intakeLinkCounts, setIntakeLinkCounts] = useState({
     section2: intakeLinkWaitingCount(intakeLinkItems, 2),
@@ -267,6 +245,11 @@ export function BackgroundSectionsView({
 
   const medicareClaim = useMemo(() => pickMedicareClaim(claims), [claims])
   const isInterview = mode === "interview"
+
+  function medicationSaved(updated: MedicationSupervisionRecord) {
+    onMedicationSaved?.(updated)
+    triggerHighlight("section-4-medication")
+  }
 
   function closeEditor() {
     setOpenEditor(null)
@@ -324,24 +307,7 @@ export function BackgroundSectionsView({
     if (section.number === 3) {
       return (
         <DetailStack>
-          {emergencyContactRows.length === 0 ? (
-            <EmptyListAddRow
-              emptyLabel="No emergency contacts"
-              onAdd={() => setOpenEditor("emergency")}
-            />
-          ) : (
-            <>
-              <EmergencyContacts
-                contacts={emergencyContactRows}
-                onOpenSection={() => setOpenEditor("emergency")}
-              />
-              <div className="pt-2.5">
-                <AddButton onClick={() => setOpenEditor("emergency")}>
-                  + Add emergency contact
-                </AddButton>
-              </div>
-            </>
-          )}
+          <EmergencyContactsSection clientId={clientId} contacts={emergencyContactRows} />
         </DetailStack>
       )
     }
@@ -358,21 +324,11 @@ export function BackgroundSectionsView({
               onCounts={setIntakeLinkCounts}
             />
           ) : null}
-          <TreatingProfessionals
-            contacts={medicalContactLines.map((row) => ({
-              id: row.id,
-              professionalId: row.professionalId,
-              name: row.name,
-              isMain: row.isMain,
-              organisationName: row.organisationName,
-              phone: row.phone,
-            }))}
+          <TreatingProfessionalsSection
+            clientId={clientId}
+            contacts={treatingProfessionals}
             medication={medication}
-            scope="all"
-            facts="organisation"
-            onOpenMissing={() => setOpenEditor("medical")}
-            onOpenContact={() => setOpenEditor("medical")}
-            onAdd={() => setOpenEditor("medical")}
+            onMedicationSaved={medicationSaved}
           />
           <div id="check-medication" className="scroll-mt-24">
             <MedicationSupervisionRow
@@ -586,7 +542,7 @@ export function BackgroundSectionsView({
                         rows1To10: sections1To10,
                         claims,
                         emergencyContactCount: emergencyContactRows.length,
-                        medicalContactCount: medicalContactLines.length,
+                        medicalContactCount: treatingProfessionals.length,
                         medication,
                         professionals,
                         demographics,
@@ -656,7 +612,7 @@ export function BackgroundSectionsView({
               prefill={{ client_id: clientId }}
               onAdded={() => {
                 closeEditor()
-                router.refresh()
+                move.refresh()
               }}
               onClose={closeEditor}
             />,
@@ -664,32 +620,12 @@ export function BackgroundSectionsView({
           )
         : null}
 
-      {openEditor === "emergency" ? (
-        <InterviewEmergencyContactsEditor
-          clientId={clientId}
-          contacts={emergencyContactRows}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "medical" ? (
-        <InterviewMedicalContactsEditor
-          clientId={clientId}
-          contacts={medicalContactItems}
-          medication={medication}
-          onClose={closeEditor}
-        />
-      ) : null}
-
       {openEditor === "medication" ? (
         <MedicalSupervisionPanel
           clientId={clientId}
           medication={medication}
           medicalContacts={medicalContacts}
-          onSaved={(updated) => {
-            onMedicationSaved?.(updated)
-            triggerHighlight("section-4-medication")
-          }}
+          onSaved={medicationSaved}
           onClose={closeEditor}
         />
       ) : null}

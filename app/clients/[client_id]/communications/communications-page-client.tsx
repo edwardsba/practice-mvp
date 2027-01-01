@@ -1,8 +1,8 @@
 "use client"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { PageHeader } from "@/components/shared/page-header"
 
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { createPortal } from "react-dom"
 
@@ -67,7 +67,7 @@ export function CommunicationsPageClient({
     onlineBookingPermitted: boolean
   }
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const [sendModalOpen, setSendModalOpen] = useState(false)
   const [selectedCommunication, setSelectedCommunication] =
     useState<CommunicationRow | null>(null)
@@ -221,7 +221,7 @@ export function CommunicationsPageClient({
           templateVariables={templateVariables}
           defaultAssessments={defaultAssessments}
           onSendComplete={({ sent }) => {
-            if (sent) router.refresh()
+            if (sent) move.refresh()
           }}
         />
       ) : null}

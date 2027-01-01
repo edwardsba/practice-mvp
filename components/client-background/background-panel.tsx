@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { ClientBackgroundPage } from "@/components/client-background/client-background-page"
+import { ShownAgain } from "@/components/shared/leaving"
 import { ActionWithMessage, StatusLine } from "@/components/shared/messages"
 import { SidePanel } from "@/components/shared/side-panel"
 import type { BackgroundPageData } from "@/lib/client-background/load-page"
@@ -23,6 +24,8 @@ export function BackgroundPanel({
 }) {
   const [data, setData] = useState<BackgroundPageData | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [asked, setAsked] = useState(0)
+  const askAgain = useCallback(() => setAsked((count) => count + 1), [])
   useEffect(() => {
     let current = true
     openBackground(clientId)
@@ -35,14 +38,16 @@ export function BackgroundPanel({
     return () => {
       current = false
     }
-  }, [clientId])
+  }, [clientId, asked])
 
   return (
     <SidePanel title={BACKGROUND_TITLE} summary={data?.clientName} onDismiss={onClose}>
       {error ? (
         <ActionWithMessage error={error} />
       ) : data ? (
-        <ClientBackgroundPage {...data} />
+        <ShownAgain ask={askAgain}>
+          <ClientBackgroundPage {...data} />
+        </ShownAgain>
       ) : (
         <StatusLine>{LOADING}</StatusLine>
       )}

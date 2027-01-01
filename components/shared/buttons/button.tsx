@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react"
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { useLeadsNowhere } from "@/components/shared/panel-place"
 import { useButtonRowPending } from "@/components/shared/buttons/button-row-context"

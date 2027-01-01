@@ -5,7 +5,7 @@ import { emptyList } from "@/lib/ui/message-words"
 import { AddMenu } from "@/components/shared/buttons"
 import { EmptyLine } from "@/components/shared/messages"
 
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { Badge } from "@/components/ui/badge"
 import { StatusBadge } from "@/components/ui/status-badge"

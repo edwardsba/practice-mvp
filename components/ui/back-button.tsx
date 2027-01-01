@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 import { usePathname, useSearchParams } from "next/navigation"
 import {
   Suspense,

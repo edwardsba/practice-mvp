@@ -6,21 +6,18 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ComponentProps,
   type MouseEvent,
   type ReactNode,
 } from "react"
 import { createPortal } from "react-dom"
-import { useRouter } from "next/navigation"
 
+import { usePageMove } from "@/components/shared/leaving"
 import {
   saveMedicareInterviewAction,
   type SaveMedicareInterviewState,
 } from "@/app/clients/[client_id]/background/actions"
 import { LivingFieldsEditor } from "@/components/client-background/demographics-section"
-import { EmergencyContactsSection } from "@/components/emergency-contacts/emergency-contacts-section"
 import { MedicareFields } from "@/components/funding/medicare-fields"
-import { MedicalContactsSection } from "@/components/medical-contacts/medical-contacts-section"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import { SAVING } from "@/lib/ui/message-words"
@@ -119,7 +116,7 @@ export function InterviewMedicareEditor({
   medicareExpiry?: string | null
   onClose: () => void
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const { dirty, handlers } = useDirtyTracking()
   const [state, formAction, pending] = useActionState(
     saveMedicareInterviewAction.bind(null, clientId),
@@ -132,9 +129,9 @@ export function InterviewMedicareEditor({
 
   useEffect(() => {
     if (!state.success) return
-    router.refresh()
+    move.refresh()
     onCloseRef.current()
-  }, [router, state])
+  }, [move, state])
 
   return (
     <InterviewEditorShell
@@ -274,47 +271,6 @@ export function InterviewLivingEditor({
           }
         />
       </div>
-    </InterviewEditorShell>
-  )
-}
-
-export function InterviewEmergencyContactsEditor({
-  clientId,
-  contacts,
-  onClose,
-}: {
-  clientId: string
-  contacts: ComponentProps<typeof EmergencyContactsSection>["contacts"]
-  onClose: () => void
-}) {
-  return (
-    <InterviewEditorShell title="Emergency contacts" onClose={onClose}>
-      {/* EmergencyContactsSection carries its own page gutter. */}
-      <div className="-mx-4">
-        <EmergencyContactsSection clientId={clientId} contacts={contacts} />
-      </div>
-    </InterviewEditorShell>
-  )
-}
-
-export function InterviewMedicalContactsEditor({
-  clientId,
-  contacts,
-  medication,
-  onClose,
-}: {
-  clientId: string
-  contacts: ComponentProps<typeof MedicalContactsSection>["contacts"]
-  medication: ComponentProps<typeof MedicalContactsSection>["medication"]
-  onClose: () => void
-}) {
-  return (
-    <InterviewEditorShell title="GP and treating professionals" onClose={onClose}>
-      <MedicalContactsSection
-        clientId={clientId}
-        contacts={contacts}
-        medication={medication}
-      />
     </InterviewEditorShell>
   )
 }

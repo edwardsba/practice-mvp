@@ -1,9 +1,9 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { createPortal } from "react-dom"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { ActionWithMessage } from "@/components/shared/messages"
 import { IMPORTING, requestNeverReachedServer, working } from "@/lib/ui/message-words"
@@ -66,7 +66,7 @@ export function ImportSageSrPanel({
   clientId: string
   onClose: () => void
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [importing, setImporting] = useState(false)
 
@@ -159,7 +159,7 @@ export function ImportSageSrPanel({
           entry.status.state === "success" || entry.status.state === "error"
       )
       onClose()
-      if (shouldRefresh) router.refresh()
+      if (shouldRefresh) move.refresh()
     }
   }
 

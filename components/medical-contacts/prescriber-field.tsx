@@ -1,15 +1,15 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { ensureMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
 import { RecordPicker } from "@/components/shared/record-picker/record-picker"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
 import { UserMessage } from "@/lib/ui/user-message"
 
 /**
- * Who prescribes or supervises a client's medication. The client's own medical contacts
- * come first in the list. Choosing anyone else adds them to the client's medical contacts.
+ * Who prescribes or supervises a client's medication. The client's own treating professionals
+ * come first in the list. Choosing anyone else adds them to the client's treating professionals.
  */
 export function PrescriberField({
   clientId,
@@ -29,7 +29,7 @@ export function PrescriberField({
   medicalContacts: readonly ProfessionalOption[]
   onChange: (professionalId: string | null) => void
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const own = medicalContacts.map((row) => row.professionalId)
 
   return (
@@ -39,12 +39,12 @@ export function PrescriberField({
       label={label}
       value={value ?? ""}
       emptyWords={freeTextFallback?.trim() || undefined}
-      first={{ ids: own, title: "This client's medical contacts" }}
+      first={{ ids: own, title: "This client's treating professionals" }}
       beforeChoose={async (professionalId) => {
         if (own.includes(professionalId)) return
         const result = await ensureMedicalContactAction(clientId, professionalId)
         if (result.error) throw new UserMessage(result.error)
-        router.refresh()
+        move.refresh()
       }}
       onChange={(next) => onChange(next || null)}
     />

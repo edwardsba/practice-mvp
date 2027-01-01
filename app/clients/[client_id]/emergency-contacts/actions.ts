@@ -15,6 +15,14 @@ import { couldNot, enter } from "@/lib/ui/message-words"
 export type EmergencyContactFormState = {
   error?: string
   success?: boolean
+  contactId?: string
+}
+
+function refresh(clientId: string) {
+  revalidatePath(`/clients/${clientId}`)
+  revalidatePath(`/clients/${clientId}/edit`)
+  revalidatePath(`/clients/${clientId}/background`)
+  revalidatePath(`/clients/${clientId}/background/interview`)
 }
 
 function parseContactForm(formData: FormData) {
@@ -53,8 +61,9 @@ export async function createEmergencyContact(
 
   const now = new Date()
 
+  let contactId: string
   try {
-    await db.transaction(async (tx) => {
+    contactId = await db.transaction(async (tx) => {
       const [maxOrder] = await tx
         .select({
           max: sql<number>`coalesce(max(${clientEmergencyContacts.displayOrder}), -1)`,
@@ -86,14 +95,14 @@ export async function createEmergencyContact(
         entityType: "client_emergency_contact",
         entityId: created.contactId,
       })
+      return created.contactId
     })
   } catch {
     return { error: couldNot("save", "the emergency contact") }
   }
 
-  revalidatePath(`/clients/${clientId}`)
-  revalidatePath(`/clients/${clientId}/edit`)
-  return { success: true }
+  refresh(clientId)
+  return { success: true, contactId }
 }
 
 export async function updateEmergencyContact(
@@ -150,27 +159,17 @@ export async function updateEmergencyContact(
     return { error: "Emergency contact not found." }
   }
 
-  revalidatePath(`/clients/${clientId}`)
-  revalidatePath(`/clients/${clientId}/edit`)
-  return { success: true }
+  refresh(clientId)
+  return { success: true, contactId }
 }
 
-export async function deleteEmergencyContact(
-  clientId: string,
-  contactId: string
-): Promise<EmergencyContactFormState> {
+export async function deleteEmergencyContact(contactId: string, practiceId: string) {
   const result = await runDelete({
     kind: "emergency_contact",
     id: contactId,
-    clientId,
+    practiceId,
     unable: couldNot("delete", "the emergency contact"),
   })
-  if (result.blockedReason) return { error: result.blockedReason }
-  if (!result.success) {
-    return { error: result.error ?? "Emergency contact not found." }
-  }
-
-  revalidatePath(`/clients/${clientId}`)
-  revalidatePath(`/clients/${clientId}/edit`)
-  return { success: true }
+  if (result.success && result.clientId) refresh(result.clientId)
+  return result
 }

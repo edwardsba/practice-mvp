@@ -18,7 +18,7 @@ import {
 } from "@/lib/medical-contacts/rules"
 import { missingFromPractice } from "@/lib/practice/in-practice"
 
-/** Ensure a professional is on the client's medical contacts list; return the row id. */
+/** Ensure a professional is on the client's treating professionals list; return the row id. */
 export async function ensureMedicalContact(input: {
   clientId: string
   practiceId: string
@@ -121,7 +121,7 @@ export async function setMainMedicalContact(input: {
         )
       )
       .limit(1)
-    if (!target) return { error: "Medical contact not found." }
+    if (!target) return { error: "Treating professional not found." }
 
     await tx
       .update(clientMedicalContacts)
@@ -172,7 +172,7 @@ export async function updateMedicalContact(input: {
         )
       )
       .limit(1)
-    if (!target) return { error: "Medical contact not found." }
+    if (!target) return { error: "Treating professional not found." }
 
     if (input.isMain) {
       await tx
@@ -283,7 +283,7 @@ export async function deleteMedicalContact(input: {
       tx
     )
     if (result.blockedReason) return { error: result.blockedReason }
-    if (!result.success) return { error: result.error ?? "Medical contact not found." }
+    if (!result.success) return { error: result.error ?? "Treating professional not found." }
     return {}
   }
   if (input.executor && input.executor !== db) {

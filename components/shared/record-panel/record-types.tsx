@@ -16,6 +16,13 @@ import {
 import { getClientRecordDetails } from "@/app/clients/actions"
 import { AppointmentTypeDetails } from "@/components/appointment-types/appointment-type-details"
 import { AppointmentTypeForm } from "@/components/appointment-types/appointment-type-form"
+import { deleteEmergencyContact } from "@/app/clients/[client_id]/emergency-contacts/actions"
+import { deleteMedicalContactAction } from "@/app/clients/[client_id]/medical-contacts/actions"
+import { EmergencyContactForm } from "@/components/emergency-contacts/emergency-contact-form"
+import {
+  TreatingProfessionalForm,
+  type TreatingProfessionalStart,
+} from "@/components/medical-contacts/treating-professional-form"
 import { AppointmentDetails } from "@/components/appointments/appointment-details"
 import { AppointmentForm } from "@/components/appointments/appointment-form"
 import { ClientRecordDetails } from "@/components/clients/client-record-details"
@@ -59,6 +66,8 @@ import {
   loadApprovalType,
   loadApprovalTypeForm,
   loadClaim,
+  loadEmergencyContact,
+  loadTreatingProfessional,
   loadClaimForm,
   loadFundingApproval,
   loadFundingApprovalForm,
@@ -448,6 +457,38 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
     ),
     renderDetails: (type) => <ReportTypeDetails reportType={type} />,
     remove: { kind: "report_type", action: deleteReportType },
+  }),
+  // A client's contacts are their own short form, so there are no details to show first.
+  treating_professional: entry({
+    load: loadTreatingProfessional,
+    titleOf: (contact) => contact.name,
+    loadFormContext: async (_practiceId, id) => (id ? loadTreatingProfessional(id) : null),
+    renderForm: ({ prefill, formContext: saved, onSaved }) => {
+      const begun = prefill as TreatingProfessionalStart | null
+      return (
+        <TreatingProfessionalForm
+          clientId={saved?.clientId ?? begun?.clientId ?? ""}
+          saved={saved}
+          listedIds={begun?.listedIds}
+          startsMain={begun?.isMain}
+          onSaved={onSaved}
+        />
+      )
+    },
+    remove: { kind: "medical_contact", action: deleteMedicalContactAction },
+  }),
+  emergency_contact: entry({
+    load: loadEmergencyContact,
+    titleOf: (contact) => contact.name,
+    loadFormContext: async (_practiceId, id) => (id ? loadEmergencyContact(id) : null),
+    renderForm: ({ prefill, formContext: saved, onSaved }) => (
+      <EmergencyContactForm
+        clientId={saved?.clientId ?? start(prefill).client_id ?? ""}
+        saved={saved}
+        onSaved={onSaved}
+      />
+    ),
+    remove: { kind: "emergency_contact", action: deleteEmergencyContact },
   }),
 }
 

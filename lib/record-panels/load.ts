@@ -4,7 +4,12 @@ import { and, asc, eq } from "drizzle-orm"
 
 import { getPractice } from "@/app/practice/actions"
 import { getPractitionerProfile } from "@/app/practitioner/actions"
-import { claimTypes, clientRelationshipRecords } from "@/db/schema"
+import {
+  claimTypes,
+  clientEmergencyContacts,
+  clientMedicalContacts,
+  clientRelationshipRecords,
+} from "@/db/schema"
 import {
   getAppointmentTypeById,
   getClaimTypesForAppointmentTypes,
@@ -28,8 +33,11 @@ import {
 } from "@/lib/actions/practitioner-practice"
 import { getReportTypeById, getReportTypes } from "@/lib/actions/report-types"
 import { requirePractitionerContext } from "@/lib/auth"
+import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
 import { db } from "@/lib/db"
 import { PRIVATE_CLAIM_TYPE_NAME } from "@/lib/funding/referral"
+import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
+import { treatingProfessionalsOf } from "@/lib/medical-contacts/treating-professionals"
 import { pickerRow } from "@/lib/pickers/rows"
 import type { PanelStart } from "@/lib/navigation/panel-url"
 
@@ -80,6 +88,47 @@ export async function loadProfessionalForm(id: string | null) {
 export async function loadOrganisation(id: string) {
   const found = recordId(id) ? await getProfessionalOrganisationById(id) : null
   return found && { organisation: found.organisation }
+}
+
+// --- a client's contacts ---
+
+/** One of a client's treating professionals, or for a new one just the client they're for. */
+export async function loadTreatingProfessional(id: string) {
+  const { practiceId } = await requirePractitionerContext()
+  const found = recordId(id)
+  if (!found) return null
+  const [row] = await db
+    .select({ clientId: clientMedicalContacts.clientId })
+    .from(clientMedicalContacts)
+    .where(and(eq(clientMedicalContacts.medicalContactId, found), eq(clientMedicalContacts.practiceId, practiceId)))
+    .limit(1)
+  if (!row) return null
+  const contact = treatingProfessionalsOf(await loadMedicalContactsForClient(row.clientId, practiceId)).find(
+    (person) => person.id === found
+  )
+  return contact
+    ? {
+        clientId: row.clientId,
+        medicalContactId: contact.id,
+        name: contact.name,
+        isMain: contact.isMain,
+        notes: contact.notes ?? null,
+      }
+    : null
+}
+
+export async function loadEmergencyContact(id: string) {
+  const { practiceId } = await requirePractitionerContext()
+  const found = recordId(id)
+  if (!found) return null
+  const [row] = await db
+    .select({ clientId: clientEmergencyContacts.clientId })
+    .from(clientEmergencyContacts)
+    .where(and(eq(clientEmergencyContacts.contactId, found), eq(clientEmergencyContacts.practiceId, practiceId)))
+    .limit(1)
+  return row
+    ? ((await loadEmergencyContacts(row.clientId, practiceId)).find((contact) => contact.contactId === found) ?? null)
+    : null
 }
 
 // --- claims ---

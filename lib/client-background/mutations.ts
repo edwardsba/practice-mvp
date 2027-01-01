@@ -1520,7 +1520,7 @@ async function assertPerRecordContactBelongsToClient(input: {
         )
       )
       .limit(1)
-    if (!row) return { ok: false, error: "That medical contact was not found for this client." }
+    if (!row) return { ok: false, error: "That treating professional was not found for this client." }
     return { ok: true }
   }
   return { ok: false, error: "Unknown interview item." }

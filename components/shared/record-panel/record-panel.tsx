@@ -15,6 +15,7 @@ import {
   type RefObject,
 } from "react"
 
+import { ShownAgain } from "@/components/shared/leaving"
 import { AddButton } from "@/components/shared/buttons"
 import { SearchField } from "@/components/shared/fields"
 import { EmptyLine, StatusLine } from "@/components/shared/messages"
@@ -23,6 +24,7 @@ import {
   initialRecordPanelState,
   reduceRecordPanel,
   shouldLoadForm,
+  stepBehind,
   type RecordDetailsFlags,
 } from "@/components/shared/record-panel/record-panel-state"
 import {
@@ -130,6 +132,8 @@ export function RecordPanel(props: RecordPanelProps) {
   } | null>(null)
   const [loaded, setLoaded] = useState<{ id: string; data: unknown } | null>(null)
   const chosenLock = useRef(false)
+  const [asked, setAsked] = useState(0)
+  const askAgain = useCallback(() => setAsked((count) => count + 1), [])
 
   const entry = recordTypeEntry(recordType)
   const formOpen = shouldLoadForm(state)
@@ -205,7 +209,7 @@ export function RecordPanel(props: RecordPanelProps) {
     return () => {
       cancelled = true
     }
-  }, [step, recordId, entry])
+  }, [step, recordId, entry, asked])
 
   useEffect(() => {
     if (!state.open) latest.current.props.onClose()
@@ -289,6 +293,7 @@ export function RecordPanel(props: RecordPanelProps) {
       error={step === "form" && formLoad ? null : shownError}
       saving={state.pendingChosenId != null}
       onDismiss={leave}
+      goesBack={stepBehind(state) != null}
       returnFocusRef={props.returnFocusRef}
       footer={
         step === "details" ? entry.addOnly ? undefined : (
@@ -347,11 +352,13 @@ export function RecordPanel(props: RecordPanelProps) {
 
       {step === "details" ? (
         details ? (
-          <div className="space-y-3">
-            {entry.renderDetails?.(details, {
-              detailsFlags: state.detailsFlags,
-            })}
-          </div>
+          <ShownAgain ask={askAgain}>
+            <div className="space-y-3">
+              {entry.renderDetails?.(details, {
+                detailsFlags: state.detailsFlags,
+              })}
+            </div>
+          </ShownAgain>
         ) : (
           loading
         )

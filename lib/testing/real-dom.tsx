@@ -46,7 +46,7 @@ for (const name of ["window", "self", "document", "Event", "CustomEvent", "Mouse
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 // Next returns the same objects on every render; hooks list them as effect dependencies.
-const router = { push() {}, refresh() {}, replace() {}, prefetch() {} }
+export const router = { push() {}, refresh() {}, replace: (() => {}) as (href: string, options?: { scroll?: boolean }) => void, prefetch() {} }
 const searchParams = new URLSearchParams()
 const params = {}
 let pathname = "/"

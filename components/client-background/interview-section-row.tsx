@@ -1,6 +1,5 @@
 "use client"
 
-import { PlusCircle } from "lucide-react"
 
 import {
   ClientAnswerKeepButton,
@@ -232,31 +231,3 @@ export function StillToAskButton({
   )
 }
 
-/**
- * One-line empty list control for Emergency contacts and Treating professionals (IV-1):
- * "No emergency contacts · ⊕ Add" / "No treating professionals · ⊕ Add".
- */
-export function EmptyListAddRow({
-  emptyLabel,
-  onAdd,
-}: {
-  emptyLabel: string
-  onAdd: () => void
-}) {
-  return (
-    <div className="py-2.5">
-      <button
-        type="button"
-        className="flex min-h-11 w-full items-center gap-1.5 rounded-sm text-left text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={onAdd}
-      >
-        <span className="italic">{emptyLabel}</span>
-        <span aria-hidden>·</span>
-        <span className="inline-flex items-center gap-1 font-medium text-primary">
-          <PlusCircle className="size-4" aria-hidden />
-          Add
-        </span>
-      </button>
-    </div>
-  )
-}

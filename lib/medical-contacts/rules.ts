@@ -1,8 +1,5 @@
 import { ongoingMedicationEvents } from "@/lib/client-background/medication"
-import type {
-  EventRecord,
-  MedicationSupervisionRecord,
-} from "@/lib/client-background/types"
+import type { EventRecord } from "@/lib/client-background/types"
 import {
   professionalOptionLabel,
   type ProfessionalOption,
@@ -43,25 +40,6 @@ export function ongoingMedicationsForProfessional(
   return ongoingMedicationEvents(events).filter(
     (event) => event.prescriberProfessionalId === professionalId
   )
-}
-
-/**
- * "Supervises" line for a treating professional row, reading the central
- * medication supervision record (`client_backgrounds.medication_json`).
- * Returns "Supervises medication" when the client is taking medication and
- * this professional is the prescribing doctor; otherwise "" (nothing).
- */
-export function formatSupervisesLine(
-  medication: MedicationSupervisionRecord | null | undefined,
-  professionalId: string
-): string {
-  if (
-    medication?.takingMedication === "yes" &&
-    medication.supervisingProfessionalId === professionalId
-  ) {
-    return "Supervises medication"
-  }
-  return ""
 }
 
 /**

@@ -1,7 +1,7 @@
 "use client"
 
 import { Fragment, useState, type ReactNode } from "react"
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 import { ChevronRight } from "lucide-react"
 import { usePageMove } from "@/components/shared/leaving"
 

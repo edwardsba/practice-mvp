@@ -1,13 +1,20 @@
 "use client"
 
 import { useState } from "react"
+import { createPortal } from "react-dom"
 
-import { EmergencyContactDialog } from "@/components/emergency-contacts/emergency-contact-dialog"
+import { usePageMove } from "@/components/shared/leaving"
 import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
 import { AddButton } from "@/components/shared/buttons"
-import { EmptyValue } from "@/components/shared/details"
+import { EmptyLine } from "@/components/shared/messages"
+import { RecordPanel } from "@/components/shared/record-panel/record-panel"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
+import { emptyList } from "@/lib/ui/message-words"
 
+/**
+ * A client's emergency contacts, to read and change: the same on Background, in the
+ * interview and on Edit client (DP-6). Tapping a person opens their own form.
+ */
 export function EmergencyContactsSection({
   clientId,
   contacts,
@@ -15,46 +22,36 @@ export function EmergencyContactsSection({
   clientId: string
   contacts: EmergencyContactRow[]
 }) {
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const [editingContact, setEditingContact] =
-    useState<EmergencyContactRow | null>(null)
-
-  function openAdd() {
-    setEditingContact(null)
-    setDialogOpen(true)
+  const move = usePageMove()
+  const [open, setOpen] = useState<{ id: string } | "new" | null>(null)
+  const close = () => {
+    setOpen(null)
+    move.refresh()
   }
-
-  function openEdit(contact: EmergencyContactRow) {
-    setEditingContact(contact)
-    setDialogOpen(true)
-  }
-
   return (
-    <div className="mx-4 space-y-3">
+    <div className="space-y-4">
       {contacts.length === 0 ? (
-        <EmptyValue list />
+        <EmptyLine>{emptyList("emergency contacts")}</EmptyLine>
       ) : (
-        <EmergencyContacts
-          contacts={contacts}
-          onOpenContact={(contactId) => {
-            const contact = contacts.find((row) => row.contactId === contactId)
-            if (contact) openEdit(contact)
-          }}
-        />
+        <EmergencyContacts contacts={contacts} onOpenContact={(id) => setOpen({ id })} />
       )}
-
-      <AddButton onClick={openAdd}>+ Add emergency contact</AddButton>
-
-      <EmergencyContactDialog
-        key={editingContact?.contactId ?? "new"}
-        open={dialogOpen}
-        onOpenChange={(open) => {
-          setDialogOpen(open)
-          if (!open) setEditingContact(null)
-        }}
-        clientId={clientId}
-        contact={editingContact}
-      />
+      <AddButton onClick={() => setOpen("new")}>+ Add emergency contact</AddButton>
+      {open
+        ? createPortal(
+            open === "new" ? (
+              <RecordPanel
+                mode="add"
+                recordType="emergency_contact"
+                prefill={{ client_id: clientId }}
+                onAdded={close}
+                onClose={close}
+              />
+            ) : (
+              <RecordPanel mode="edit" recordType="emergency_contact" id={open.id} onClose={close} />
+            ),
+            document.body
+          )
+        : null}
     </div>
   )
 }

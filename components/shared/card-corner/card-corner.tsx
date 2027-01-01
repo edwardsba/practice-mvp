@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react"
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { CardAction } from "@/components/ui/card"
 import { cardCornerLook } from "@/lib/ui/button-look"

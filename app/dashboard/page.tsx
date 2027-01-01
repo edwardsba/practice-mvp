@@ -1,5 +1,5 @@
 import { EmptyLine } from "@/components/shared/messages"
-import Link from "next/link"
+import { Link } from "@/components/shared/page-link"
 
 import { getPractitionerProfile } from "@/app/practitioner/actions"
 import { AppShell } from "@/components/app-shell"

@@ -1,9 +1,10 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { startTransition, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { afterBack, clearHistoryGuard, guardHistory, isGuarded } from "@/components/shared/leaving/history-guard"
+import { useAskAgain } from "@/components/shared/leaving/shown-again"
 import {
   countUnsavedAgain,
   hasUnsaved,
@@ -12,6 +13,7 @@ import {
   saveUnsaved,
 } from "@/components/shared/leaving/unsaved"
 import { ConfirmDialog, discardChangesCopy } from "@/components/ui/confirm-dialog"
+import { opensOverThisPage } from "@/lib/navigation/panel-url"
 
 /** Where a tap on this link would take the page, or null when it stays where it is. */
 function leavesFor(event: MouseEvent): { href: string; link: HTMLAnchorElement } | null {
@@ -34,8 +36,13 @@ function openPage(router: ReturnType<typeof useRouter>, href: string) {
   const to = new URL(href, window.location.href)
   const path = `${to.pathname}${to.search}${to.hash}`
   if (to.origin !== window.location.origin || to.pathname.startsWith("/api/")) window.location.assign(to.href)
-  else if (isGuarded()) router.replace(path)
-  else router.push(path)
+  else if (isGuarded()) router.replace(path, placeOf(path))
+  else router.push(path, placeOf(path))
+}
+
+/** A side panel opening over this page doesn't move it (PN-2). */
+function placeOf(path: string): { scroll: false } | undefined {
+  return opensOverThisPage(path, window.location.pathname) ? { scroll: false } : undefined
 }
 
 /**
@@ -44,6 +51,7 @@ function openPage(router: ReturnType<typeof useRouter>, href: string) {
  */
 export function usePageMove() {
   const router = useRouter()
+  const askAgain = useAskAgain()
   return useMemo(
     () => ({
       /** The person tapped something that isn't a link. Asks first if something isn't saved. */
@@ -59,21 +67,31 @@ export function usePageMove() {
       /** As `saved`, and Back doesn't return to this page. */
       async instead(href: string) {
         await clearHistoryGuard()
-        router.replace(href)
+        router.replace(href, placeOf(href))
       },
       /** A side panel closed. The page under it stays, with fresh details, and Back never finds the panel again. */
       async closePanel(href: string) {
         await clearHistoryGuard()
         // At once, without waiting for the page: the same panel can then be opened again straight away.
         window.history.replaceState(null, "", href)
+        // Then tell the router. Refreshing alone finds a page that isn't the one it remembers,
+        // takes it for a new one, and goes to the top (PN-2).
+        startTransition(() => {
+          router.replace(href, { scroll: false })
+          router.refresh()
+        })
+      },
+      /** Something was saved: the page, and the panel it was saved in, show it. Nothing moves. */
+      refresh() {
+        askAgain()
         router.refresh()
       },
       /** The same page, with a tidier address. Nothing on it is left. */
       samePage(href: string) {
-        router.replace(href)
+        router.replace(href, { scroll: false })
       },
     }),
-    [router]
+    [router, askAgain]
   )
 }
 

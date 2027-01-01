@@ -40,6 +40,7 @@ export function SidePanel({
   leading,
   ariaLabel,
   onDismiss,
+  goesBack = false,
   context,
   children,
   footer,
@@ -56,6 +57,8 @@ export function SidePanel({
   leading?: ReactNode
   ariaLabel?: string
   onDismiss: () => void
+  /** Leaving goes back a step inside this panel, so its button is Back, not ×. */
+  goesBack?: boolean
   /** Optional grey context strip (e.g. “Adding to: …”). */
   context?: ReactNode
   children: ReactNode
@@ -145,6 +148,13 @@ export function SidePanel({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount/unmount only; callbacks via ref
   }, [])
+
+  // Back a step, what had focus is gone. The panel keeps it, so Escape and Tab still work.
+  const wentBack = useRef(goesBack)
+  useLayoutEffect(() => {
+    if (wentBack.current && !goesBack) panelRef.current?.focus()
+    wentBack.current = goesBack
+  }, [goesBack])
 
   const claimedRef = useRef(0)
   const claim = useCallback(() => {
@@ -245,7 +255,7 @@ export function SidePanel({
               titleId={titleId}
               summary={summary}
               leading={leading}
-              isSecond={isSecond}
+              isSecond={isSecond || goesBack}
               closeDisabled={saving}
               onClose={() => requestDismiss()}
             />

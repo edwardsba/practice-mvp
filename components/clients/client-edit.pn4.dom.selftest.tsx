@@ -223,8 +223,8 @@ async function main() {
         screening={{}}
         professionals={[]}
         medicalContacts={[]}
-        medicalContactItems={[]}
-        medication={null}
+        treatingProfessionals={[]}
+        medication={{ takingMedication: null, supervisingProfessionalId: null }}
         issues={[]}
         emergencyContacts={[]}
         communicationSummary="All emails on · Online booking permitted"

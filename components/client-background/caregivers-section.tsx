@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react"
 import { createPortal } from "react-dom"
-import { useRouter } from "next/navigation"
 import { ChevronRight } from "lucide-react"
 
+import { usePageMove } from "@/components/shared/leaving"
 import { choose, couldNot, describeParentsRelationship, endBeforeStart } from "@/lib/ui/message-words"
 import {
   deleteRelationshipBlockAction,
@@ -138,7 +138,7 @@ export function CaregiversSection({
   onBlocks?: (next: RelationshipBlock[]) => void
   onBlockAnswers?: (next: RelationshipBlockAnswers) => void
 }) {
-  const router = useRouter()
+  const move = usePageMove()
   const [panel, setPanel] = useState<ActivePanel>(null)
   const [panelDirty, setPanelDirty] = useState(false)
 
@@ -173,7 +173,7 @@ export function CaregiversSection({
     if (result.relationships) onRelationships?.(result.relationships)
     if (result.blocks) onBlocks?.(result.blocks)
     if (result.blockAnswers) onBlockAnswers?.(result.blockAnswers)
-    router.refresh()
+    move.refresh()
   }
 
   return (

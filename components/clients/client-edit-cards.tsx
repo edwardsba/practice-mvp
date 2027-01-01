@@ -8,7 +8,7 @@ import { DemographicsSection } from "@/components/client-background/demographics
 import { HistoryTreeSection } from "@/components/client-background/history-tree-section"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
 import { EmergencyContactsSection } from "@/components/emergency-contacts/emergency-contacts-section"
-import { MedicalContactsSection, type MedicalContactListItem } from "@/components/medical-contacts/medical-contacts-section"
+import { TreatingProfessionalsSection } from "@/components/medical-contacts/treating-professionals-section"
 import { CardEditButton } from "@/components/shared/card-corner"
 import {
   DetailLine,
@@ -27,6 +27,7 @@ import type {
 } from "@/lib/client-background/types"
 import type { ClientRelationshipStatusValue } from "@/lib/client-background/types"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
+import type { TreatingProfessional } from "@/lib/medical-contacts/treating-professionals"
 import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import type { ScreeningAnswers } from "@/lib/client-background/interview-history"
 import type { MedicationSupervisionRecord } from "@/lib/client-background/types"
@@ -57,7 +58,7 @@ export function ClientEditCards({
   screening,
   professionals,
   medicalContacts,
-  medicalContactItems,
+  treatingProfessionals,
   medication,
   issues,
   emergencyContacts,
@@ -79,8 +80,8 @@ export function ClientEditCards({
   screening: ScreeningAnswers
   professionals: ProfessionalOption[]
   medicalContacts: ProfessionalOption[]
-  medicalContactItems: MedicalContactListItem[]
-  medication: MedicationSupervisionRecord | null
+  treatingProfessionals: TreatingProfessional[]
+  medication: MedicationSupervisionRecord
   issues: HistoryIssue[]
   emergencyContacts: EmergencyContactRow[]
   communicationSummary: string
@@ -235,21 +236,16 @@ export function ClientEditCards({
         page={PAGE}
         id={editDetailsPanelElementId("emergency")}
         title="Emergency"
-        summary="Emergency contacts · Medical contacts"
+        summary="Emergency contacts · Treating professionals"
         defaultOpen={openPanel === "emergency"}
       >
         <CardGroup title="Emergency contacts">
-          <div className="-mx-4">
-            <EmergencyContactsSection
-              clientId={clientId}
-              contacts={emergencyContacts}
-            />
-          </div>
+          <EmergencyContactsSection clientId={clientId} contacts={emergencyContacts} />
         </CardGroup>
-        <CardGroup title="Medical contacts">
-          <MedicalContactsSection
+        <CardGroup title="Treating professionals">
+          <TreatingProfessionalsSection
             clientId={clientId}
-            contacts={medicalContactItems}
+            contacts={treatingProfessionals}
             medication={medication}
           />
         </CardGroup>

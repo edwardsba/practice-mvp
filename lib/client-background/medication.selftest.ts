@@ -7,7 +7,6 @@ import {
   sanitizeMedicationSupervision,
 } from "@/lib/client-background/medication"
 import { sanitizeIdentity } from "@/lib/client-background/sanitize"
-import { formatSupervisesLine } from "@/lib/medical-contacts/rules"
 
 function check(label: string, actual: unknown, expected: unknown) {
   assert.deepEqual(actual, expected, label)
@@ -116,17 +115,6 @@ check(
   ),
   "Yes · prescribed by Dr Harry TestDoc"
 )
-
-// --- 3. Treating professionals Supervises line ---
-const activeMed = { takingMedication: "yes" as const, supervisingProfessionalId: "p1" }
-check("prescribing doctor gets Supervises medication", formatSupervisesLine(activeMed, "p1"), "Supervises medication")
-check("other professional gets empty string", formatSupervisesLine(activeMed, "p2"), "")
-check(
-  "not taking medication gets empty string",
-  formatSupervisesLine({ takingMedication: "no", supervisingProfessionalId: "p1" }, "p1"),
-  ""
-)
-check("null record gets empty string", formatSupervisesLine(null, "p1"), "")
 
 // --- 4. New treatment plan pre-fill ---
 check(

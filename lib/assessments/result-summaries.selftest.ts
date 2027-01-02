@@ -210,32 +210,34 @@ const SAMPLES: Record<string, Sample> = {
   },
 }
 
+const line = (reference: string, section: string, rating: string, note: string | null = null) => ({
+  reference, section, question: `Made-up question ${reference}`, rating, note,
+})
 const interview = (met: boolean) => ({
-  disorders: [
-    { disorder: "Condition two", icd10Code: null, meetsCriteria: false, criteria: { met: 2, total: 6, needed: 3 }, items: [] },
-    ...(met
-      ? [
-          {
-            disorder: "Condition one",
-            specifier: "Made-up specifier",
-            icd10Code: "F00.0",
-            meetsCriteria: true,
-            criteria: { met: 6, total: 9, needed: 5 },
-            items: [
-              { reference: "A1", question: "Made-up item", rating: "Threshold", note: "Made-up note" },
-              { reference: "A2", question: "Made-up follow-up", rating: "Present", followUp: true },
-            ],
-          },
-          { disorder: "Condition three", icd10Code: "F11.1", meetsCriteria: true, items: [] },
-        ]
-      : []),
+  diagnoses: met
+    ? [
+        { label: "Condition one", specifier: "Made-up specifier", icd10Code: "F00.0" },
+        // Made from several parts, so it has no items of its own.
+        { label: "Condition three", specifier: null, icd10Code: null },
+      ]
+    : [],
+  items: [
+    ...["A1", "A2", "A3", "A6", "A9", "A12"].map((ref) => line(ref, "Current MDE", "Threshold")),
+    ...["A13", "A16", "A17"].map((ref) => line(ref, "Current MDE", "Absent")),
+    ...(met ? [line("X1", "Condition one", "Threshold", "Made-up note")] : []),
+    line("X2", "Condition two", "Subthreshold"),
+    line("X3", "Skip Condition four", "No"),
+    line("X4", "Condition four", "Absent"),
+    line("X5", "Condition five", "Yes"),
   ],
-  notPresent: ["Condition four"],
+  significantFeatures: ["Condition two"],
+  notes: "Made-up interview note",
 })
 const interviewShows = [
-  "Meets the DSM-5 criteria > Condition one: 6 of 9 met, needs 5",
-  "Meets the DSM-5 criteria > Condition three: F11.1",
-  "Below the threshold > Condition two: 2 of 6 met, needs 3",
+  "Meets the DSM-5 criteria > Condition one: All criteria met",
+  "Meets the DSM-5 criteria > Condition three: All criteria met",
+  "Mood episodes > Current Major Depressive Episode: 6 of 9 met, needs 5",
+  "Does not meet all the criteria > Condition two: Some symptoms present",
   "Codes are ICD-10 and a starting point only. The diagnosis is yours to make.",
 ]
 for (const code of ["NETSCID5", "NETSCID5_PD"]) {
@@ -306,21 +308,32 @@ assert.deepEqual(
 assert.deepEqual(titles("NETSCID5", interview(true)), [
   ["Condition one", true],
   ["Condition three", true],
+  ["Current Major Depressive Episode", true],
   ["Condition two", true],
   ["Not present", true],
+  ["Interview notes", true],
+  ["Other answers", true],
 ])
-assert.deepEqual(
-  storedResultSections("NETSCID5", interview(true))[0].rows.map((row) =>
-    row.kind === "answer" ? [row.reference, row.question, row.depth, row.answer.kind === "text" && row.answer.value] : row.kind
-  ),
-  [
-    [null, "ICD-10 code", 0, "F00.0"],
-    [null, "Specifier", 0, "Made-up specifier"],
-    ["A1", "Made-up item", 0, "Threshold"],
-    [null, "Note", 1, "Made-up note"],
-    ["A2", "Made-up follow-up", 1, "Present"],
-  ]
-)
+const shownRows = (index: number) =>
+  storedResultSections("NETSCID5", interview(true))[index].rows.map((row) =>
+    row.kind === "answer"
+      ? [row.reference, row.question, row.depth, row.answer.kind === "text" ? row.answer.value : row.answer.kind === "list" ? row.answer.values : null]
+      : row.kind
+  )
+assert.deepEqual(shownRows(0), [
+  [null, "ICD-10 code", 0, "F00.0"],
+  [null, "Specifier", 0, "Made-up specifier"],
+  ["X1", "Made-up question X1", 0, "Threshold"],
+  [null, "Note", 1, "Made-up note"],
+])
+assert.deepEqual(shownRows(3)[0], [null, "Clinically significant features", 0, "Yes"])
+// A skip, or a question answered Yes, never makes a disorder "not present".
+assert.deepEqual(shownRows(4), [[null, "Disorders and symptoms", 0, ["Condition four"]]])
+// Every question is on the page once.
+const everyReference = storedResultSections("NETSCID5", interview(true))
+  .flatMap((section) => section.rows)
+  .flatMap((row) => (row.kind === "answer" && row.reference ? [row.reference] : []))
+assert.deepEqual(everyReference.sort(), interview(true).items.map((item) => item.reference).sort())
 assert.equal(
   resultSummaryLines("NETSCID5", {}, [], { scoringEnabled: false, structuredScore: interview(false) })[0].value,
   "No disorder met its criteria"

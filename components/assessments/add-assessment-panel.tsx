@@ -179,7 +179,7 @@ export function AddAssessmentPanel({
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">{loaded.attachment}</p>
               <button type="button" className={panelTextLinkLook} onClick={() => setOnTop("report")}>
-                Import a SAGE-SR report
+                Import a SAGE-SR or NetSCID-5 report
               </button>
             </div>
           </div>

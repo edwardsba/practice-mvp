@@ -14,10 +14,10 @@ import { FileField } from "@/components/shared/fields"
 import { statusColours } from "@/lib/ui/status-colours"
 import { cn } from "@/lib/utils"
 
-/** Human-readable labels for the 6 report kinds the API route can detect. Kept here
+/** Human-readable labels for the report kinds the API route can detect. Kept here
  *  rather than imported from lib/sage-sr, since that module's SageSrReportKind type
  *  also includes "unknown" and "narrative_note" which never reach this success path —
- *  a route response only ever carries one of these 6 once `ok: true`. */
+ *  a route response only ever carries one of these once `ok: true`. */
 const KIND_LABELS: Record<string, string> = {
   core_clinician: "Core Clinician Report",
   core_response: "Core Response Report",
@@ -25,6 +25,8 @@ const KIND_LABELS: Record<string, string> = {
   background_response: "Background Response Report",
   personality: "Personality Report",
   personality_response: "Personality Response Report",
+  netscid_interview: "NetSCID-5",
+  netscid_personality: "NetSCID-5 PD",
 }
 
 type FileStatus =
@@ -129,14 +131,14 @@ export function ImportSageSrPanel({
           // Response wasn't JSON at all, or was JSON but not in the expected shape —
           // surface the status code and a snippet of the raw body so this is
           // diagnosable from the dialog alone, without needing Vercel's function logs.
-          logWarning(`SAGE-SR import: unexpected response ${res.status}`)
+          logWarning(`Report import: unexpected response ${res.status}`)
           updateStatus(i, {
             state: "error",
             message: `Unexpected response (HTTP ${res.status}): ${rawText.slice(0, 200) || "(empty body)"}`,
           })
         }
       } catch (err) {
-        logError("SAGE-SR import: request failed", err)
+        logError("Report import: request failed", err)
         updateStatus(i, {
           state: "error",
           message:
@@ -185,9 +187,9 @@ export function ImportSageSrPanel({
 
   return createPortal(
           <SidePanel
-            title="Import SAGE-SR report"
-            summary="Upload one or more SAGE-SR PDF reports downloaded from TeleSage. The report type is detected automatically from each file's content — select as many of the 6 files (Core, Background, and Personality, each with a Clinician and a Response report) as you have on hand."
-            saving={importing || allDone}
+            title="Import a report"
+            summary="Choose the PDFs you downloaded from TeleSage. The app works out which report each one is."
+            saving={importing}
             onDismiss={() => handleOpenChange(false)}
             footer={
               allDone ? (
@@ -233,6 +235,7 @@ export function ImportSageSrPanel({
           <FileField
             id="sage-sr-files"
             label="PDF files"
+            hint="NetSCID-5: the Interview Data report that includes the diagnoses, and the PD Report that lists every item. SAGE-SR: any of its six reports."
             accept="application/pdf"
             multiple
             disabled={importing}

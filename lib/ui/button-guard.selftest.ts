@@ -338,7 +338,7 @@ const EXCEPTIONS: {
     path: "components/assessments/add-assessment-panel.tsx",
     component: "AddAssessmentPanel",
     classes: "panelTextLinkLook",
-    reason: "Import a SAGE-SR report opens its panel (BT-5).",
+    reason: "Import a SAGE-SR or NetSCID-5 report opens its panel (BT-5).",
   },
   {
     path: "components/shared/record-panel/record-panel.tsx",

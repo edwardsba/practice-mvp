@@ -45,6 +45,28 @@ export async function POST(request: Request) {
 
     // Dynamic so a pdfjs-dist load failure is caught below as JSON, not as the
     // Next.js HTML error page from a failed Route Handler module evaluation.
+    const { extractSageSrPdfText } = await import("@/lib/sage-sr/extract-pdf-text")
+    const { importNetscidReport } = await import("@/lib/netscid/import-report")
+    const interview = await importNetscidReport((await extractSageSrPdfText(buffer)).rows, {
+      clientId,
+      practiceId: context.practiceId,
+      practitionerProfileId: context.practitionerProfileId,
+      userId: context.userId,
+    })
+    if (interview) {
+      if (!interview.ok) {
+        const status = interview.code === "client_not_found" ? 404 : 400
+        return NextResponse.json({ error: interview.error }, { status })
+      }
+      return NextResponse.json({
+        ok: true,
+        module: "netscid",
+        kind: interview.kind,
+        assessment_instance_id: interview.assessmentInstanceId,
+        merged_into_existing: false,
+      })
+    }
+
     const { importSageSrReport } = await import("@/lib/sage-sr/import-sage-sr-report")
     const result = await importSageSrReport({
       buffer,
@@ -70,7 +92,7 @@ export async function POST(request: Request) {
     // Without this, any throw (pdfjs worker missing, corrupt body, etc.) becomes a
     // Next.js HTML error page — which the dialog used to collapse into a generic
     // "check your connection" message because res.json() couldn't parse it.
-    logError("SAGE-SR import failed", error)
+    logError("Report import failed", error)
     const message = messageForUser(error, "Import failed unexpectedly.")
     return NextResponse.json(
       { error: message, code: "internal_error" },

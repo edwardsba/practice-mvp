@@ -14,7 +14,7 @@ const CHECK = "lib/practice/in-practice.ts"
 /** A file that reads an id and leaves the check to another, or checks it another way. */
 const CHECKED_ELSEWHERE: Record<string, { by: string; proof: string }> = {
   "lib/appointments/parse-form.ts": { by: "app/appointments/actions.ts", proof: "missingFromPractice(" },
-  "app/api/sage-sr/import/route.ts": { by: "lib/sage-sr/import-sage-sr-report.ts", proof: "eq(clients.practiceId," },
+  "app/api/sage-sr/import/route.ts": { by: "lib/assessments/save-imported-result.ts", proof: "eq(clients.practiceId," },
   "app/clients/[client_id]/medical-contacts/actions.ts": { by: "lib/medical-contacts/mutations.ts", proof: "missingFromPractice(" },
   "app/clients/[client_id]/reports/sage-sr-diagnostic-report-actions.ts": {
     by: "lib/assessment-summary/load-sage-sr-diagnostic-report.ts",

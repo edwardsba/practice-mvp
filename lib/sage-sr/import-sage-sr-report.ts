@@ -1,13 +1,9 @@
-import { and, eq, gte, lt } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 
 import { recordAudit } from "@/lib/audit/record"
 import { couldNot } from "@/lib/ui/message-words"
-import {
-  assessmentDefinitions,
-  assessmentInstances,
-  assessmentResults,
-  clients,
-} from "@/db/schema"
+import { assessmentResults } from "@/db/schema"
+import { findImportedOnDay, findImportTarget, saveImportedResult } from "@/lib/assessments/save-imported-result"
 import { db } from "@/lib/db"
 
 import { detectSageSrReport, type SageSrReportKind } from "./detect-report"
@@ -192,22 +188,11 @@ export async function importSageSrReport(params: {
     return { ok: false, error: `Evaluation Date "${detection.evaluationDate}" wasn't in the expected M/D/YYYY format.`, code: "missing_evaluation_date" }
   }
 
-  const [client] = await db
-    .select({ clientId: clients.clientId })
-    .from(clients)
-    .where(and(eq(clients.clientId, clientId), eq(clients.practiceId, practiceId)))
-    .limit(1)
-  if (!client) {
-    return { ok: false, error: "Client not found for this practice.", code: "client_not_found" }
-  }
-
-  const [definition] = await db
-    .select({ assessmentDefinitionId: assessmentDefinitions.assessmentDefinitionId })
-    .from(assessmentDefinitions)
-    .where(eq(assessmentDefinitions.assessmentCode, MODULE_ASSESSMENT_CODE[sageSrModule]))
-    .limit(1)
-  if (!definition) {
-    return { ok: false, error: `Assessment definition ${MODULE_ASSESSMENT_CODE[sageSrModule]} not found — has the SAGE-SR foundation migration been run?`, code: "definition_not_found" }
+  const target = await findImportTarget({ clientId, practiceId }, MODULE_ASSESSMENT_CODE[sageSrModule])
+  if ("missing" in target) {
+    return target.missing === "client"
+      ? { ok: false, error: "Client not found for this practice.", code: "client_not_found" }
+      : { ok: false, error: `Assessment definition ${MODULE_ASSESSMENT_CODE[sageSrModule]} not found — has the SAGE-SR foundation migration been run?`, code: "definition_not_found" }
   }
 
   // Parse the file's content according to its detected kind, and resolve ICD-10 codes
@@ -282,26 +267,7 @@ export async function importSageSrReport(params: {
   // pair arriving second. Matched on calendar date (not exact timestamp), since the
   // two files' Evaluation Date always matches to the day in every real report checked
   // but instance creation timestamps naturally won't.
-  const dayStart = evaluationDate
-  const dayEnd = new Date(evaluationDate.getTime() + 24 * 60 * 60 * 1000)
-
-  const [existing] = await db
-    .select({
-      assessmentInstanceId: assessmentInstances.assessmentInstanceId,
-      assessmentResultId: assessmentResults.assessmentResultId,
-      structuredScoreJson: assessmentResults.structuredScoreJson,
-    })
-    .from(assessmentInstances)
-    .innerJoin(assessmentResults, eq(assessmentResults.assessmentInstanceId, assessmentInstances.assessmentInstanceId))
-    .where(
-      and(
-        eq(assessmentInstances.clientId, clientId),
-        eq(assessmentInstances.assessmentDefinitionId, definition.assessmentDefinitionId),
-        gte(assessmentResults.assessmentDate, dayStart),
-        lt(assessmentResults.assessmentDate, dayEnd)
-      )
-    )
-    .limit(1)
+  const existing = await findImportedOnDay({ clientId, practiceId }, target.definitionId, evaluationDate)
 
   if (existing) {
     const mergedJson = {
@@ -328,39 +294,15 @@ export async function importSageSrReport(params: {
     return { ok: true, module: sageSrModule, kind: detection.kind, assessmentInstanceId: existing.assessmentInstanceId, mergedIntoExisting: true }
   }
 
-  const result = await db.transaction(async (tx) => {
-    const [instance] = await tx
-      .insert(assessmentInstances)
-      .values({
-        assessmentDefinitionId: definition.assessmentDefinitionId,
-        clientId,
-        practiceId,
-        practitionerProfileId,
-        status: "submitted",
-        submittedAt: evaluationDate,
-      })
-      .returning({ assessmentInstanceId: assessmentInstances.assessmentInstanceId })
-
-    await tx.insert(assessmentResults).values({
-      assessmentInstanceId: instance.assessmentInstanceId,
-      clientId,
-      practiceId,
-      structuredScoreJson: { [dataKey]: parsedData, footerVersion: detection.footerVersion },
-      assessmentDate: evaluationDate,
-      status: "scored",
-    })
-
-    await recordAudit(tx, {
-      practiceId,
-      userId,
-      clientId,
+  const assessmentInstanceId = await saveImportedResult(
+    { clientId, practiceId, practitionerProfileId, userId },
+    {
+      definitionId: target.definitionId,
+      day: evaluationDate,
+      data: { [dataKey]: parsedData, footerVersion: detection.footerVersion },
       eventType: "sage_sr.report_imported",
-      entityType: "assessment_instance",
-      entityId: instance.assessmentInstanceId,
-    })
+    }
+  )
 
-    return instance
-  })
-
-  return { ok: true, module: sageSrModule, kind: detection.kind, assessmentInstanceId: result.assessmentInstanceId, mergedIntoExisting: false }
+  return { ok: true, module: sageSrModule, kind: detection.kind, assessmentInstanceId, mergedIntoExisting: false }
 }

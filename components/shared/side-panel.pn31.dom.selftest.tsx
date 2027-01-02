@@ -327,6 +327,21 @@ async function main() {
   assert.equal(importClosed, 1, "import closes")
   await close()
 
+  // Finished, whatever each file came to: Done closes it.
+  close = await show(<ImportSageSrPanel clientId="c1" onClose={() => (importClosed += 1)} />)
+  const realFetch = globalThis.fetch
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: "Made-up reason." }), { status: 400 })
+  const chooser = document.querySelector<HTMLInputElement>('input[type="file"]')!
+  Object.defineProperty(chooser, "files", { value: [new File(["x"], "made-up.pdf", { type: "application/pdf" })] })
+  await act(async () => void chooser.dispatchEvent(new window.Event("change", { bubbles: true })))
+  await tap(find("button", "Import 1 file"))
+  await act(async () => {})
+  globalThis.fetch = realFetch
+  assert.ok(document.body.textContent?.includes("Made-up reason."), "the reason is on screen")
+  await tap(find("button", "Done"))
+  assert.equal(importClosed, 2, "Done closes a finished import")
+  await close()
+
   let emailClosed = 0
   close = await show(<EmailPanel communicationId="m1" onClose={() => (emailClosed += 1)} />)
   await act(async () => {})

@@ -75,6 +75,7 @@ export const AUDIT_EVENTS = {
   "diagnostic_battery.assessment_added": ["diagnostic_battery_instance"],
   "sage_sr.report_imported": ["assessment_instance"],
   "sage_sr.report_merged": ["assessment_instance"],
+  "netscid.report_imported": ["assessment_instance"],
 
   // Session notes, reports and plans
   "session_note.viewed": ["session_note"],

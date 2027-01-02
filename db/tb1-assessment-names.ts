@@ -258,6 +258,20 @@ export const TB1_NAMES_BY_CODE: Record<string, Tb1AssessmentNameRow> = {
     formalName: "SAGE-SR Personality",
     instructions: null,
   },
+  NETSCID5: {
+    template: "imported",
+    nickname: "NetSCID-5",
+    clientFacingName: null,
+    formalName: "Structured Clinical Interview for DSM-5",
+    instructions: null,
+  },
+  NETSCID5_PD: {
+    template: "imported",
+    nickname: "NetSCID-5 PD",
+    clientFacingName: null,
+    formalName: "Structured Clinical Interview for DSM-5 Personality Disorders",
+    instructions: null,
+  },
 }
 
 /** Fields for Drizzle inserts of assessment definition names. */

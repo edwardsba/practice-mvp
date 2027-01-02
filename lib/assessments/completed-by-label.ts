@@ -1,15 +1,12 @@
 /**
  * Results details card third line (AT-23 / CL.2).
- * Imported results are the client's self-report.
+ * An imported result's tool decides who completed it (`importedCompletedBy`).
  */
 
 export type ResultCompletedBy = "client" | "practitioner"
 
-export function completedByLabel(params: {
-  template: string
-  completedBy: ResultCompletedBy
-}): string {
-  if (params.template === "imported" || params.completedBy === "client") {
+export function completedByLabel(completedBy: ResultCompletedBy): string {
+  if (completedBy === "client") {
     return "Completed by client"
   }
   return "Completed by practitioner"

@@ -48,6 +48,7 @@ import {
   sageSrPersonalitySections,
   sageSrPersonalitySummary,
 } from "@/lib/sage-sr/result-content"
+import { netscidSections, netscidSummary } from "@/lib/netscid/result-content"
 import type { SageSrPersonalityDisorderScore } from "@/lib/sage-sr/score-personality-criteria"
 import type { FormAnswers, FormElement } from "@/lib/assessments/form-rules"
 
@@ -80,6 +81,8 @@ type ResultContentEntry = {
   sections?: (structuredScore: unknown) => AnswerSection[]
   /** What the summary needs beyond the stored result. The loader fetches it. */
   needs?: ResultNeed
+  /** Imported ones only: who completed it. Nobody fills it in here, so its tool decides. */
+  importedFrom?: "client" | "practitioner"
 }
 
 export type ResultNeed =
@@ -91,6 +94,13 @@ const scored =
   (build: (extras?: ScoredResultExtras) => ResultSummaryLine[]): ResultSummaryBuilder =>
   (_answers, _elements, extras) =>
     build(extras)
+
+/** The interview and the personality interview show the same way. */
+const NETSCID_ENTRY: ResultContentEntry = {
+  summary: (_answers, _elements, extras) => netscidSummary(extras?.structuredScore),
+  sections: netscidSections,
+  importedFrom: "practitioner",
+}
 
 const REGISTRY: Record<string, ResultContentEntry> = {
   LRAMP: { summary: lrampResultSummary },
@@ -115,14 +125,18 @@ const REGISTRY: Record<string, ResultContentEntry> = {
   SAGE_SR_CORE: {
     summary: (_answers, _elements, extras) => sageSrCoreSummary(extras?.structuredScore),
     sections: sageSrCoreSections,
+    importedFrom: "client",
   },
   SAGE_SR_PERSONALITY: {
     summary: (_answers, _elements, extras) =>
       sageSrPersonalitySummary(extras?.criteriaScores ?? [], extras?.structuredScore),
     sections: sageSrPersonalitySections,
+    importedFrom: "client",
     needs: { kind: "personalityCriteria" },
   },
-  SAGE_SR_BACKGROUND: { sections: sageSrBackgroundSections },
+  SAGE_SR_BACKGROUND: { sections: sageSrBackgroundSections, importedFrom: "client" },
+  NETSCID5: NETSCID_ENTRY,
+  NETSCID5_PD: NETSCID_ENTRY,
 }
 
 function pid5FacetSections(structuredScore: unknown): AnswerSection[] {
@@ -142,6 +156,11 @@ export function getResultSummaryBuilder(
   assessmentCode: string
 ): ResultSummaryBuilder | null {
   return REGISTRY[assessmentCode]?.summary ?? null
+}
+
+/** Who completed an imported result. Null when it was filled in here. */
+export function importedCompletedBy(assessmentCode: string): "client" | "practitioner" | null {
+  return REGISTRY[assessmentCode]?.importedFrom ?? null
 }
 
 export function resultNeed(assessmentCode: string): ResultNeed | null {

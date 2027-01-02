@@ -30,13 +30,19 @@ type StoredBackground = StoredReport<SageSrBackgroundParsedResult, "interpreted"
 type StoredPersonality = StoredReport<SageSrPersonalityStoredData, "interpreted">
 
 const NEEDS_DECISION = "Needs a clinical decision"
-const CODES_NOTE =
+/** Under every result that shows codes. */
+export const CODES_NOTE =
   "Codes are ICD-10 and a starting point only. The diagnosis is yours to make."
 const CRITERIA_NOTE =
   "Worked out from every answer in the Response Report, not only the items the SAGE-SR report shows, so a disorder can meet the threshold without being a trait of concern. This is not a diagnosis: only a licensed clinician can make one."
 
-function icd10(code: string | null | undefined): string {
+export function icd10(code: string | null | undefined): string {
   return code?.trim() ? code : NEEDS_DECISION
+}
+
+/** "6 of 9 met, needs 5". The one wording for a count of criteria. */
+export function criteriaCountWords(count: { met: number; total: number; needed: number }): string {
+  return `${count.met} of ${count.total} met, needs ${count.needed}`
 }
 
 /** The raw answers stored with a report. */
@@ -155,7 +161,11 @@ export function sageSrPersonalitySummary(
   if (scores.length === 0) return codes
   const line = (score: SageSrPersonalityDisorderScore): ResultSummaryLine => ({
     label: score.disorder,
-    value: `${score.criteriaMet} of ${score.totalCriteria} met, needs ${score.thresholdRequired}`,
+    value: criteriaCountWords({
+      met: score.criteriaMet,
+      total: score.totalCriteria,
+      needed: score.thresholdRequired,
+    }),
     group: score.meetsThreshold
       ? "Meets the DSM-5-TR threshold"
       : "Below the threshold",

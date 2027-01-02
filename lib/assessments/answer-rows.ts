@@ -82,7 +82,7 @@ export type AnswerSection = {
 export function storedRow(
   question: string,
   answer: string | readonly string[] | null | undefined,
-  options?: { depth?: number }
+  options?: { depth?: number; /** The tool's own number, such as A1. */ reference?: string }
 ): AnswerRow {
   const display: AnswerDisplay = Array.isArray(answer)
     ? { kind: "list", values: [...answer] }
@@ -93,7 +93,7 @@ export function storedRow(
     kind: "answer",
     elementKey: `stored:${question}`,
     depth: options?.depth ?? 0,
-    reference: null,
+    reference: options?.reference ?? null,
     question,
     answer: display,
   }

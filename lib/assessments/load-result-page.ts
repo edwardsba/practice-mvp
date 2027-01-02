@@ -33,6 +33,7 @@ import { canShowResultEdit } from "@/lib/assessments/result-edit"
 import {
   resultNeed,
   resultSummaryLines,
+  importedCompletedBy,
   storedResultSections,
   type ResultSummaryExtras,
   type ResultSummaryLine,
@@ -132,7 +133,7 @@ export async function loadResultPage(params: {
   if (!result) return null
 
   const instanceId = result.assessmentInstanceId
-  const [definition, responseRows, completedBy, maxScore] = await Promise.all([
+  const [definition, responseRows, filledInBy, maxScore] = await Promise.all([
     loadFormDefinitionByCode(result.assessmentCode, {
       includeInactiveElements: true,
       assessmentInstanceId: instanceId,
@@ -168,6 +169,7 @@ export async function loadResultPage(params: {
       : null,
   ])
 
+  const completedBy = importedCompletedBy(result.assessmentCode) ?? filledInBy
   const elements = definition?.elements ?? []
   const answers = answersFromResponseRows(responseRows)
 

@@ -210,6 +210,38 @@ const SAMPLES: Record<string, Sample> = {
   },
 }
 
+const interview = (met: boolean) => ({
+  disorders: [
+    { disorder: "Condition two", icd10Code: null, meetsCriteria: false, criteria: { met: 2, total: 6, needed: 3 }, items: [] },
+    ...(met
+      ? [
+          {
+            disorder: "Condition one",
+            specifier: "Made-up specifier",
+            icd10Code: "F00.0",
+            meetsCriteria: true,
+            criteria: { met: 6, total: 9, needed: 5 },
+            items: [
+              { reference: "A1", question: "Made-up item", rating: "Threshold", note: "Made-up note" },
+              { reference: "A2", question: "Made-up follow-up", rating: "Present", followUp: true },
+            ],
+          },
+          { disorder: "Condition three", icd10Code: "F11.1", meetsCriteria: true, items: [] },
+        ]
+      : []),
+  ],
+  notPresent: ["Condition four"],
+})
+const interviewShows = [
+  "Meets the DSM-5 criteria > Condition one: 6 of 9 met, needs 5",
+  "Meets the DSM-5 criteria > Condition three: F11.1",
+  "Below the threshold > Condition two: 2 of 6 met, needs 3",
+  "Codes are ICD-10 and a starting point only. The diagnosis is yours to make.",
+]
+for (const code of ["NETSCID5", "NETSCID5_PD"]) {
+  SAMPLES[code] = { extras: { scoringEnabled: false, structuredScore: interview(true) }, shows: interviewShows }
+}
+
 for (const [code, sample] of Object.entries(SAMPLES)) {
   for (const extras of [sample.extras, { ...sample.extras, structuredScore: null }]) {
     const lines = resultSummaryLines(code, sample.answers ?? {}, [], extras)
@@ -271,6 +303,29 @@ assert.deepEqual(
     ["Second, medium concern", true],
   ]
 )
+assert.deepEqual(titles("NETSCID5", interview(true)), [
+  ["Condition one", true],
+  ["Condition three", true],
+  ["Condition two", true],
+  ["Not present", true],
+])
+assert.deepEqual(
+  storedResultSections("NETSCID5", interview(true))[0].rows.map((row) =>
+    row.kind === "answer" ? [row.reference, row.question, row.depth, row.answer.kind === "text" && row.answer.value] : row.kind
+  ),
+  [
+    [null, "ICD-10 code", 0, "F00.0"],
+    [null, "Specifier", 0, "Made-up specifier"],
+    ["A1", "Made-up item", 0, "Threshold"],
+    [null, "Note", 1, "Made-up note"],
+    ["A2", "Made-up follow-up", 1, "Present"],
+  ]
+)
+assert.equal(
+  resultSummaryLines("NETSCID5", {}, [], { scoringEnabled: false, structuredScore: interview(false) })[0].value,
+  "No disorder met its criteria"
+)
+assert.deepEqual(titles("NETSCID5", null), [])
 assert.deepEqual(
   titles("SAGE_SR_BACKGROUND", {
     interpreted: { sections: [{ section: "Topic", lines: [] }] },

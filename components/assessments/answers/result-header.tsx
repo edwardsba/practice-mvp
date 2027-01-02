@@ -48,7 +48,7 @@ export function ResultHeader({
     formalName.trim().length > 0 &&
     formalName.trim().toLowerCase() !== nickname.trim().toLowerCase()
   const imported = template === "imported"
-  const completedByText = completedByLabel({ template, completedBy })
+  const completedByText = completedByLabel(completedBy)
 
   return (
     <div className="space-y-4">

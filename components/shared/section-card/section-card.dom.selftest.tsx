@@ -136,7 +136,7 @@ async function checkSummaryRule() {
   const summaryChar = 6.5
   for (const item of cases) {
     const close = await show(
-      <FoldingCard page="/clients/[client_id]/edit" title={item.title} summary={item.summary}>
+      <FoldingCard page="/clients/[client_id]/background" title={item.title} summary={item.summary}>
         <p>Body</p>
       </FoldingCard>,
     )

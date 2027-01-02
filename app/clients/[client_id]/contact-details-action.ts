@@ -17,15 +17,14 @@ export type UpdateClientFormState = {
 
 function revalidateClientPaths(clientId: string) {
   revalidatePath(`/clients/${clientId}`)
-  revalidatePath(`/clients/${clientId}/edit`)
+  revalidatePath(`/clients/${clientId}/background`)
   revalidatePath(`/clients/${clientId}/background/interview`)
   revalidatePath("/clients")
 }
 
-/** Contact details, communication preferences, and optional notes in one update. */
+/** Contact details, communication preferences and the client notes, in one update. */
 export async function updateClientContactDetails(
   clientId: string,
-  includeNotes: boolean,
   _prevState: UpdateClientFormState,
   formData: FormData
 ): Promise<UpdateClientFormState> {
@@ -58,9 +57,8 @@ export async function updateClientContactDetails(
 
   const now = new Date()
 
-  const notes = includeNotes
-    ? String(formData.get("notes") ?? "").trim() || null
-    : undefined
+  // Only when the form holds the field, so a form without it can't clear it.
+  const notes = formData.has("notes") ? String(formData.get("notes")).trim() || null : undefined
 
   await db.transaction(async (tx) => {
     await tx

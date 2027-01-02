@@ -5,6 +5,7 @@ import { AssessmentsTable } from "@/app/clients/[client_id]/assessments/assessme
 import { AppShell } from "@/components/app-shell"
 import { Button, ButtonRow } from "@/components/shared/buttons"
 import { PageBody } from "@/components/shared/page-body"
+import { ValueLink } from "@/components/shared/details"
 import { PageHeader } from "@/components/shared/page-header"
 import { clients } from "@/db/schema"
 import { loadAssessmentResultsForClient } from "@/lib/assessments/load-results"
@@ -53,7 +54,12 @@ export default async function ClientAssessmentsPage({
           data={{ clientId, clientName }}
           kicker="Assessments"
           title={asTyped(clientName)}
-          summary={`${results.length} result${results.length === 1 ? "" : "s"}`}
+          summary={
+            <>
+              {`${results.length} result${results.length === 1 ? "" : "s"}`} ·{" "}
+              <ValueLink href={`/clients/${clientId}/assessments/feedback`}>Feedback over time</ValueLink>
+            </>
+          }
           action={
             <ButtonRow
               main={

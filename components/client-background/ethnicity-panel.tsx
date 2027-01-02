@@ -1,21 +1,17 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { usePageMove } from "@/components/shared/leaving"
-import { savePersonalDetailsAction } from "@/app/clients/[client_id]/background/actions"
+import { saveEthnicityAction } from "@/app/clients/[client_id]/background/actions"
 import { SingleChoiceField, TextField } from "@/components/shared/fields"
 import { FormClientAnswerLine } from "@/components/client-background/form-client-answer-line"
-import { checkFieldsAbove, couldNot, namesRequired } from "@/lib/ui/message-words"
-import {
-  ControlledContactDetailsFields,
-  type ContactDetailsClient,
-} from "@/components/clients/contact-details-form"
+import { checkFieldsAbove, couldNot } from "@/lib/ui/message-words"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
 import { personalDetailsClientAnswers } from "@/lib/client-background/form-client-answer"
-import type { PersonalDetailsContactInput, PersonalDetailsEthnicityInput } from "@/lib/client-background/mutations"
+import type { EthnicityInput } from "@/lib/client-background/mutations"
 import {
   ABORIGINAL_TORRES_STRAIT_LABELS,
   ABORIGINAL_TORRES_STRAIT_OPTIONS,
@@ -23,7 +19,6 @@ import {
   type IdentityFields,
 } from "@/lib/client-background/types"
 import { isSectionFormDirty } from "@/lib/ui/section-form-panel"
-import { SubHeading } from "@/components/shared/section-card/headings"
 
 type EthnicityDraft = {
   bornInAustralia: boolean | null
@@ -36,24 +31,6 @@ type EthnicityDraft = {
   primaryLanguage: string
   religionYesNo: boolean | null
   religion: string
-}
-
-function normalizeContact(client: ContactDetailsClient): PersonalDetailsContactInput {
-  return {
-    firstName: client.firstName,
-    preferredName: client.preferredName ?? null,
-    lastName: client.lastName,
-    dateOfBirth: client.dateOfBirth ?? null,
-    email: client.email ?? null,
-    phone: client.phone ?? null,
-    address: client.address ?? null,
-    commsOptOut: client.commsOptOut,
-    reminderOptOut: client.reminderOptOut,
-    preSessionOptOut: client.preSessionOptOut,
-    postSessionOptOut: client.postSessionOptOut,
-    adminCommsOptOut: client.adminCommsOptOut,
-    onlineBookingPermitted: client.onlineBookingPermitted,
-  }
 }
 
 function ethnicityFromIdentity(identity: IdentityFields): EthnicityDraft {
@@ -88,60 +65,31 @@ function boolToChoice(value: boolean | null): string {
 }
 
 /**
- * Shared "Personal details" section form (FM-12, FM-13):
- * edits contact details and ethnicity & religion together in SidePanel.
- * Used from the Client page, Background page, and Background interview (sections 1 & 3).
+ * Ethnicity and religion: one form, opened from Background and the interview (FM-12).
+ * Contact details have their own form, so a person who may only see those never meets this.
  */
-export function PersonalDetailsPanel({
+export function EthnicityPanel({
   clientId,
-  contact: initialContact,
-  identity: initialIdentity,
-  initialSection = "contact",
+  identity,
   selfReport = null,
-  returnFocusRef,
   onSaved,
   onClose,
 }: {
   clientId: string
-  contact: ContactDetailsClient
   identity: IdentityFields
-  /** Scroll directly to the Ethnicity and religion group when opened from Demographics. */
-  initialSection?: "contact" | "ethnicity"
-  /** Interview only: client self-report for showing inline Client: lines. */
+  /** Interview only: the client's own answers, shown as "Client:" lines. */
   selfReport?: BackgroundSelfReportV2 | null
-  returnFocusRef?: React.RefObject<HTMLElement | null>
-  onSaved?: (updated: { contact: ContactDetailsClient; identity: IdentityFields }) => void
+  onSaved?: (identity: IdentityFields) => void
   onClose: () => void
 }) {
   const move = usePageMove()
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const ethnicitySectionRef = useRef<HTMLElement>(null)
-
-  const savedSnapshot = useMemo(
-    () => ({
-      contact: normalizeContact(initialContact),
-      ethnicity: ethnicityFromIdentity(initialIdentity),
-    }),
-    [initialContact, initialIdentity]
-  )
-
-  const [contact, setContact] = useState<PersonalDetailsContactInput>(savedSnapshot.contact)
-  const [dateOfBirthPartial, setDateOfBirthPartial] = useState(false)
-  const [dateOfBirthError, setDateOfBirthError] = useState<string | null>(null)
-  const [ethnicity, setEthnicity] = useState<EthnicityDraft>(savedSnapshot.ethnicity)
+  const saved = useMemo(() => ethnicityFromIdentity(identity), [identity])
+  const [ethnicity, setEthnicity] = useState<EthnicityDraft>(saved)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ageError, setAgeError] = useState<string | null>(null)
 
-  const dirty = isSectionFormDirty(savedSnapshot, { contact, ethnicity })
-
-  useEffect(() => {
-    if (initialSection !== "ethnicity") return
-    const frame = requestAnimationFrame(() => {
-      ethnicitySectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" })
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [initialSection])
+  const dirty = isSectionFormDirty(saved, ethnicity)
 
   const parsedAgeDraft = useMemo(() => {
     const trimmed = ethnicity.ageOnArrivalText.trim()
@@ -171,17 +119,6 @@ export function PersonalDetailsPanel({
     setError(null)
     setAgeError(null)
 
-    if (!contact.firstName.trim() || !contact.lastName.trim()) {
-      setError(namesRequired())
-      return
-    }
-
-    if (dateOfBirthPartial) {
-      setDateOfBirthError("Enter the year, month and day.")
-      return
-    }
-    setDateOfBirthError(null)
-
     let ageOnArrival: number | null = null
     if (ethnicity.bornInAustralia === false && ethnicity.ageOnArrivalText.trim() !== "") {
       const trimmed = ethnicity.ageOnArrivalText.trim()
@@ -199,7 +136,7 @@ export function PersonalDetailsPanel({
       ageOnArrival = parsed
     }
 
-    const ethnicityPayload: PersonalDetailsEthnicityInput = {
+    const ethnicityPayload: EthnicityInput = {
       bornInAustralia: ethnicity.bornInAustralia,
       countryOfBirth: ethnicity.bornInAustralia === false ? ethnicity.countryOfBirth.trim() : "",
       ageOnArrival,
@@ -214,19 +151,15 @@ export function PersonalDetailsPanel({
     }
 
     setSaving(true)
-    const result = await savePersonalDetailsAction(clientId, {
-      contact,
-      ethnicity: ethnicityPayload,
-      dateOfBirthPartial,
-    })
+    const result = await saveEthnicityAction(clientId, ethnicityPayload)
     setSaving(false)
 
-    if (result.error || !result.contact || !result.identity) {
-      setError(result.error ?? couldNot("save", "the personal details"))
+    if (result.error || !result.identity) {
+      setError(result.error ?? couldNot("save", "the ethnicity and religion"))
       return
     }
 
-    onSaved?.({ contact: result.contact, identity: result.identity })
+    onSaved?.(result.identity)
     onClose()
     move.refresh()
   }
@@ -245,13 +178,11 @@ export function PersonalDetailsPanel({
 
   return createPortal(
     <SidePanel
-      title="Personal details"
+      title="Ethnicity and religion"
       dirty={dirty}
       saving={saving}
       error={error}
       onDismiss={onClose}
-      returnFocusRef={returnFocusRef}
-      bodyRef={bodyRef}
       footer={
         <SidePanelFooter
           saving={saving}
@@ -260,28 +191,7 @@ export function PersonalDetailsPanel({
         />
       }
     >
-      <div className="space-y-8 pb-4">
-        <section className="space-y-4">
-          <SubHeading>Contact details</SubHeading>
-          <ControlledContactDetailsFields
-            idPrefix="personal_details"
-            value={contact}
-            onChange={(next) => setContact(normalizeContact(next))}
-            dateOfBirthError={dateOfBirthError}
-            onDateOfBirthPartialChange={(partial) => {
-              setDateOfBirthPartial(partial)
-              if (!partial) setDateOfBirthError(null)
-            }}
-          />
-        </section>
-
-        <section
-          ref={ethnicitySectionRef}
-          id="personal-details-ethnicity"
-          className="scroll-mt-4 space-y-5 border-t pt-6"
-        >
-          <SubHeading>Ethnicity and religion</SubHeading>
-
+      <div className="space-y-5 pb-4">
           {/* 1. Born in Australia? */}
           <div className="space-y-4">
             <div className="space-y-2">
@@ -556,8 +466,6 @@ export function PersonalDetailsPanel({
               </div>
             ) : null}
           </div>
-        </section>
-
       </div>
     </SidePanel>,
     document.body

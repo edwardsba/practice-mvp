@@ -1,4 +1,9 @@
-import { CardEditLink } from "@/components/shared/card-corner"
+"use client"
+
+import { useState } from "react"
+
+import { ContactDetailsForm, type ContactDetailsClient } from "@/components/clients/contact-details-form"
+import { CardEditButton } from "@/components/shared/card-corner"
 import { CardGroup, SectionCard } from "@/components/shared/section-card"
 import { DetailLine, DetailList } from "@/components/shared/details"
 import { RecordList } from "@/components/shared/record-list"
@@ -16,15 +21,9 @@ export function CommunicationPreferencesCard({
   preferences,
 }: {
   clientId: string
-  preferences: {
-    commsOptOut: boolean
-    reminderOptOut: boolean
-    preSessionOptOut: boolean
-    postSessionOptOut: boolean
-    adminCommsOptOut: boolean
-    onlineBookingPermitted: boolean
-  }
+  preferences: ContactDetailsClient
 }) {
+  const [editing, setEditing] = useState(false)
   const communicationRows = [
     {
       type: "Appointment Reminder",
@@ -49,10 +48,11 @@ export function CommunicationPreferencesCard({
   ]
 
   return (
+    <>
     <SectionCard
       title="Communication preferences"
       corner={
-        <CardEditLink href={`/clients/${clientId}/edit?open=communication`} />
+        <CardEditButton onClick={() => setEditing(true)} />
       }
     >
       <div className="space-y-4">
@@ -107,5 +107,14 @@ export function CommunicationPreferencesCard({
         </CardGroup>
       </div>
     </SectionCard>
+      {editing ? (
+        <ContactDetailsForm
+          clientId={clientId}
+          client={preferences}
+          initialSection="communication"
+          onClose={() => setEditing(false)}
+        />
+      ) : null}
+    </>
   )
 }

@@ -14,8 +14,9 @@ import type { TreatingProfessional } from "@/lib/medical-contacts/treating-profe
 type Open = { id: string } | { add: "main" | "other" } | "medication" | null
 
 /**
- * A client's treating professionals, to read and change: the same on Background, in the
- * interview and on Edit client (DT-6). Tapping a person opens their own form.
+ * A client's treating professionals, to read and change, in the interview and on Client
+ * details (DT-6). Tapping a person opens their own form. Without `medication`, nothing here
+ * says who prescribes.
  */
 export function TreatingProfessionalsSection({
   clientId,
@@ -25,7 +26,7 @@ export function TreatingProfessionalsSection({
 }: {
   clientId: string
   contacts: readonly TreatingProfessional[]
-  medication: MedicationSupervisionRecord
+  medication?: MedicationSupervisionRecord
   onMedicationSaved?: (medication: MedicationSupervisionRecord) => void
 }) {
   const move = usePageMove()
@@ -45,12 +46,12 @@ export function TreatingProfessionalsSection({
       <TreatingProfessionals
         contacts={contacts}
         medication={medication}
-        scope="all"
+        scope={medication ? "all" : "contacts"}
         onOpenContact={(id) => setOpen({ id })}
         onOpenMissing={(role) => setOpen(role === "prescriber" ? "medication" : { add: "main" })}
         onAdd={() => setOpen({ add: "other" })}
       />
-      {open === "medication" ? (
+      {open === "medication" && medication ? (
         <MedicalSupervisionPanel
           clientId={clientId}
           medication={medication}
@@ -58,7 +59,7 @@ export function TreatingProfessionalsSection({
           onSaved={onMedicationSaved}
           onClose={() => setOpen(null)}
         />
-      ) : open
+      ) : open && open !== "medication"
         ? createPortal(
             "id" in open ? (
               <RecordPanel mode="edit" recordType="treating_professional" id={open.id} onClose={close} />

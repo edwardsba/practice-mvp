@@ -1,3 +1,4 @@
+import { CONTACT_DETAILS_COLUMNS } from "@/lib/clients/contact-columns"
 import { notFound, redirect } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
@@ -47,21 +48,7 @@ export default async function BackgroundInterviewRoute({
   const context = await requirePractitionerContext()
 
   const [client] = await db
-    .select({
-      firstName: clients.firstName,
-      preferredName: clients.preferredName,
-      lastName: clients.lastName,
-      phone: clients.phone,
-      email: clients.email,
-      address: clients.address,
-      dateOfBirth: clients.dateOfBirth,
-      commsOptOut: clients.commsOptOut,
-      reminderOptOut: clients.reminderOptOut,
-      preSessionOptOut: clients.preSessionOptOut,
-      postSessionOptOut: clients.postSessionOptOut,
-      adminCommsOptOut: clients.adminCommsOptOut,
-      onlineBookingPermitted: clients.onlineBookingPermitted,
-    })
+    .select(CONTACT_DETAILS_COLUMNS)
     .from(clients)
     .where(
       and(
@@ -176,21 +163,7 @@ export default async function BackgroundInterviewRoute({
           treatingProfessionals={treatingProfessionalsOf(medicalContacts.contacts)}
           emergencyContactRows={emergencyContacts}
           interviewClaims={interviewClaims}
-          contactClient={{
-            firstName: client.firstName,
-            preferredName: client.preferredName,
-            lastName: client.lastName,
-            dateOfBirth: client.dateOfBirth,
-            email: client.email,
-            phone: client.phone,
-            address: client.address,
-            commsOptOut: client.commsOptOut,
-            reminderOptOut: client.reminderOptOut,
-            preSessionOptOut: client.preSessionOptOut,
-            postSessionOptOut: client.postSessionOptOut,
-            adminCommsOptOut: client.adminCommsOptOut,
-            onlineBookingPermitted: client.onlineBookingPermitted,
-          }}
+          contactClient={client}
           referralRecorded={anyReferralRecorded(fundingApprovals)}
           lrampStartHref={lrampStartHref}
           latestStressors={

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { useState } from "react"
 
 import { CommunicationPreferencesCard } from "@/app/clients/[client_id]/communication-preferences-card"
+import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import { SendEmailPanel } from "@/components/shared/send-email-panel/send-email-panel"
 import { FindList } from "@/components/shared/record-list"
 import { Button, ButtonRow } from "@/components/shared/buttons"
@@ -33,14 +34,7 @@ export function CommunicationsPageClient({
   templateVariables: QuestionnaireEmailTemplateVariables | null
   defaultAssessments: BatteryAssessmentChip[]
   first: FoundList
-  preferences: {
-    commsOptOut: boolean
-    reminderOptOut: boolean
-    preSessionOptOut: boolean
-    postSessionOptOut: boolean
-    adminCommsOptOut: boolean
-    onlineBookingPermitted: boolean
-  }
+  preferences: ContactDetailsClient
 }) {
   const move = usePageMove()
   const [sendModalOpen, setSendModalOpen] = useState(false)

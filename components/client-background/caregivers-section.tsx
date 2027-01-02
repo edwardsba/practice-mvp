@@ -31,6 +31,7 @@ import {
   personFromDraft,
   type PersonDraft,
 } from "@/components/client-background/relationship-panel-shared"
+import { usePersonHistory } from "@/components/client-background/person-history"
 import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
 import { TreeLineRow } from "@/components/client-background/tree-add-control"
 import {
@@ -140,6 +141,7 @@ export function CaregiversSection({
   onBlockAnswers?: (next: RelationshipBlockAnswers) => void
 }) {
   const move = usePageMove()
+  const history = usePersonHistory()
   const [panel, setPanel] = useState<ActivePanel>(null)
   const [panelDirty, setPanelDirty] = useState(false)
 
@@ -288,6 +290,9 @@ export function CaregiversSection({
                                   block,
                                 })
                               }
+                              addChoices={history?.choices}
+                              addAriaLabel={`Add history of ${name}`}
+                              onAdd={(choiceId) => history?.add(person.relationshipRecordId, choiceId)}
                             >
                               <span className="flex min-w-0 items-center gap-2">
                                 <span
@@ -309,6 +314,7 @@ export function CaregiversSection({
                                 {metaLine}
                               </span>
                             </TreeLineRow>
+                            {history?.linesOf(person.relationshipRecordId)}
                           </TreeBranch>
                         )
                       })}

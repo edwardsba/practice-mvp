@@ -50,7 +50,6 @@ import { toClientRelationshipStatus, toEvent, toHistoryIssue, toRelationship } f
 import {
   CONDITION_EVENT_TYPES,
   type ConditionEventType,
-  type HistoryAbout,
   type HistoryIssue,
   type TreatmentAnswer,
 } from "@/lib/client-background/types"
@@ -456,23 +455,7 @@ export async function saveIdentity(
   }
 }
 
-export type PersonalDetailsContactInput = {
-  firstName: string
-  preferredName: string | null
-  lastName: string
-  dateOfBirth: string | null
-  email: string | null
-  phone: string | null
-  address: string | null
-  commsOptOut: boolean
-  reminderOptOut: boolean
-  preSessionOptOut: boolean
-  postSessionOptOut: boolean
-  adminCommsOptOut: boolean
-  onlineBookingPermitted: boolean
-}
-
-export type PersonalDetailsEthnicityInput = Pick<
+export type EthnicityInput = Pick<
   IdentityFields,
   | "bornInAustralia"
   | "countryOfBirth"
@@ -487,87 +470,21 @@ export type PersonalDetailsEthnicityInput = Pick<
 >
 
 /**
- * Save Personal details (contact details + ethnicity & religion) in one transaction.
- * Merges ethnicity & religion onto the existing `identity_json` so sex, gender,
+ * Save ethnicity and religion. They are merged onto the saved `identity_json`, so sex, gender,
  * pronouns, orientation, disability and access needs are never overwritten.
  */
-export async function savePersonalDetails(input: {
+export async function saveEthnicity(input: {
   clientId: string
   practiceId: string
   userId: string
-  contact: PersonalDetailsContactInput
-  ethnicity: PersonalDetailsEthnicityInput
-  dateOfBirthPartial?: boolean
-}): Promise<{
-  error?: string
-  contact?: PersonalDetailsContactInput
-  identity?: IdentityFields
-}> {
-  const firstName = String(input.contact.firstName ?? "").trim()
-  const lastName = String(input.contact.lastName ?? "").trim()
-  if (!firstName || !lastName) {
-    return { error: "First name and last name are required." }
-  }
-  if (input.dateOfBirthPartial) {
-    return { error: "Enter the year, month and day." }
-  }
-
+  ethnicity: EthnicityInput
+}): Promise<{ error?: string; identity?: IdentityFields }> {
   const client = await clientInPractice(input.clientId, input.practiceId)
   if (!client) return { error: "Client was not found." }
 
-  const contact: PersonalDetailsContactInput = {
-    firstName,
-    lastName,
-    preferredName: input.contact.preferredName?.trim() || null,
-    dateOfBirth: input.contact.dateOfBirth?.trim() || null,
-    email: input.contact.email?.trim() || null,
-    phone: input.contact.phone?.trim() || null,
-    address: input.contact.address?.trim() || null,
-    commsOptOut: Boolean(input.contact.commsOptOut),
-    reminderOptOut: Boolean(input.contact.reminderOptOut),
-    preSessionOptOut: Boolean(input.contact.preSessionOptOut),
-    postSessionOptOut: Boolean(input.contact.postSessionOptOut),
-    adminCommsOptOut: Boolean(input.contact.adminCommsOptOut),
-    onlineBookingPermitted: Boolean(input.contact.onlineBookingPermitted),
-  }
-
+  const { ethnicity } = input
   try {
     const identity = await saveTogether(async (tx) => {
-      const now = new Date()
-      await tx
-        .update(clients)
-        .set({
-          firstName: contact.firstName,
-          lastName: contact.lastName,
-          preferredName: contact.preferredName,
-          dateOfBirth: contact.dateOfBirth,
-          email: contact.email,
-          phone: contact.phone,
-          address: contact.address,
-          commsOptOut: contact.commsOptOut,
-          reminderOptOut: contact.reminderOptOut,
-          preSessionOptOut: contact.preSessionOptOut,
-          postSessionOptOut: contact.postSessionOptOut,
-          adminCommsOptOut: contact.adminCommsOptOut,
-          onlineBookingPermitted: contact.onlineBookingPermitted,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(clients.clientId, input.clientId),
-            eq(clients.practiceId, input.practiceId)
-          )
-        )
-
-      await recordAudit(tx, {
-        practiceId: input.practiceId,
-        userId: input.userId,
-        clientId: input.clientId,
-        eventType: "client.updated",
-        entityType: "client",
-        entityId: input.clientId,
-      })
-
       const [existingBg] = await tx
         .select({ identityJson: clientBackgrounds.identityJson })
         .from(clientBackgrounds)
@@ -579,31 +496,27 @@ export async function savePersonalDetails(input: {
         )
         .limit(1)
 
-      const existingIdentity = sanitizeIdentity(existingBg?.identityJson)
-      const mergedIdentity = sanitizeIdentity({
-        ...existingIdentity,
-        bornInAustralia: input.ethnicity.bornInAustralia,
-        countryOfBirth: input.ethnicity.countryOfBirth,
-        ageOnArrival: input.ethnicity.ageOnArrival,
-        aboriginalTorresStrait: input.ethnicity.aboriginalTorresStrait,
-        culturalBackgroundYesNo: input.ethnicity.culturalBackgroundYesNo,
-        raceEthnicity: input.ethnicity.raceEthnicity,
-        languageOtherThanEnglish: input.ethnicity.languageOtherThanEnglish,
-        primaryLanguage: input.ethnicity.primaryLanguage,
-        religionYesNo: input.ethnicity.religionYesNo,
-        religion: input.ethnicity.religion,
+      const merged = sanitizeIdentity({
+        ...sanitizeIdentity(existingBg?.identityJson),
+        bornInAustralia: ethnicity.bornInAustralia,
+        countryOfBirth: ethnicity.countryOfBirth,
+        ageOnArrival: ethnicity.ageOnArrival,
+        aboriginalTorresStrait: ethnicity.aboriginalTorresStrait,
+        culturalBackgroundYesNo: ethnicity.culturalBackgroundYesNo,
+        raceEthnicity: ethnicity.raceEthnicity,
+        languageOtherThanEnglish: ethnicity.languageOtherThanEnglish,
+        primaryLanguage: ethnicity.primaryLanguage,
+        religionYesNo: ethnicity.religionYesNo,
+        religion: ethnicity.religion,
       })
-
       await upsertBackgroundColumnInTx(tx, input.clientId, input.practiceId, input.userId, {
-        identityJson: mergedIdentity,
+        identityJson: merged,
       })
-
-      return mergedIdentity
+      return merged
     })
-
-    return { contact, identity }
+    return { identity }
   } catch {
-    return { error: couldNot("save", "the personal details") }
+    return { error: couldNot("save", "the ethnicity and religion") }
   }
 }
 

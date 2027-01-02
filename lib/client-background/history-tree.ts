@@ -24,6 +24,7 @@ import {
 import { professionalSummary, type ProfessionalOption } from "@/lib/client-background/professionals"
 import {
   ADMISSION_TYPE_LABELS,
+  type ConditionEventType,
   EVENT_TYPE_LABELS,
   type EventRecord,
   type EventType,
@@ -170,13 +171,90 @@ export function buildHistoryTree(input: Input): HistoryTree {
   }
 }
 
+export type HistoryCategory = { key: HistoryQuestionKey; title: string }
+
+/** One part of Background: what there is to show, then what was answered "no" and what was never asked. */
+export type GatheredHistory = {
+  shown: Extract<HistoryTreeNode, { kind: "section" }>[]
+  none: HistoryCategory[]
+  toAsk: HistoryCategory[]
+}
+
+/**
+ * Categories with nothing in them become two short lists (IV-10), so a question nobody
+ * has asked never looks like a "no".
+ */
+export function gatherHistory(nodes: readonly HistoryTreeNode[], order: readonly HistoryQuestionKey[]): GatheredHistory {
+  const sections = nodes.filter((node) => node.kind === "section")
+  const found: GatheredHistory = { shown: [], none: [], toAsk: [] }
+  for (const key of order) {
+    const node = sections.find((item) => item.screeningKey === key)
+    if (!node) continue
+    const [first] = node.children
+    if (first?.kind === "note") (first.text === NONE_NOTE ? found.none : found.toAsk).push({ key, title: node.title })
+    else if (!first) found.shown.push({ ...node, children: [{ kind: "note", text: "Yes, with no details yet" }] })
+    else found.shown.push(node)
+  }
+  return found
+}
+
+/** The order on Background: what brings people to therapy first. */
+export const HEALTH_ORDER: readonly HistoryQuestionKey[] = [
+  "emotional_problems",
+  "substance_use",
+  "self_harm",
+  "illness_injury",
+  "traumatic_events",
+  "other_significant_events",
+]
+
+export const FAMILY_ORDER: readonly HistoryQuestionKey[] = [
+  "family_emotional_problems",
+  "family_substance_use",
+  "family_self_harm",
+  "family_illness",
+  "family_significant_events",
+]
+
+/** A relative's history under that person, and the rest: people who aren't in the trees. */
+export type PeopleHistory = { byPerson: Map<string, HistoryTreeNode[]>; others: HistoryTreeNode[] }
+
+/** `drawn` is every person who has a line of their own, so nobody's history can go missing. */
+export function historyByPerson(input: Input, drawn: ReadonlySet<string>): PeopleHistory {
+  const issues = resolveHistoryIssues(input.events, input.issues)
+  const found: PeopleHistory = { byPerson: new Map(), others: [] }
+  const place = (personId: string | null | undefined, node: (alone: boolean) => HistoryTreeNode) => {
+    if (!personId || !drawn.has(personId)) return void found.others.push(node(true))
+    found.byPerson.set(personId, [...(found.byPerson.get(personId) ?? []), node(false)])
+  }
+  for (const key of FAMILY_ORDER) {
+    const section = FAMILY_SECTIONS.find((item) => item.screening === key)!
+    if (section.mode === "condition") {
+      for (const issue of issuesForCategory(issues, section.eventType as ConditionEventType, "significant_other")) {
+        place(issue.relationshipRecordId, (alone) => issueBand(issue, input, issues, alone))
+      }
+      continue
+    }
+    for (const event of familyEvents(input, section)) {
+      place(event.relationshipRecordId, (alone) => {
+        const row = eventRow(event, input)
+        const who = whoLabel(event, input.relationships) || "Needs who"
+        return alone && row.kind === "row" ? { ...row, line: `${row.line} · ${who}` } : row
+      })
+    }
+  }
+  return found
+}
+
+const NONE_NOTE = "None"
+
 function emptySection(
   title: string,
   screening: keyof ScreeningAnswers,
   answers: ScreeningAnswers
 ): HistoryTreeNode {
   const answer = answers[screening]
-  const note = answer === "yes" ? [] : [{ kind: "note" as const, text: answer === "no" ? "None" : "Not asked" }]
+  const note = answer === "yes" ? [] : [{ kind: "note" as const, text: answer === "no" ? NONE_NOTE : "Not asked" }]
   return { kind: "section", title, screeningKey: screening, children: note }
 }
 
@@ -364,17 +442,7 @@ function familySections(input: Input, issues: HistoryIssue[]): HistoryTreeNode[]
       }
       return { kind: "section", title: section.title, screeningKey: section.screening, children }
     }
-    const matched = input.events
-      .filter(
-        (event) =>
-          resolvedAbout(event) === "significant_other" &&
-          !event.parentEventId &&
-          !isConditionEvent(event.eventType) &&
-          !isTreatmentEvent(event.eventType) &&
-          (event.eventType === section.eventType ||
-            (section.eventType === "significant_history" && event.eventType === "family_events"))
-      )
-      .sort((a, b) => comparePartialStarts(a, b, input.dateOfBirth))
+    const matched = familyEvents(input, section)
     if (matched.length === 0) {
       return emptySection(section.title, section.screening, input.screening)
     }
@@ -387,7 +455,21 @@ function familySections(input: Input, issues: HistoryIssue[]): HistoryTreeNode[]
   })
 }
 
-function whoLabel(issue: HistoryIssue, people: RelationshipRecord[]): string {
+function familyEvents(input: Input, section: HistorySectionDef): EventRecord[] {
+  return input.events
+    .filter(
+      (event) =>
+        resolvedAbout(event) === "significant_other" &&
+        !event.parentEventId &&
+        !isConditionEvent(event.eventType) &&
+        !isTreatmentEvent(event.eventType) &&
+        (event.eventType === section.eventType ||
+          (section.eventType === "significant_history" && event.eventType === "family_events"))
+    )
+    .sort((a, b) => comparePartialStarts(a, b, input.dateOfBirth))
+}
+
+function whoLabel(issue: Pick<HistoryIssue, "relationshipRecordId" | "aboutOther">, people: RelationshipRecord[]): string {
   if (issue.relationshipRecordId) {
     const person = people.find((item) => item.relationshipRecordId === issue.relationshipRecordId)
     if (!person) return ""

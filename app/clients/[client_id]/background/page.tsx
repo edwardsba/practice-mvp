@@ -19,7 +19,7 @@ export default async function ClientBackgroundRoute({
   const context = await requirePractitionerContext()
   const data = await loadBackgroundPage(clientId, context)
   if (!data) notFound()
-  const clientName = data.clientName ?? ""
+  const { clientName } = data
 
   recordView(context, {
     clientId,
@@ -36,7 +36,7 @@ export default async function ClientBackgroundRoute({
           data={{ clientId, clientName }}
           kicker="Client background"
           title={asTyped(clientName)}
-          summary="Intake details, background and history"
+          summary={data.interviewWords}
           action={
             <StartBackgroundInterviewButton
               clientId={clientId}

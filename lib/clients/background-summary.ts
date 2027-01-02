@@ -16,8 +16,6 @@ export type BackgroundPanelSummary = {
   children: string
   livingSituation: string
   occupation: string
-  history: string
-  intakeInterview: string
 }
 
 const EMPLOYMENT_SUMMARY: Partial<Record<WorkStatus, string>> = {
@@ -400,28 +398,14 @@ function formatOccupationRow(data: ClientBackgroundData): string {
   return statusLabel
 }
 
-function formatHistoryRow(data: ClientBackgroundData): string {
-  const titles = (data.issues ?? [])
-    .filter((issue) => issue.about !== "significant_other")
-    .map((issue) => issue.title.trim())
-    .filter(Boolean)
-  if (titles.length === 0) return "None recorded"
-  if (titles.length <= 3) return titles.join(", ")
-  const shown = titles.slice(0, 3)
-  const more = titles.length - 3
-  return `${shown.join(", ")} · + ${more} more`
+/** When the background interview was finished, in words. */
+export function interviewWords(data: Pick<ClientBackgroundData, "backgroundCapturedAt">): string {
+  if (!data.backgroundCapturedAt) return "Interview not completed yet"
+  return ["Interview completed", formatDate(data.backgroundCapturedAt)].filter(Boolean).join(" ")
 }
 
-function formatIntakeRow(data: ClientBackgroundData): string {
-  if (!data.backgroundCapturedAt) return "Not yet completed"
-  const label = formatDate(data.backgroundCapturedAt)
-  if (!label) return "Completed"
-  return `Completed ${label}`
-}
-
-/** Client-page Background and history panel summary rows. */
+/** The rows behind the one-line summaries of Background's parts. */
 export const BACKGROUND_NOT_RECORDED = "Not recorded"
-export const BACKGROUND_NONE_RECORDED = "None recorded"
 
 export function buildBackgroundPanelSummary(
   data: ClientBackgroundData | null | undefined
@@ -432,8 +416,6 @@ export function buildBackgroundPanelSummary(
       children: "Not recorded",
       livingSituation: "Not recorded",
       occupation: "Not recorded",
-      history: "None recorded",
-      intakeInterview: "Not yet completed",
     }
   }
   return {
@@ -441,7 +423,5 @@ export function buildBackgroundPanelSummary(
     children: formatChildrenRow(data),
     livingSituation: formatLivingRow(data),
     occupation: formatOccupationRow(data),
-    history: formatHistoryRow(data),
-    intakeInterview: formatIntakeRow(data),
   }
 }

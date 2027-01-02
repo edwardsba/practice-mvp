@@ -7,12 +7,11 @@ import { redirect } from "next/navigation"
 import { clients } from "@/db/schema"
 import { recordAudit } from "@/lib/audit/record"
 import { requirePractitionerContext } from "@/lib/auth"
-import { loadClientBackground } from "@/lib/client-background/load"
-import { emptyIdentity } from "@/lib/client-background/types"
 import { readContactFormData } from "@/lib/clients/contact-form-data"
 import { db } from "@/lib/db"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { runDelete } from "@/lib/delete/run-delete"
+import { CONTACT_DETAILS_COLUMNS } from "@/lib/clients/contact-columns"
 import { couldNot } from "@/lib/ui/message-words"
 import { rowsAsked, rowsInAll, searchIn, type ListAsk } from "@/lib/lists/search"
 
@@ -116,7 +115,7 @@ export async function createClient(
 export async function getClientRecordDetails(clientId: string) {
   const context = await requirePractitionerContext()
   const [client] = await db
-    .select()
+    .select(CONTACT_DETAILS_COLUMNS)
     .from(clients)
     .where(
       and(
@@ -129,29 +128,12 @@ export async function getClientRecordDetails(clientId: string) {
 
   if (!client) return null
 
-  const background = await loadClientBackground(clientId, context.practiceId)
-
   return {
     clientId,
     firstName: client.firstName,
     preferredName: client.preferredName,
     lastName: client.lastName,
-    contact: {
-      firstName: client.firstName,
-      preferredName: client.preferredName,
-      lastName: client.lastName,
-      dateOfBirth: client.dateOfBirth,
-      email: client.email,
-      phone: client.phone,
-      address: client.address,
-      commsOptOut: client.commsOptOut,
-      reminderOptOut: client.reminderOptOut,
-      preSessionOptOut: client.preSessionOptOut,
-      postSessionOptOut: client.postSessionOptOut,
-      adminCommsOptOut: client.adminCommsOptOut,
-      onlineBookingPermitted: client.onlineBookingPermitted,
-    },
-    identity: background?.demographics.identity ?? emptyIdentity(),
+    contact: client,
   }
 }
 

@@ -178,6 +178,28 @@ export function buildRelationshipTree(input: TreeInput): RelationshipTree {
   }
 }
 
+/** On Background, under "Partners and children", so the headings needn't say it again. */
+export const PARTNER_HEADINGS = { current: "Now", previous: "Previous" }
+
+/** Everyone who has a line of their own on Background, in either tree. */
+export function drawnPersonIds(input: Omit<TreeInput, "caregiversV2">): Set<string> {
+  const tree = buildRelationshipTree({ ...input, caregiversV2: true })
+  const ids = new Set<string>()
+  const walk = (nodes: readonly RelationshipTreeNode[]) => {
+    for (const node of nodes) {
+      if (node.kind === "person") ids.add(node.id)
+      if (node.kind !== "note") walk(node.children)
+    }
+  }
+  walk(tree.partners.children)
+  walk(tree.parents.children)
+  const arrangements = new Set(caregiversInOrder(input.blocks).map((block) => block.relationshipBlockId))
+  for (const person of input.relationships) {
+    if (person.relationshipBlockId && arrangements.has(person.relationshipBlockId)) ids.add(person.relationshipRecordId)
+  }
+  return ids
+}
+
 /** The block this person sits in, then a parent's other relationships. */
 export function linesAboutPerson(
   person: RelationshipRecord,
@@ -684,19 +706,17 @@ export type RelationshipSectionAddSpec = {
   parentSide?: "mother" | "father"
 }
 
+export function isCurrentSectionTitle(title: string): boolean {
+  return ["Current intimate relationship and children", "Current intimate relationships", PARTNER_HEADINGS.current].includes(title)
+}
+
+export function isPreviousSectionTitle(title: string): boolean {
+  return ["Previous intimate relationships and children", "Previous intimate relationships", PARTNER_HEADINGS.previous].includes(title)
+}
+
 export function relationshipSectionAddSpec(sectionTitle: string): RelationshipSectionAddSpec | null {
-  if (
-    sectionTitle === "Current intimate relationship and children" ||
-    sectionTitle === "Current intimate relationships"
-  ) {
-    return { label: "+ Add relationship", kind: "client_current" }
-  }
-  if (
-    sectionTitle === "Previous intimate relationships and children" ||
-    sectionTitle === "Previous intimate relationships"
-  ) {
-    return { label: "+ Add relationship", kind: "client_previous" }
-  }
+  if (isCurrentSectionTitle(sectionTitle)) return { label: "+ Add relationship", kind: "client_current" }
+  if (isPreviousSectionTitle(sectionTitle)) return { label: "+ Add relationship", kind: "client_previous" }
   if (sectionTitle.includes("· other relationships")) {
     if (sectionTitle.startsWith("Mother")) {
       return { label: "+ Add relationship", kind: "parent_other", parentSide: "mother" }

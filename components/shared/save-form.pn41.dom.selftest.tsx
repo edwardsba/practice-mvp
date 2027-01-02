@@ -55,11 +55,10 @@ async function recordAction(formData: FormData) {
 const loader = Module as unknown as { _load: (request: string, ...rest: unknown[]) => unknown }
 const load = loader._load
 loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
-  if (request.includes("edit/actions")) {
+  if (request.includes("contact-details-action")) {
     return {
       updateClientContactDetails: async (
         _clientId: string,
-        _notes: boolean,
         _prev: unknown,
         formData: FormData,
       ) => recordAction(formData),
@@ -72,38 +71,6 @@ loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
   }
   if (request.endsWith("practice/in-practice")) {
     return { missingFromPractice: async () => null, clientInPractice: async () => true }
-  }
-  if (request.includes("background/actions")) {
-    return {
-      savePersonalDetailsAction: async (_id: string, input: { contact: { commsOptOut: boolean } }) => {
-        calls += 1
-        sent.push(new FormData())
-        if (mode === "fail") return { error: "Couldn’t save. Try again." }
-        return {
-          contact: input.contact,
-          identity: {
-            bornInAustralia: null,
-            countryOfBirth: "",
-            ageOnArrival: null,
-            aboriginalTorresStrait: null,
-            culturalBackgroundYesNo: null,
-            raceEthnicity: "",
-            languageOtherThanEnglish: null,
-            primaryLanguage: "",
-            religionYesNo: null,
-            religion: "",
-            sex: "",
-            genderIdentity: "",
-            pronouns: "",
-            sexualOrientation: "",
-            sexualOrientationOther: "",
-            disability: null,
-            disabilityDetail: "",
-            accessibilityNeeds: "",
-          },
-        }
-      },
-    }
   }
   if (request.includes("practitioner/actions")) {
     return {
@@ -275,29 +242,6 @@ const contact = {
   onlineBookingPermitted: true,
 }
 
-const identity = {
-  sex: "",
-  genderDiffersFromSex: false,
-  genderIdentity: "",
-  pronounsOther: "",
-  pronouns: "",
-  sexualOrientation: "" as const,
-  sexualOrientationOther: "",
-  disability: null,
-  disabilityDetail: "",
-  accessibilityNeeds: "",
-  bornInAustralia: null,
-  countryOfBirth: "",
-  ageOnArrival: null,
-  aboriginalTorresStrait: null,
-  culturalBackgroundYesNo: null,
-  raceEthnicity: "",
-  languageOtherThanEnglish: null,
-  primaryLanguage: "",
-  religionYesNo: null,
-  religion: "",
-}
-
 async function main() {
   mode = "fail"
   calls = 0
@@ -338,7 +282,7 @@ async function main() {
   calls = 0
   sent.length = 0
   close = await show(
-    <ContactDetailsForm clientId="c1" client={contact} showNotes onClose={() => {}} />,
+    <ContactDetailsForm clientId="c1" client={contact} onClose={() => {}} />,
   )
   await wait()
   await tap(tickNamed("Global contact opt-out"))
@@ -368,22 +312,6 @@ async function main() {
   await submitSave()
   await wait(80)
   assert.equal((document.getElementById("add-client-comms_opt_out") as HTMLInputElement | null)?.checked, true)
-  await close()
-
-  const { PersonalDetailsPanel } = await import("@/components/client-background/personal-details-panel")
-  mode = "fail"
-  close = await show(
-    <PersonalDetailsPanel
-      clientId="c1"
-      contact={contact}
-      identity={identity}
-      onClose={() => {}}
-    />,
-  )
-  await wait()
-  await tap(tickNamed("Global contact opt-out"))
-  await submitSave()
-  assert.equal((document.getElementById("personal_details-comms_opt_out") as HTMLInputElement | null)?.checked, true)
   await close()
 
   const { FundingApprovalForm } = await import("@/components/funding/funding-approval-form")

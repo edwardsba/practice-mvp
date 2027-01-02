@@ -25,7 +25,6 @@ import {
 import {
   BackgroundSectionsView,
 } from "@/components/client-background/background-sections-view"
-import type { LatestStressorsSummary } from "@/components/client-background/current-stressors-section"
 import { InterviewClientEntryRow } from "@/components/client-background/interview-client-entry-row"
 import { InterviewConfirmSection } from "@/components/client-background/interview-confirm-section"
 import {
@@ -50,7 +49,8 @@ import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stresso
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
 import type { BackgroundSelfReport } from "@/lib/background-questionnaire/types"
 import { assessAge, displayedAge } from "@/lib/dates/age"
-import { buildSections1To10ForMode } from "@/lib/client-background/background-page-model"
+import type { FormAnswers } from "@/lib/assessments/form-rules"
+import { buildInterviewSections1To10 } from "@/lib/client-background/interview-section-rows"
 import {
   backgroundChecks,
   type BackgroundCheck,
@@ -165,6 +165,9 @@ function clientAge(dateOfBirth: string | null) {
   )
 }
 
+/** The latest stressors assessment. Its date is an ISO timestamp or a plain day. */
+type LatestAnswers = { assessmentResultId: string; assessmentDate: string; answers: FormAnswers }
+
 export function InterviewPage({
   clientId,
   practiceId,
@@ -201,8 +204,8 @@ export function InterviewPage({
   interviewClaims?: InterviewClaimFactInput[]
   referralRecorded?: boolean
   lrampStartHref?: string | null
-  latestStressors?: LatestStressorsSummary | null
-  latestClientStressors?: LatestStressorsSummary | null
+  latestStressors?: LatestAnswers | null
+  latestClientStressors?: LatestAnswers | null
   intakeLinkItems?: import("@/lib/client-background/intake-link-items").IntakeLinkItem[]
 }) {
   const move = usePageMove()
@@ -537,7 +540,7 @@ export function InterviewPage({
 
   const sections1To10 = useMemo(
     () =>
-      buildSections1To10ForMode("interview", {
+      buildInterviewSections1To10({
         contact,
         clientDisplayName: liveClientName,
         ageLabel: age,
@@ -1175,7 +1178,6 @@ export function InterviewPage({
       </p>
 
       <BackgroundSectionsView
-          mode="interview"
           clientId={clientId}
           practiceId={practiceId}
           clientFirstName={clientFirstName}
@@ -1198,12 +1200,8 @@ export function InterviewPage({
           sections1To10={sections1To10}
           sectionOpen={sectionOpen}
           onToggleSection={toggleSection}
-          latestStressors={latestStressors}
           intakeLinkItems={intakeLinkItems}
-          onContactSaved={(nextContact, nextIdentity) => {
-            setContactOverride({ basis: contactClient, value: nextContact })
-            applyDemographics({ identity: nextIdentity })
-          }}
+          onContactSaved={(next) => setContactOverride({ basis: contactClient, value: next })}
           onDemographicsSaved={applyDemographics}
           onMedicationSaved={(updated) =>
             setMedicationOverride({ basis: data.medication, value: updated })

@@ -1,13 +1,13 @@
 "use client"
 
-import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { usePageMove } from "@/components/shared/leaving"
 import {
   updateClientContactDetails,
   type UpdateClientFormState,
-} from "@/app/clients/[client_id]/edit/actions"
+} from "@/app/clients/[client_id]/contact-details-action"
 import { DateOfBirthField } from "@/components/shared/date-fields"
 import {
   LongTextField,
@@ -32,7 +32,7 @@ export type ContactDetailsClient = {
   email: string | null
   phone: string | null
   address: string | null
-  notes?: string | null
+  notes: string | null
   commsOptOut: boolean
   reminderOptOut: boolean
   preSessionOptOut: boolean
@@ -84,7 +84,7 @@ export const COMMUNICATION_PREFERENCE_FIELDS: ReadonlyArray<{
 
 /**
  * Controlled contact details + communication preferences fields, one field per line (FM-5).
- * Reused by the shared Personal details section form (FM-12).
+ * Used by the Contact details form and the New client panel (FM-12).
  */
 export function ControlledContactDetailsFields({
   idPrefix,
@@ -100,7 +100,7 @@ export function ControlledContactDetailsFields({
   onChange: (next: ContactDetailsClient) => void
   /** `"essentials"` is first name, last name, phone and email. Default `"all"`. */
   show?: "essentials" | "all"
-  /** Notes sit with contact details on Edit client. Personal details never loads them. */
+  /** Ben, 2 Jan 2027: here for now. Move or remove it before anyone but the practitioner opens this form. */
   showNotes?: boolean
   dateOfBirthError?: string | null
   onDateOfBirthPartialChange?: (partial: boolean) => void
@@ -219,7 +219,6 @@ export function ControlledContactDetailsFields({
 export function ContactDetailsForm({
   clientId,
   client,
-  showNotes = false,
   initialSection = "contact",
   returnFocusRef,
   onSaved,
@@ -227,7 +226,6 @@ export function ContactDetailsForm({
 }: {
   clientId: string
   client: ContactDetailsClient
-  showNotes?: boolean
   /** Open at Communication preferences. */
   initialSection?: "contact" | "communication"
   returnFocusRef?: React.RefObject<HTMLElement | null>
@@ -241,18 +239,18 @@ export function ContactDetailsForm({
   const [dateOfBirthError, setDateOfBirthError] = useState<string | null>(null)
   const [refuseError, setRefuseError] = useState<string | null>(null)
   const [state, formAction, pending] = useActionState(
-    updateClientContactDetails.bind(null, clientId, showNotes),
+    updateClientContactDetails.bind(null, clientId),
     initialState,
   )
   const savedOnce = useRef(false)
   const dirty = isSectionFormDirty(
     {
       ...client,
-      notes: showNotes ? (client.notes ?? null) : undefined,
+      notes: client.notes ?? null,
     },
     {
       ...draft,
-      notes: showNotes ? (draft.notes ?? null) : undefined,
+      notes: draft.notes ?? null,
     },
   )
 
@@ -305,7 +303,7 @@ export function ContactDetailsForm({
           idPrefix="contact-details"
           value={draft}
           onChange={setDraft}
-          showNotes={showNotes}
+          showNotes
           dateOfBirthError={dateOfBirthError}
           onDateOfBirthPartialChange={(partial) => {
             setDateOfBirthPartial(partial)

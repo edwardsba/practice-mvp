@@ -57,6 +57,7 @@ export async function loadActiveTreatmentPlanSummary(
       treatmentPlanId: treatmentPlans.treatmentPlanId,
       versionNumber: treatmentPlans.versionNumber,
       startDate: treatmentPlans.startDate,
+      diagnosis: treatmentPlans.diagnosis,
       therapeuticTarget: treatmentPlans.therapeuticTarget,
       smartGoalsJson: treatmentPlans.smartGoalsJson,
       ongoingAssessmentsJson: treatmentPlans.ongoingAssessmentsJson,

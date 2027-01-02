@@ -35,16 +35,20 @@ function factsFor(person: TreatingProfessional): readonly (string | null)[] {
 }
 
 /**
- * Who is shown, in order, and with which role (DT-6).
- * Client details asks for the main GP and the prescribing doctor only.
+ * `all`: with who prescribes, in the interview. `contacts`: Client details, where the contact
+ * details say nothing about medication, because a receptionist will see them (PG-14).
  */
+export type TreatingScope = "contacts" | "all"
+
+/** Who is shown, in order, and with which role (DT-6). */
 export function treatingProfessionalCards(
   contacts: readonly TreatingProfessional[],
   medication: MedicationSupervisionRecord | null | undefined,
-  scope: "main-and-prescriber" | "all"
+  scope: TreatingScope
 ): TreatingProfessionalCard[] {
   const main = resolveMainMedicalContact([...contacts])
-  const prescriberId = medication?.supervisingProfessionalId ?? null
+  const withPrescriber = scope === "all"
+  const prescriberId = withPrescriber ? (medication?.supervisingProfessionalId ?? null) : null
   const byProfessional = new Map(
     contacts.map((person) => [person.professionalId, person] as const)
   )
@@ -92,7 +96,7 @@ export function treatingProfessionalCards(
     }
   }
 
-  if (!prescriberShown) {
+  if (withPrescriber && !prescriberShown) {
     cards.push({
       key: "prescriber-missing",
       role: PRESCRIBING_DOCTOR_ROLE,
@@ -103,18 +107,16 @@ export function treatingProfessionalCards(
     })
   }
 
-  if (scope === "all") {
-    for (const person of contacts) {
-      if (shown.has(person.professionalId)) continue
-      cards.push({
-        key: person.id,
-        role: OTHER_PROFESSIONAL_ROLE,
-        name: person.name.trim() || null,
-        missing: null,
-        contactId: person.id,
-        facts: factsFor(person),
-      })
-    }
+  for (const person of contacts) {
+    if (shown.has(person.professionalId)) continue
+    cards.push({
+      key: person.id,
+      role: OTHER_PROFESSIONAL_ROLE,
+      name: person.name.trim() || null,
+      missing: null,
+      contactId: person.id,
+      facts: factsFor(person),
+    })
   }
 
   return cards
@@ -134,7 +136,7 @@ export function TreatingProfessionals({
 }: {
   contacts: readonly TreatingProfessional[]
   medication: MedicationSupervisionRecord | null | undefined
-  scope: "main-and-prescriber" | "all"
+  scope: TreatingScope
   /** Opens that person's own form. */
   onOpenContact?: (contactId: string) => void
   /** Nobody holds this role: opens the form that sets it. */

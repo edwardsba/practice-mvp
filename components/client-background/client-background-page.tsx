@@ -1,24 +1,28 @@
 "use client"
 
-import { Link } from "@/components/shared/page-link"
 import { useEffect, useMemo, useState } from "react"
 
-import {
-  BackgroundSectionsView,
-} from "@/components/client-background/background-sections-view"
+import { BackgroundEditors, type BackgroundEditorKey } from "@/components/client-background/background-editors"
+import { CaregiversSection } from "@/components/client-background/caregivers-section"
+import { HistoryTreeSection } from "@/components/client-background/history-tree-section"
+import { StillToAskButton } from "@/components/client-background/interview-section-row"
+import { InterviewSectionRowsList } from "@/components/client-background/interview-section-rows-list"
+import { MedicationSupervisionRow } from "@/components/client-background/medical-supervision-panel"
+import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
+import { Link } from "@/components/shared/page-link"
 import { LeadsAway } from "@/components/shared/panel-place"
-import type { LatestStressorsSummary } from "@/components/client-background/current-stressors-section"
-import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
-import type { TreatingProfessional } from "@/lib/medical-contacts/treating-professionals"
-import { assessAge, displayedAge } from "@/lib/dates/age"
+import { CardGroup, FoldingCard, SectionCards } from "@/components/shared/section-card"
 import {
-  backgroundAnchorToSection,
-  buildSections1To10ForMode,
-} from "@/lib/client-background/background-page-model"
+  BACKGROUND_PARTS,
+  backgroundPartOfAnchor,
+  backgroundPartSummaries,
+  LIFE_NOW_GROUPS,
+  type BackgroundPart,
+} from "@/lib/client-background/background-parts"
 import type { ScreeningAnswers } from "@/lib/client-background/interview-history"
-import type { InterviewClaimFactInput } from "@/lib/client-background/interview-section-1-4-facts"
-import { parsePartialDate } from "@/lib/dates/partial-date"
+import { buildLifeNowRows } from "@/lib/client-background/interview-section-rows"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
+import { drawnPersonIds, PARTNER_HEADINGS } from "@/lib/client-background/relationship-tree"
 import {
   emptyBlockAnswers,
   emptyMedicationSupervision,
@@ -31,226 +35,210 @@ import {
   type RelationshipBlockAnswers,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
-import { clientNameOnScreen } from "@/lib/clients/client-name"
-import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { todayDateString } from "@/lib/dates/practice-time"
 import { statusColours } from "@/lib/ui/status-colours"
+import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
 import { cn } from "@/lib/utils"
 
-function clientAge(dateOfBirth: string | null) {
-  if (!dateOfBirth) return ""
-  return displayedAge(
-    assessAge(parsePartialDate(dateOfBirth), parsePartialDate(todayDateString()), "person")
-  )
+/** What was saved here stands until the page brings a newer copy. */
+function useSaved<T>(loaded: T): [T, (next: T) => void] {
+  const [saved, setSaved] = useState<{ basis: T; value: T } | null>(null)
+  return [saved?.basis === loaded ? saved.value : loaded, (value) => setSaved({ basis: loaded, value })]
 }
 
+const NO_MEDICATION_RECORD = emptyMedicationSupervision()
+
 /**
- * Client Background page body in record mode (IV-10, Round BR.4):
- * - Optional one-line in-progress interview banner with counts and Resume link
- * - Shared 14-section BackgroundSectionsView in "record" mode (closed by default),
- *   with the read-only Current stressors section at the end of History
+ * Background (IV-10): one page in three parts that fold, each a line when closed. The side panel
+ * over a session note shows the same. The interview keeps its own 15 sections.
  */
 export function ClientBackgroundPage({
   clientId,
-  clientName = "Client",
-  practiceId,
+  clientFirstName,
   data,
-  contactClient,
   inProgressCounts = null,
   screening = {},
-  latestStressors = null,
   professionals,
   medicalContacts = [],
-  treatingProfessionals = [],
-  emergencyContactRows = [],
-  interviewClaims = [],
 }: {
   clientId: string
-  clientName?: string
-  practiceId: string
+  clientFirstName: string
   data: ClientBackgroundData
-  contactClient: ContactDetailsClient
   /** Non-null only when a background interview is currently in progress. */
   inProgressCounts?: { toAnswer: number; toCheck: number } | null
   screening?: ScreeningAnswers
-  latestStressors?: LatestStressorsSummary | null
   /** Only those this client's record names. */
   professionals: ProfessionalOption[]
   medicalContacts?: ProfessionalOption[]
-  treatingProfessionals?: TreatingProfessional[]
-  emergencyContactRows?: EmergencyContactRow[]
-  interviewClaims?: InterviewClaimFactInput[]
 }) {
-  const [sectionOpen, setSectionOpen] = useState<Record<string, boolean>>({})
+  const [open, setOpen] = useState<Partial<Record<BackgroundPart, boolean>>>({})
+  const [editor, setEditor] = useState<BackgroundEditorKey | null>(null)
+  const { isHighlighted, triggerHighlight } = useSectionHighlight()
 
-  const [contactOverride, setContactOverride] = useState<{
-    basis: ContactDetailsClient
-    value: ContactDetailsClient
-  } | null>(null)
-  const contact =
-    contactOverride?.basis === contactClient ? contactOverride.value : contactClient
-
-  const [demographicsOverride, setDemographicsOverride] = useState<{
-    basis: Demographics
-    value: Demographics
-  } | null>(null)
-  const demographics =
-    demographicsOverride?.basis === data.demographics
-      ? demographicsOverride.value
-      : data.demographics
-
-  const initialMedication = data.medication ?? emptyMedicationSupervision()
-  const [medicationOverride, setMedicationOverride] = useState<{
-    basis: MedicationSupervisionRecord | undefined
-    value: MedicationSupervisionRecord
-  } | null>(null)
-  const medication =
-    medicationOverride && medicationOverride.basis === data.medication
-      ? medicationOverride.value
-      : initialMedication
-
+  const [demographics, setDemographics] = useSaved<Demographics>(data.demographics)
+  const [medication, setMedication] = useSaved<MedicationSupervisionRecord>(data.medication ?? NO_MEDICATION_RECORD)
   const [relationships, setRelationships] = useState<RelationshipRecord[]>(data.relationships)
   const [blocks, setBlocks] = useState<RelationshipBlock[]>(data.relationshipBlocks ?? [])
   const [blockAnswers, setBlockAnswers] = useState<RelationshipBlockAnswers>(
     data.blockAnswers ?? emptyBlockAnswers()
   )
-  const [relationshipStatus] = useState(data.relationshipStatus)
   const [events, setEvents] = useState<EventRecord[]>(data.events)
   const [issues, setIssues] = useState<HistoryIssue[]>(data.issues ?? [])
+  const { relationshipStatus, dateOfBirth } = data
 
-  // Support `#check-…` links (treatment plan, background report worth-checking links).
+  // A `#check-…` or `#background-…` link opens its part, then goes to the place in it.
   useEffect(() => {
-    const rawHash = window.location.hash
-    const target = backgroundAnchorToSection(rawHash)
-    if (target == null) return
+    const part = backgroundPartOfAnchor(window.location.hash)
+    if (!part) return
+    const id = window.location.hash.slice(1)
+    let timer = 0
     const frame = requestAnimationFrame(() => {
-      if (target === "stressors") {
-        setSectionOpen((current) => ({ ...current, "15": true }))
-        window.setTimeout(() => {
-          document
-            .getElementById("check-stressors")
-            ?.scrollIntoView({ behavior: "smooth", block: "start" })
-        }, 50)
-        return
-      }
-      setSectionOpen((current) => ({ ...current, [String(target)]: true }))
-      window.setTimeout(() => {
-        const hashId = rawHash.replace(/^#/, "")
-        const el =
-          document.getElementById(hashId) ??
-          document.getElementById(`background-section-${target}`)
-        el?.scrollIntoView({ behavior: "smooth", block: "start" })
+      setOpen((current) => ({ ...current, [part]: true }))
+      timer = window.setTimeout(() => {
+        const place = document.getElementById(id) ?? document.getElementById(`background-${part}`)
+        place?.scrollIntoView({ behavior: "smooth", block: "start" })
       }, 50)
     })
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+    }
   }, [])
 
-  const liveClientName =
-    clientNameOnScreen({ firstName: contact.firstName, preferredName: contact.preferredName, lastName: contact.lastName }) ||
-    clientName
-  const clientFirstName = liveClientName.split(/\s+/)[0] || liveClientName
-  const age = clientAge(contact.dateOfBirth ?? data.dateOfBirth)
-
-  const sections1To10 = useMemo(
-    () =>
-      buildSections1To10ForMode("record", {
-        contact,
-        clientDisplayName: liveClientName,
-        ageLabel: age,
-        claims: interviewClaims,
-        emergencyContactCount: emergencyContactRows.length,
-        medicalContactCount: treatingProfessionals.length,
-        medication,
-        professionals,
-        demographics,
-        relationships,
-        selfReport: null,
-        suggestions: null,
-        decisions: {},
-      }),
-    [
-      contact,
-      liveClientName,
-      age,
-      interviewClaims,
-      emergencyContactRows.length,
-      treatingProfessionals.length,
-      medication,
-      professionals,
-      demographics,
-      relationships,
-    ]
+  const summaries = backgroundPartSummaries(
+    { ...data, demographics, medication, relationships, relationshipBlocks: blocks, blockAnswers, events, issues },
+    screening
+  )
+  const lifeNow = useMemo(() => buildLifeNowRows({ demographics, relationships }), [demographics, relationships])
+  const drawn = useMemo(
+    () => drawnPersonIds({ blocks, relationships, blockAnswers, dateOfBirth, asOf: todayDateString(), relationshipStatus }),
+    [blocks, relationships, blockAnswers, dateOfBirth, relationshipStatus]
   )
 
-  function toggleSection(sectionNumber: number) {
-    const key = String(sectionNumber)
-    setSectionOpen((current) => ({ ...current, [key]: !current[key] }))
+  const people = {
+    clientId,
+    clientName: clientFirstName,
+    relationships,
+    blocks,
+    blockAnswers,
+    relationshipStatus,
+    dateOfBirth,
+    events,
+    onRelationships: setRelationships,
+    onBlocks: setBlocks,
+    onBlockAnswers: setBlockAnswers,
+  }
+  const history = {
+    clientId,
+    clientName: clientFirstName,
+    dateOfBirth,
+    events,
+    relationships,
+    screening,
+    medicalContacts,
+    professionals,
+    issues,
+    place: "record" as const,
+    onEventsChange: setEvents,
+    onIssuesChange: setIssues,
+  }
+
+  const bodies: Record<BackgroundPart, React.ReactNode> = {
+    health: (
+      <>
+        <CardGroup>
+          <HistoryTreeSection {...history} about="self" />
+        </CardGroup>
+        <CardGroup id="check-medication">
+          <MedicationSupervisionRow
+            medication={medication}
+            professionals={professionals}
+            highlighted={isHighlighted("medication")}
+            onOpen={() => setEditor("medication")}
+          />
+        </CardGroup>
+      </>
+    ),
+    family: (
+      <HistoryTreeSection
+        {...history}
+        about="significant_other"
+        relatives={{
+          drawn,
+          trees: (
+            <>
+              <CardGroup id="check-relationships-intimate" title="Partners and children">
+                <RelationshipTreeSection {...people} cards="partners" treePlace="inside" sectionTitleOverrides={PARTNER_HEADINGS} />
+              </CardGroup>
+              <CardGroup id="check-relationships-caregivers" title="Family of origin">
+                <CaregiversSection {...people} />
+              </CardGroup>
+            </>
+          ),
+        }}
+      />
+    ),
+    now: LIFE_NOW_GROUPS.map((group) => {
+      const rows = lifeNow[group.section]
+      const edit = () => setEditor(group.editor)
+      return (
+        <CardGroup
+          key={group.editor}
+          id={`check-${group.editor}`}
+          title={group.title}
+          highlighted={isHighlighted(group.editor)}
+        >
+          <div>
+            <InterviewSectionRowsList rows={rows.visibleRows} openRow={() => edit} />
+            <StillToAskButton items={rows.stillToAsk} onOpen={edit} />
+          </div>
+        </CardGroup>
+      )
+    }),
   }
 
   return (
-    <div className="min-w-0 max-w-full space-y-6 max-lg:[&_input]:text-base max-lg:[&_select]:text-base max-lg:[&_textarea]:text-base">
+    <div className="min-w-0 max-w-full space-y-4 max-lg:[&_input]:text-base max-lg:[&_select]:text-base max-lg:[&_textarea]:text-base">
       {inProgressCounts ? (
         <p className={cn("text-sm", statusColours.attention.text)}>
-          Interview in progress · {inProgressCounts.toAnswer} to answer ·{" "}
-          {inProgressCounts.toCheck} to check
+          Interview in progress · {inProgressCounts.toAnswer} to answer · {inProgressCounts.toCheck} to check
           <LeadsAway>
             {" · "}
-            <Link
-              href={`/clients/${clientId}/background/interview`}
-              className="font-semibold underline"
-            >
+            <Link href={`/clients/${clientId}/background/interview`} className="font-semibold underline">
               Resume
             </Link>
           </LeadsAway>
         </p>
       ) : null}
 
-      <BackgroundSectionsView
-        mode="record"
+      <SectionCards>
+        {BACKGROUND_PARTS.map((part) => (
+          <FoldingCard
+            key={part.id}
+            page="/clients/[client_id]/background"
+            id={`background-${part.id}`}
+            title={part.title}
+            summary={summaries[part.id]}
+            open={Boolean(open[part.id])}
+            onOpenChange={(next) => setOpen((current) => ({ ...current, [part.id]: next }))}
+          >
+            {bodies[part.id]}
+          </FoldingCard>
+        ))}
+      </SectionCards>
+
+      <BackgroundEditors
+        editor={editor}
         clientId={clientId}
-        practiceId={practiceId}
-        clientFirstName={clientFirstName}
-        dateOfBirth={contact.dateOfBirth ?? data.dateOfBirth}
-        contact={contact}
         demographics={demographics}
         medication={medication}
-        relationshipStatus={relationshipStatus}
-        relationships={relationships}
-        blocks={blocks}
-        blockAnswers={blockAnswers}
-        events={events}
-        issues={issues}
-        screening={screening}
         medicalContacts={medicalContacts}
-        treatingProfessionals={treatingProfessionals}
-        emergencyContactRows={emergencyContactRows}
-        professionals={professionals}
-        claims={interviewClaims}
-        sections1To10={sections1To10}
-        sectionOpen={sectionOpen}
-        onToggleSection={toggleSection}
-        latestStressors={latestStressors}
-        onContactSaved={(nextContact, nextIdentity) => {
-          setContactOverride({ basis: contactClient, value: nextContact })
-          setDemographicsOverride({
-            basis: data.demographics,
-            value: { ...demographics, identity: nextIdentity },
-          })
-        }}
-        onDemographicsSaved={(patch) =>
-          setDemographicsOverride({
-            basis: data.demographics,
-            value: { ...demographics, ...patch },
-          })
-        }
-        onMedicationSaved={(updated) =>
-          setMedicationOverride({ basis: data.medication, value: updated })
-        }
+        relationships={relationships}
+        onDemographicsSaved={(patch) => setDemographics({ ...demographics, ...patch })}
+        onMedicationSaved={setMedication}
         onRelationshipsChange={setRelationships}
-        onBlocksChange={setBlocks}
-        onBlockAnswersChange={setBlockAnswers}
-        onEventsChange={setEvents}
-        onIssuesChange={setIssues}
+        onSaved={triggerHighlight}
+        onClose={() => setEditor(null)}
       />
     </div>
   )

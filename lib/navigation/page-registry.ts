@@ -76,7 +76,6 @@ export type PageRegistryKey =
   | "/clients/[client_id]"
   | "/contacts/professionals/[professional_id]"
   | "/contacts/organisations/[organisation_id]"
-  | "/clients/[client_id]/edit"
   | "/clients/[client_id]/appointments"
   | "/clients/[client_id]/session-notes"
   | "/clients/[client_id]/assessments"
@@ -329,19 +328,6 @@ const PAGE_REGISTRY: Record<PageRegistryKey, PageRegistryEntry> = {
     }),
     ownLabel: (data) =>
       truncateNavName(data.organisationName?.trim() || "organisation"),
-  },
-  "/clients/[client_id]/edit": {
-    route: "/clients/[client_id]/edit",
-    type: "details:section",
-    family: clientFamily,
-    defaultParent: (data) => {
-      const clientId = requireClientId(data)
-      return {
-        href: `/clients/${clientId}`,
-        label: backLabel(clientNameLabel(data)),
-      }
-    },
-    ownLabel: () => "edit client",
   },
   "/clients/[client_id]/appointments": {
     route: "/clients/[client_id]/appointments",

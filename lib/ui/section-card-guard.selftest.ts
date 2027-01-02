@@ -1288,6 +1288,7 @@ const SPACING_LANDS = new Set([
   "FoldingCard",
   "FundingFoldingCard",
   "CardGroup",
+  "CardLine",
   "SidePanel",
   "InterviewEditorShell",
   "Subsection",

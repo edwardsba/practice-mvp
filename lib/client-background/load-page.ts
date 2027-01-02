@@ -9,7 +9,6 @@ import {
 import type { SignedIn } from "@/lib/audit/record-opened"
 import { backgroundSelfReportToClientBackground } from "@/lib/background-questionnaire/to-client-background"
 import {
-  buildSections1To10ForMode,
   totalInProgressInterviewCounts,
 } from "@/lib/client-background/background-page-model"
 import { dropMissingPerRecordAnswers } from "@/lib/client-background/interview-answers"
@@ -23,6 +22,8 @@ import {
 import { ensureFamilyOfOrigin } from "@/lib/client-background/mutations"
 import { emptyMedicationSupervision } from "@/lib/client-background/types"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
+import { interviewWords } from "@/lib/clients/background-summary"
+import { CONTACT_DETAILS_COLUMNS } from "@/lib/clients/contact-columns"
 import { loadEmergencyContacts } from "@/lib/crisis-plans/load"
 import { assessAge, displayedAge } from "@/lib/dates/age"
 import { parsePartialDate } from "@/lib/dates/partial-date"
@@ -33,9 +34,13 @@ import {
   loadClientProfessionals,
   loadMedicalContactsWithSupervises,
 } from "@/lib/medical-contacts/load"
-import { treatingProfessionalsOf } from "@/lib/medical-contacts/treating-professionals"
+import { buildInterviewSections1To10 } from "@/lib/client-background/interview-section-rows"
 
-export type BackgroundPageData = Parameters<typeof ClientBackgroundPage>[0]
+export type BackgroundPageData = Parameters<typeof ClientBackgroundPage>[0] & {
+  clientName: string
+  /** "Interview completed 3 Dec 2026", under the page's title. */
+  interviewWords: string
+}
 
 /**
  * Everything the Background page shows, for the page and for the side panel that opens it over
@@ -43,21 +48,7 @@ export type BackgroundPageData = Parameters<typeof ClientBackgroundPage>[0]
  */
 export async function loadBackgroundPage(clientId: string, context: SignedIn): Promise<BackgroundPageData | null> {
   const [client] = await db
-    .select({
-      firstName: clients.firstName,
-      preferredName: clients.preferredName,
-      lastName: clients.lastName,
-      dateOfBirth: clients.dateOfBirth,
-      email: clients.email,
-      phone: clients.phone,
-      address: clients.address,
-      commsOptOut: clients.commsOptOut,
-      reminderOptOut: clients.reminderOptOut,
-      preSessionOptOut: clients.preSessionOptOut,
-      postSessionOptOut: clients.postSessionOptOut,
-      adminCommsOptOut: clients.adminCommsOptOut,
-      onlineBookingPermitted: clients.onlineBookingPermitted,
-    })
+    .select(CONTACT_DETAILS_COLUMNS)
     .from(clients)
     .where(
       and(
@@ -109,22 +100,6 @@ export async function loadBackgroundPage(clientId: string, context: SignedIn): P
   }
   const interviewClaims = interviewClaimsFromModel(claimsModel)
 
-  const contactClient = {
-    firstName: client.firstName,
-    preferredName: client.preferredName,
-    lastName: client.lastName,
-    dateOfBirth: client.dateOfBirth,
-    email: client.email,
-    phone: client.phone,
-    address: client.address,
-    commsOptOut: client.commsOptOut,
-    reminderOptOut: client.reminderOptOut,
-    preSessionOptOut: client.preSessionOptOut,
-    postSessionOptOut: client.postSessionOptOut,
-    adminCommsOptOut: client.adminCommsOptOut,
-    onlineBookingPermitted: client.onlineBookingPermitted,
-  }
-
   const clientName = clientNameOnScreen({
     firstName: client.firstName,
     preferredName: client.preferredName,
@@ -151,8 +126,8 @@ export async function loadBackgroundPage(clientId: string, context: SignedIn): P
           ),
         )
       : ""
-    const interviewSections1To10 = buildSections1To10ForMode("interview", {
-      contact: contactClient,
+    const interviewSections1To10 = buildInterviewSections1To10({
+      contact: client,
       clientDisplayName: clientName,
       ageLabel,
       claims: interviewClaims,
@@ -183,22 +158,12 @@ export async function loadBackgroundPage(clientId: string, context: SignedIn): P
   return {
     clientId,
     clientName,
-    practiceId: context.practiceId,
+    clientFirstName: clientName.split(/\s+/)[0] || clientName,
     data,
-    contactClient,
+    interviewWords: interviewWords(data),
     inProgressCounts,
     screening: interviewCard?.latest?.screening ?? {},
-    latestStressors: latestStressors
-      ? {
-          assessmentResultId: latestStressors.assessmentResultId,
-          assessmentDate: latestStressors.assessmentDate.toISOString(),
-          answers: latestStressors.answers,
-        }
-      : null,
     professionals,
     medicalContacts: medicalContacts.contacts.map((row) => row.professional),
-    treatingProfessionals: treatingProfessionalsOf(medicalContacts.contacts),
-    emergencyContactRows: emergencyContacts,
-    interviewClaims,
   }
 }

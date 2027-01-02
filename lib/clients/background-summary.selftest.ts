@@ -10,7 +10,7 @@ import {
   type RelationshipBlock,
   type RelationshipRecord,
 } from "@/lib/client-background/types"
-import { buildBackgroundPanelSummary } from "@/lib/clients/background-summary"
+import { buildBackgroundPanelSummary, interviewWords } from "@/lib/clients/background-summary"
 import { tomExampleSource } from "@/lib/reports/tom-example-fixture"
 
 function person(
@@ -63,8 +63,7 @@ assert.equal(empty.relationship, "Not recorded")
 assert.equal(empty.children, "Not recorded")
 assert.equal(empty.livingSituation, "Not recorded")
 assert.equal(empty.occupation, "Not recorded")
-assert.equal(empty.history, "None recorded")
-assert.equal(empty.intakeInterview, "Not yet completed")
+assert.equal(interviewWords({ backgroundCapturedAt: null }), "Interview not completed yet")
 
 const currentBlock: RelationshipBlock = {
   relationshipBlockId: "b1",
@@ -138,8 +137,7 @@ assert.equal(withData.relationship, "Married to Jordan (since 2005)")
 assert.equal(withData.children, "1 child")
 assert.equal(withData.livingSituation, "Own home · lives with wife and 1 child")
 assert.equal(withData.occupation, "Employed full time · Accountant")
-assert.equal(withData.history, "Depression, Alcohol, Back pain · + 1 more")
-assert.match(withData.intakeInterview, /^Completed /)
+assert.match(interviewWords({ backgroundCapturedAt: "2026-07-01T00:00:00.000Z" } as never), /^Interview completed /)
 
 // --- Children ---
 

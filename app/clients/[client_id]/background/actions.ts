@@ -40,7 +40,7 @@ import {
   saveLivingSituation,
   saveMedicationSupervision,
   saveOccupation,
-  savePersonalDetails,
+  saveEthnicity,
   saveInterviewScreening,
   startBackgroundInterview,
   tickHistoryEntry,
@@ -48,8 +48,7 @@ import {
   updateEvent,
   updateHistoryIssue,
   updateHistoryIssueTreatmentAnswer,
-  type PersonalDetailsContactInput,
-  type PersonalDetailsEthnicityInput,
+  type EthnicityInput,
 } from "@/lib/client-background/mutations"
 import type { InterviewAnswerValue, InterviewAnswersJson } from "@/lib/client-background/interview-answers"
 import type { InterviewHeldTaps } from "@/lib/client-background/interview-held-taps"
@@ -62,7 +61,6 @@ function refresh(clientId: string) {
   revalidatePath(`/clients/${clientId}/background`)
   revalidatePath(`/clients/${clientId}/background/interview`)
   revalidatePath(`/clients/${clientId}`)
-  revalidatePath(`/clients/${clientId}/edit`)
 }
 
 async function ensurePrescriberOnMedicalContacts(
@@ -99,27 +97,15 @@ export async function saveIdentityAction(clientId: string, identity: unknown) {
   return result
 }
 
-export async function savePersonalDetailsAction(
-  clientId: string,
-  payload: {
-    contact: PersonalDetailsContactInput
-    ethnicity: PersonalDetailsEthnicityInput
-    dateOfBirthPartial?: boolean
-  }
-) {
+export async function saveEthnicityAction(clientId: string, ethnicity: EthnicityInput) {
   const context = await requirePractitionerContext()
-  const result = await savePersonalDetails({
+  const result = await saveEthnicity({
     clientId,
     practiceId: context.practiceId,
     userId: context.userId,
-    contact: payload.contact,
-    ethnicity: payload.ethnicity,
-    dateOfBirthPartial: payload.dateOfBirthPartial,
+    ethnicity,
   })
-  if (!result.error) {
-    refresh(clientId)
-    revalidatePath("/clients")
-  }
+  if (!result.error) refresh(clientId)
   return result
 }
 

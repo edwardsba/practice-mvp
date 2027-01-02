@@ -43,7 +43,6 @@ export const PAGE_VIEWS: Record<PageRegistryKey, PageView> = {
   "/clients/[client_id]": { notRecorded: "contact details" },
   "/contacts/professionals/[professional_id]": { notRecorded: "shared contact" },
   "/contacts/organisations/[organisation_id]": { notRecorded: "shared contact" },
-  "/clients/[client_id]/edit": { notRecorded: "contact details" },
   "/clients/[client_id]/appointments": { notRecorded: "list" },
   "/clients/[client_id]/session-notes": { notRecorded: "list" },
   "/clients/[client_id]/assessments": { notRecorded: "list" },

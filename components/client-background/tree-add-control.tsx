@@ -126,7 +126,7 @@ export function TreeAddControl({
               />
               <div
                 className="fixed z-[110]"
-                style={{ top: menuPos.top, right: menuPos.right }}
+                style={{ top: menuPos.top, right: menuPos.right, maxWidth: `calc(100vw - ${menuPos.right}px - 1rem)` }}
               >
                 <TreeAddChoiceRow
                   id={listId}

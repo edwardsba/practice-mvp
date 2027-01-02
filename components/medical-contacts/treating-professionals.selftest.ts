@@ -125,18 +125,28 @@ assert.equal(others[2]?.name, "Sam Lee")
 assert.equal(others[3]?.name, "Alex Ng")
 console.log("ok — several others")
 
-const detailsOnly = treatingProfessionalCards(
+const contactsOnly = treatingProfessionalCards(
   [
     person("gp", "Dr Chen", { isMain: true }),
     person("rx", "Dr Patel"),
     person("physio", "Sam Lee"),
   ],
   medication("rx"),
-  "main-and-prescriber"
+  "contacts"
 )
-assert.equal(detailsOnly.length, 2)
-assert.equal(detailsOnly.some((card) => card.role === OTHER_PROFESSIONAL_ROLE), false)
-console.log("ok — client details leaves out other professionals")
+assert.deepEqual(
+  contactsOnly.map((card) => [card.role, card.name]),
+  [
+    [MAIN_GP_ROLE, "Dr Chen"],
+    [OTHER_PROFESSIONAL_ROLE, "Dr Patel"],
+    [OTHER_PROFESSIONAL_ROLE, "Sam Lee"],
+  ]
+)
+assert.equal(
+  treatingProfessionalCards([], medication(null, "no"), "contacts").some((card) => card.missing === "no-medication"),
+  false
+)
+console.log("ok — client details never says who prescribes, or whether there is medication")
 
 const notes = treatingProfessionalCards(
   [person("gp", "Dr Chen", { isMain: true })],

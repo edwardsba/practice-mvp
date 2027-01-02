@@ -27,5 +27,7 @@ export const MOVED_FORMS: readonly (readonly [from: string, to: string])[] = [
   [`/practitioner/memberships/${id}/edit`, "/practitioner?panel=edit-membership&id=:id"],
   // Its `?preselect=` comes along by itself.
   [`/clients/${id}/assessments/start`, "/clients/:id/assessments?panel=add-assessment&client_id=:id"],
-  [`/clients/${id}/emergency-contacts/:contact/edit`, "/clients/:id/edit?open=emergency"],
+  [`/clients/${id}/emergency-contacts/:contact/edit`, "/clients/:id"],
+  // Each group of a client's details is edited where it is shown.
+  [`/clients/${id}/edit`, "/clients/:id"],
 ]

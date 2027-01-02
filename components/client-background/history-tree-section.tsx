@@ -20,11 +20,7 @@ import {
   SingleChoiceField,
   TextField,
 } from "@/components/shared/fields"
-import {
-  ClientAnswerLine,
-  FieldClientAnswer,
-} from "@/components/client-background/client-answer-line"
-import { clientAnswerText } from "@/lib/client-background/client-answer-colour"
+import { PersonHistoryProvider } from "@/components/client-background/person-history"
 import { NewPersonDraftForm } from "@/components/client-background/new-person-draft-form"
 import {
   RelationshipPanelShell,
@@ -44,7 +40,6 @@ import {
 } from "@/components/client-background/tree-add-control"
 import {
   TreeBranch,
-  TreeInlineSelect,
   treeEventTagClassName,
   treeLayer1ClassName,
   treeLayer2MetaClassName,
@@ -61,7 +56,7 @@ import {
   SidePanelInfoFooter,
 } from "@/components/client-background/panel-info-view"
 import { SidePanel, SidePanelFooter } from "@/components/shared/side-panel"
-import { CardGroup, SectionCard, SectionCards } from "@/components/shared/section-card"
+import { CardGroup } from "@/components/shared/section-card"
 import {
   eventInfoGroups,
   issueInfoGroups,
@@ -75,15 +70,18 @@ import { resolveFormContext } from "@/lib/client-background/form-context"
 import { resolveHistoryIssues } from "@/lib/client-background/history-issues"
 import {
   buildHistoryTree,
+  FAMILY_ORDER,
+  gatherHistory,
+  HEALTH_ORDER,
+  historyByPerson,
   historyVisualLayer,
+  type HistoryCategory,
   type HistoryTreeNode,
+  type PeopleHistory,
 } from "@/lib/client-background/history-tree"
 import { historyTreeAddChoices } from "@/lib/client-background/tree-add"
 import { isConditionEvent } from "@/lib/client-background/history-links"
-import type {
-  ScreeningAnswer,
-  ScreeningAnswers,
-} from "@/lib/client-background/interview-history"
+import type { ScreeningAnswers } from "@/lib/client-background/interview-history"
 import {
   HISTORY_QUESTIONS,
   type HistoryQuestionKey,
@@ -124,7 +122,6 @@ type Selection =
     }
   | { kind: "step"; parentId: string }
 
-type Presentation = "cards" | "interview"
 
 export function HistoryTreeSection({
   clientId,
@@ -137,22 +134,15 @@ export function HistoryTreeSection({
   professionals,
   issues: storedIssues,
   readOnly = false,
-  presentation = "cards",
-  onScreeningChange,
   onEventsChange,
   onIssuesChange,
-  medicationClient,
-  historyClient,
-  /** When set, render only that group's tree (no section card chrome). */
-  groupFilter,
-  /** Hide Yes/No/Not asked radios; item rows own those answers in the interview shell. */
-  hideScreeningControls = false,
+  about,
+  place,
   /** Interview: the category's question answer, shown under its heading. */
   renderHeadingAnswer,
   /** Interview: ⊕ under a category heading was used (answers that question Yes). */
   onHeadingAdd,
-  /** Where the tree is drawn: its own card, inside a folding card, or grouped with another tree. */
-  treePlace = "card",
+  relatives,
 }: {
   clientId: string
   /** First name (or display name) for context strip "About: Tom (client)". */
@@ -165,30 +155,19 @@ export function HistoryTreeSection({
   professionals: ProfessionalOption[]
   issues?: HistoryIssue[]
   readOnly?: boolean
-  presentation?: Presentation
-  sectionOpen?: Record<string, boolean>
-  onToggleSection?: (title: string) => void
-  sectionNeeds?: Record<string, number>
-  onScreeningChange?: (
-    key: HistoryQuestionKey,
-    answer: ScreeningAnswer | "",
-  ) => void
   onEventsChange?: (events: EventRecord[]) => void
   onIssuesChange?: (issues: HistoryIssue[]) => void
-  medicationClient?: {
-    everAdmitted?: { label: string }
-    previousTherapy?: { label: string }
-    everMedication?: { label: string }
-    currentlyTaking?: { label: string }
-  }
-  historyClient?: Partial<
-    Record<HistoryQuestionKey, { label: string; apply: ScreeningAnswer }>
-  >
-  groupFilter?: "client" | "significant_other"
-  hideScreeningControls?: boolean
+  /** Whose history this is. */
+  about: "self" | "significant_other"
+  /**
+   * `interview`: every category under its own heading, with its answer. `record`: Background,
+   * where empty categories are two short lines and a relative's history is under that person.
+   */
+  place: "interview" | "record"
   renderHeadingAnswer?: (key: HistoryQuestionKey) => ReactNode
   onHeadingAdd?: (key: HistoryQuestionKey) => void
-  treePlace?: "card" | "inside" | "grouped"
+  /** Background only: the two trees the relatives are drawn in, and who has a line in them. */
+  relatives?: { drawn: ReadonlySet<string>; trees: ReactNode }
 }) {
   const [localEvents, setLocalEvents] = useState<EventRecord[] | null>(null)
   // The local copy only stands while the issues prop is the one it was made from: the
@@ -222,14 +201,15 @@ export function HistoryTreeSection({
     shown,
     localIssues?.basis === incomingIssues ? localIssues.issues : storedIssues,
   )
-  const tree = buildHistoryTree({
+  const treeInput = {
     events: shown,
     relationships: people,
     dateOfBirth,
     screening,
     professionals,
     issues,
-  })
+  }
+  const tree = buildHistoryTree(treeInput)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [mode, setMode] = useState<"view" | "edit">("view")
   const [draft, setDraft] = useState<EventRecord | null>(null)
@@ -301,10 +281,11 @@ export function HistoryTreeSection({
   function startNewIssue(
     about: "self" | "significant_other",
     category: ConditionEventType,
+    personId: string | null = null,
   ) {
     setSelection({ kind: "new_issue", about, category })
-    setIssueDraft(blankIssueDraft(category, about))
-    setDraft(blankEpisodeForIssue(category, about))
+    setIssueDraft({ ...blankIssueDraft(category, about), relationshipRecordId: personId })
+    setDraft({ ...blankEpisodeForIssue(category, about), relationshipRecordId: personId })
     setMode("edit")
     setIsNew(true)
     setError(null)
@@ -315,6 +296,8 @@ export function HistoryTreeSection({
     issueId?: string
     parentEventId?: string
     category?: EventType
+    /** A relative's ⊕ already says who it is about. */
+    personId?: string | null
     /** Pre-select from ⊕ Episode / Treatment / Other event. */
     initialKind?: SmartEventKind
   }) {
@@ -355,7 +338,10 @@ export function HistoryTreeSection({
       eventRecordId: "",
       about,
       relationshipRecordId:
-        issue?.relationshipRecordId ?? parent?.relationshipRecordId ?? null,
+        issue?.relationshipRecordId ??
+        parent?.relationshipRecordId ??
+        options.personId ??
+        null,
       aboutOther: issue?.aboutOther ?? parent?.aboutOther ?? "",
       conditionGroupId: options.issueId ?? parent?.conditionGroupId ?? null,
       parentEventId: options.parentEventId ?? null,
@@ -364,6 +350,17 @@ export function HistoryTreeSection({
     setMode("edit")
     setIsNew(true)
     setError(null)
+  }
+
+  /** A new entry in one category, and about one relative when their own ⊕ was used. */
+  function startCategory(key: HistoryQuestionKey, personId: string | null = null) {
+    const { eventType, about: whose } = HISTORY_QUESTIONS[key]
+    if (!eventType) return
+    if ((CONDITION_EVENT_TYPES as readonly string[]).includes(eventType)) {
+      startNewIssue(whose, eventType as ConditionEventType, personId)
+    } else {
+      startNewEvent({ about: whose, category: eventType, personId })
+    }
   }
 
   function startStep(parent: EventRecord) {
@@ -631,25 +628,9 @@ export function HistoryTreeSection({
         },
     onAddCategory: readOnly
       ? undefined
-      : (about: "self" | "significant_other", eventType: EventType) => {
-          if (
-            (CONDITION_EVENT_TYPES as readonly string[]).includes(eventType)
-          ) {
-            startNewIssue(about, eventType as ConditionEventType)
-            return
-          }
-          startNewEvent({ about, category: eventType })
-        },
-    onScreeningChange:
-      presentation === "interview" ? onScreeningChange : undefined,
-    hideScreeningControls:
-      presentation === "interview" ? hideScreeningControls : false,
-    applyScreeningFilter: presentation === "interview",
-    screening,
-    historyClient: presentation === "interview" ? historyClient : undefined,
-    renderHeadingAnswer:
-      presentation === "interview" ? renderHeadingAnswer : undefined,
-    onHeadingAdd: presentation === "interview" ? onHeadingAdd : undefined,
+      : (key: HistoryQuestionKey) => startCategory(key),
+    renderHeadingAnswer: place === "interview" ? renderHeadingAnswer : undefined,
+    onHeadingAdd: place === "interview" ? onHeadingAdd : undefined,
     selectedId,
     readOnly,
   }
@@ -723,89 +704,26 @@ export function HistoryTreeSection({
       />
     ) : undefined
 
-  const clientBody = (
-    <>
-      {medicationClient && (!groupFilter || groupFilter === "client") ? (
-        <div className="mb-4 space-y-1">
-          {medicationClient.everAdmitted ? (
-            <ClientAnswerLine
-              state="info"
-              text={clientAnswerText(
-                `Ever admitted: ${medicationClient.everAdmitted.label}`,
-              )}
-            />
-          ) : null}
-          {medicationClient.previousTherapy ? (
-            <ClientAnswerLine
-              state="info"
-              text={clientAnswerText(
-                `Previous therapy: ${medicationClient.previousTherapy.label}`,
-              )}
-            />
-          ) : null}
-          {medicationClient.everMedication ? (
-            <ClientAnswerLine
-              state="info"
-              text={clientAnswerText(
-                `Ever taken medication: ${medicationClient.everMedication.label}`,
-              )}
-            />
-          ) : null}
-          {medicationClient.currentlyTaking ? (
-            <ClientAnswerLine
-              state="info"
-              text={clientAnswerText(
-                `Currently taking: ${medicationClient.currentlyTaking.label}`,
-              )}
-            />
-          ) : null}
-        </div>
-      ) : null}
-      <SectionBody nodes={tree.client.children} about="self" {...treeProps} />
-    </>
-  )
-  const familyBody = (
-    <SectionBody
-      nodes={tree.family.children}
-      about="significant_other"
-      {...treeProps}
-    />
-  )
+  const nodes = about === "self" ? tree.client.children : tree.family.children
+  const body =
+    place === "interview" ? (
+      <SectionBody nodes={nodes} about={about} {...treeProps} />
+    ) : about === "self" ? (
+      <RecordBody nodes={nodes} about={about} {...treeProps} />
+    ) : (
+      <FamilyBody
+        nodes={nodes}
+        about={about}
+        history={historyByPerson(treeInput, relatives?.drawn ?? new Set())}
+        trees={relatives?.trees}
+        onAddFor={readOnly ? undefined : startCategory}
+        {...treeProps}
+      />
+    )
 
   return (
     <div className="space-y-4">
-      {groupFilter === "client" ? (
-        clientBody
-      ) : groupFilter === "significant_other" ? (
-        familyBody
-      ) : treePlace === "grouped" ? (
-        <>
-          <CardGroup title={tree.client.title}>{clientBody}</CardGroup>
-          <CardGroup title={tree.family.title}>{familyBody}</CardGroup>
-        </>
-      ) : treePlace === "inside" || presentation === "interview" ? (
-        <>
-          {clientBody}
-          {familyBody}
-        </>
-      ) : (
-        <SectionCards>
-          <TreeCard title={tree.client.title}>
-            <SectionBody
-              nodes={tree.client.children}
-              about="self"
-              {...treeProps}
-            />
-          </TreeCard>
-          <TreeCard title={tree.family.title}>
-            <SectionBody
-              nodes={tree.family.children}
-              about="significant_other"
-              {...treeProps}
-            />
-          </TreeCard>
-        </SectionCards>
-      )}
+      {body}
       {ready && selection && (draft || issueDraft)
         ? createPortal(
             <SidePanel
@@ -1103,10 +1021,6 @@ function dated(
   return [when, age != null ? `age ${age}` : ""].filter(Boolean).join(" · ")
 }
 
-function TreeCard({ title, children }: { title: string; children: ReactNode }) {
-  return <SectionCard title={title}>{children}</SectionCard>
-}
-
 type SectionBodyProps = {
   nodes: HistoryTreeNode[]
   about: "self" | "significant_other"
@@ -1120,34 +1034,126 @@ type SectionBodyProps = {
     parentEventId: string,
     about: "self" | "significant_other",
   ) => void
-  onAddCategory?: (
-    about: "self" | "significant_other",
-    eventType: EventType,
-  ) => void
-  onScreeningChange?: (
-    key: HistoryQuestionKey,
-    answer: ScreeningAnswer | "",
-  ) => void
-  hideScreeningControls?: boolean
-  applyScreeningFilter?: boolean
-  screening: ScreeningAnswers
-  historyClient?: Partial<
-    Record<HistoryQuestionKey, { label: string; apply: ScreeningAnswer }>
-  >
+  onAddCategory?: (key: HistoryQuestionKey) => void
   renderHeadingAnswer?: (key: HistoryQuestionKey) => ReactNode
   onHeadingAdd?: (key: HistoryQuestionKey) => void
   selectedId: string | null
   readOnly?: boolean
 }
 
-function SectionBody({ nodes, about, ...rest }: SectionBodyProps) {
+function SectionBody({ nodes, ...rest }: SectionBodyProps) {
   return (
     <div className="space-y-6">
       {nodes.map((node) =>
         node.kind === "section" ? (
-          <CategoryBlock key={node.title} node={node} about={about} {...rest} />
+          <CategoryBlock key={node.title} node={node} {...rest} />
         ) : null,
       )}
+    </div>
+  )
+}
+
+/** Background, the client's own history: what there is, then two short lines (IV-10). */
+function RecordBody({ nodes, ...rest }: SectionBodyProps) {
+  const { shown, none, toAsk } = gatherHistory(nodes, HEALTH_ORDER)
+  return (
+    <div className="space-y-4">
+      {shown.length > 0 ? <SectionBody nodes={shown} {...rest} /> : null}
+      <GatheredLines none={none} toAsk={toAsk} onAdd={rest.onAddCategory} />
+    </div>
+  )
+}
+
+const FAMILY_CHOICES = FAMILY_ORDER.map((key) => ({ id: key, label: titleWords(HISTORY_QUESTIONS[key].label) }))
+
+/** Background, the family: each relative's history under that person in the trees (IV-10). */
+function FamilyBody({
+  nodes,
+  history,
+  trees,
+  onAddFor,
+  ...rest
+}: SectionBodyProps & {
+  history: PeopleHistory
+  trees: ReactNode
+  onAddFor?: (key: HistoryQuestionKey, personId?: string) => void
+}) {
+  const { none, toAsk } = gatherHistory(nodes, FAMILY_ORDER)
+  const list = (items: HistoryTreeNode[], underPerson: boolean) => (
+    <ConnectedList
+      nodes={items}
+      about={rest.about}
+      itemLayer={2}
+      underPerson={underPerson}
+      onOpen={rest.onOpen}
+      onAddEvent={rest.onAddEvent}
+      onAddNestedEvent={rest.onAddNestedEvent}
+      selectedId={rest.selectedId}
+      readOnly={rest.readOnly}
+    />
+  )
+  return (
+    <PersonHistoryProvider
+      value={{
+        linesOf: (personId) => {
+          const items = history.byPerson.get(personId)
+          return items ? list(items, true) : null
+        },
+        choices: onAddFor ? FAMILY_CHOICES : null,
+        add: (personId, choiceId) => onAddFor?.(choiceId as HistoryQuestionKey, personId),
+      }}
+    >
+      {trees}
+      <CardGroup>
+        <div className="flex items-center gap-2">
+          <h3 className={cn(treeLayer1ClassName, "min-w-0 flex-1")}>{titleWords("History of other relatives")}</h3>
+          {onAddFor ? (
+            <TreeAddControl
+              choices={FAMILY_CHOICES}
+              aria-label="Add history of another relative"
+              onSelect={(choiceId) => onAddFor(choiceId as HistoryQuestionKey)}
+            />
+          ) : null}
+        </div>
+        {history.others.length > 0 ? list(history.others, false) : null}
+        <GatheredLines none={none} toAsk={toAsk} />
+      </CardGroup>
+    </PersonHistoryProvider>
+  )
+}
+
+/** "None" and "Still to ask", each on one line, so a gap never looks like a "no" (IV-10). */
+function GatheredLines({
+  none,
+  toAsk,
+  onAdd,
+}: {
+  none: HistoryCategory[]
+  toAsk: HistoryCategory[]
+  onAdd?: (key: HistoryQuestionKey) => void
+}) {
+  const lines = [
+    { label: "None", items: none },
+    { label: "Still to ask", items: toAsk },
+  ].filter((line) => line.items.length > 0)
+  if (lines.length === 0) return null
+  return (
+    <div className="space-y-1">
+      {lines.map(({ label, items }) => (
+        <div key={label} className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+            <strong className="font-medium text-foreground">{label}:</strong>{" "}
+            {items.map((item) => item.title).join(", ")}
+          </p>
+          {onAdd ? (
+            <TreeAddControl
+              choices={items.map((item) => ({ id: item.key, label: titleWords(item.title) }))}
+              aria-label={`Add, from ${label}`}
+              onSelect={(choiceId) => onAdd(choiceId as HistoryQuestionKey)}
+            />
+          ) : null}
+        </div>
+      ))}
     </div>
   )
 }
@@ -1159,52 +1165,24 @@ function CategoryBlock({
   onAddEvent,
   onAddNestedEvent,
   onAddCategory,
-  onScreeningChange,
-  hideScreeningControls = false,
-  applyScreeningFilter = false,
-  screening,
-  historyClient,
   renderHeadingAnswer,
   onHeadingAdd,
   selectedId,
   readOnly,
 }: {
   node: Extract<HistoryTreeNode, { kind: "section" }>
-  about: "self" | "significant_other"
-} & Omit<SectionBodyProps, "nodes" | "about">) {
+} & Omit<SectionBodyProps, "nodes">) {
   const key = node.screeningKey as HistoryQuestionKey | undefined
   const question = key ? HISTORY_QUESTIONS[key] : undefined
-  const locked =
-    Boolean(key) &&
-    node.children.some((child) => child.kind === "band" || child.kind === "row")
-  const shown: ScreeningAnswer | "" = locked
-    ? "yes"
-    : key
-      ? (screening[key] ?? "")
-      : ""
-  const suggestion = key ? historyClient?.[key] : undefined
   const headingAnswer =
     key && renderHeadingAnswer ? renderHeadingAnswer(key) : null
-  const filterByScreening = applyScreeningFilter || Boolean(onScreeningChange)
   // With the answer under the heading, "None" / "Not asked" notes would repeat it.
   const treeChildren = headingAnswer
     ? node.children.filter((child) => child.kind !== "note")
-    : filterByScreening && shown !== "yes" && shown !== ""
-      ? node.children.filter((child) => child.kind === "note")
-      : filterByScreening && shown === "yes"
-        ? node.children.filter((child) => child.kind !== "note")
-        : node.children
-  const eventType = question?.eventType
-  const showScreeningSelect = Boolean(
-    onScreeningChange && key && !hideScreeningControls,
-  )
-  const categoryMode = question?.mode === "event" ? "event" : "condition"
+    : node.children
   const headingAdd =
-    !readOnly &&
-    onAddCategory &&
-    eventType &&
-    (shown === "yes" || !onScreeningChange)
-      ? historyTreeAddChoices({ type: "heading", mode: categoryMode })
+    !readOnly && onAddCategory && question?.eventType
+      ? historyTreeAddChoices({ type: "heading", mode: question.mode })
       : null
 
   return (
@@ -1216,52 +1194,18 @@ function CategoryBlock({
         <h3 className={cn(treeLayer1ClassName, "min-w-0 flex-1")}>
           {titleWords(node.title)}
         </h3>
-        {showScreeningSelect ? (
-          <TreeInlineSelect
-            id={`history_${key}`}
-            aria-label={node.title}
-            value={shown}
-            disabled={locked}
-            onChange={(next) => {
-              if (locked) return
-              void onScreeningChange!(
-                key!,
-                next === "yes" || next === "no" || next === "not_asked"
-                  ? next
-                  : "",
-              )
-            }}
-          >
-            <option value="">Select…</option>
-            <option value="yes">Yes</option>
-            <option value="no">No</option>
-            <option value="not_asked">Not asked</option>
-          </TreeInlineSelect>
-        ) : null}
-        {headingAdd && eventType ? (
+        {headingAdd && key ? (
           <TreeAddControl
             choices={headingAdd}
             aria-label={`Add under ${node.title}`}
             onSelect={() => {
-              onAddCategory!(about, eventType)
-              if (key) onHeadingAdd?.(key)
+              onAddCategory!(key)
+              onHeadingAdd?.(key)
             }}
           />
         ) : null}
       </div>
       {headingAnswer}
-      {suggestion && onScreeningChange && !hideScreeningControls ? (
-        <FieldClientAnswer
-          label={suggestion.label}
-          matches={shown === suggestion.apply}
-          recordedEmpty={!shown}
-          onUse={
-            locked
-              ? undefined
-              : () => void onScreeningChange(key!, suggestion.apply)
-          }
-        />
-      ) : null}
       {treeChildren.length > 0 ? (
         <ConnectedList
           nodes={treeChildren}
@@ -1282,6 +1226,7 @@ function ConnectedList({
   nodes,
   about,
   itemLayer,
+  underPerson = false,
   onOpen,
   onAddEvent,
   onAddNestedEvent,
@@ -1292,6 +1237,8 @@ function ConnectedList({
   about: "self" | "significant_other"
   /** Visual layer for bands/rows in this list (2 under a category, 3 under an item). */
   itemLayer: 2 | 3 | 4
+  /** Under a relative in a tree: the small type of the deepest level, one step further in. */
+  underPerson?: boolean
   onOpen: (id: string) => void
   onAddEvent?: (
     issueId: string,
@@ -1306,7 +1253,7 @@ function ConnectedList({
   readOnly?: boolean
 }) {
   return (
-    <ul className="space-y-0.5">
+    <ul className={cn("space-y-0.5", underPerson && "ml-5")}>
       {nodes.map((node, index) => {
         const isLast = index === nodes.length - 1
         if (node.kind === "note") {
@@ -1336,7 +1283,7 @@ function ConnectedList({
               isLast={isLast}
             >
               <TreeLineRow
-                layer={2}
+                layer={underPerson ? 4 : 2}
                 selected={selected}
                 onOpen={() => onOpen(node.id)}
                 addChoices={issueAdd}
@@ -1353,7 +1300,7 @@ function ConnectedList({
               >
                 <span
                   className={cn(
-                    treeLayer2TitleClassName,
+                    underPerson ? treeLayer4TitleClassName : treeLayer2TitleClassName,
                     treeSelectedTitleClassName(selected),
                   )}
                 >
@@ -1381,7 +1328,8 @@ function ConnectedList({
                 <ConnectedList
                   nodes={node.children}
                   about={about}
-                  itemLayer={3}
+                  itemLayer={underPerson ? 4 : 3}
+                  underPerson={underPerson}
                   onOpen={onOpen}
                   onAddEvent={onAddEvent}
                   onAddNestedEvent={onAddNestedEvent}
@@ -1398,7 +1346,7 @@ function ConnectedList({
             parentLayer: itemLayer === 2 ? 1 : 2,
             tag: node.tag,
           })
-          const visualLayer: 2 | 3 | 4 = isStep
+          const visualLayer: 2 | 3 | 4 = isStep || underPerson
             ? 4
             : itemLayer === 2
               ? 2
@@ -1490,6 +1438,7 @@ function ConnectedList({
                   nodes={rowChildren}
                   about={about}
                   itemLayer={visualLayer === 2 ? 3 : 4}
+                  underPerson={underPerson}
                   onOpen={onOpen}
                   onAddEvent={onAddEvent}
                   onAddNestedEvent={onAddNestedEvent}

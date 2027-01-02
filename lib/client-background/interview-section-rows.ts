@@ -31,6 +31,7 @@ import {
   type Demographics,
   type MedicationSupervisionRecord,
   type RelationshipRecord,
+  emptyMedicationSupervision,
 } from "@/lib/client-background/types"
 import { formatCommunicationPreferenceLines } from "@/lib/clients/communication-summary"
 import { formatAustralianPhone } from "@/lib/format/phone"
@@ -285,7 +286,7 @@ function makeRow(input: {
   return {
     id: input.id,
     label: input.label,
-    stillToAskLabel: input.stillToAskLabel ?? input.label.toLowerCase(),
+    stillToAskLabel: input.stillToAskLabel ?? input.label.charAt(0).toLowerCase() + input.label.slice(1),
     recordedValue: input.recordedValue,
     client: input.client,
     fieldKey: input.fieldKey,
@@ -306,7 +307,7 @@ function yesNoText(flag: boolean | null, detail?: string): string | null {
 }
 
 export type BuildInterviewSections1To10Input = {
-  contact: ContactDetailsClient
+  contact: Omit<ContactDetailsClient, "notes">
   clientDisplayName: string
   ageLabel: string
   claims: readonly InterviewClaimFactInput[]
@@ -319,6 +320,42 @@ export type BuildInterviewSections1To10Input = {
   selfReport: BackgroundSelfReportV2 | null
   suggestions: ClientBackgroundSuggestions | null
   decisions: Readonly<Record<string, ClientFieldDecision>>
+}
+
+/** Background's Life now: sections 5 to 10 as recorded, with no client lines (IV-10). */
+export function buildLifeNowRows(
+  input: Pick<BuildInterviewSections1To10Input, "demographics" | "relationships">
+): Record<number, PartitionedSectionRows> {
+  return buildInterviewSections1To10({
+    ...input,
+    contact: NO_CONTACT,
+    clientDisplayName: "",
+    ageLabel: "",
+    claims: [],
+    emergencyContactCount: 0,
+    medicalContactCount: 0,
+    medication: emptyMedicationSupervision(),
+    professionals: [],
+    selfReport: null,
+    suggestions: null,
+    decisions: {},
+  })
+}
+
+const NO_CONTACT: BuildInterviewSections1To10Input["contact"] = {
+  firstName: "",
+  preferredName: null,
+  lastName: "",
+  dateOfBirth: null,
+  email: null,
+  phone: null,
+  address: null,
+  commsOptOut: false,
+  reminderOptOut: false,
+  preSessionOptOut: false,
+  postSessionOptOut: false,
+  adminCommsOptOut: false,
+  onlineBookingPermitted: false,
 }
 
 /** Build partitioned rows + counts for each of sections 1–10. */

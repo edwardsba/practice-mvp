@@ -64,10 +64,11 @@ const oldStart = MOVED_FORMS.find(([from]) => from.endsWith("/assessments/start"
 assert.ok(readAddAssessment(query(oldStart)), "the old Start assessment page opens it")
 
 // --- old addresses ---
-assert.equal(MOVED_FORMS.length, 22)
-assert.equal(new Set(MOVED_FORMS.map(([from]) => from)).size, 22)
+assert.equal(MOVED_FORMS.length, 23)
+assert.equal(new Set(MOVED_FORMS.map(([from]) => from)).size, 23)
 for (const [from, to] of MOVED_FORMS) {
-  if (from.includes("emergency-contacts") || from.endsWith("/assessments/start")) continue
+  // Client details holds its own forms (PG-14).
+  if (to === "/clients/:id" || from.endsWith("/assessments/start")) continue
   const opened = readPanel(query(to))
   assert.ok(opened, `${from} opens a panel`)
   assert.equal(opened.mode, from.endsWith("/new") ? "add" : "edit", from)

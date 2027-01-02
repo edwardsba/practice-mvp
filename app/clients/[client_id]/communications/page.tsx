@@ -1,3 +1,4 @@
+import { CONTACT_DETAILS_COLUMNS } from "@/lib/clients/contact-columns"
 import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
@@ -25,18 +26,7 @@ export default async function ClientCommunicationsPage({
   const context = await requirePractitionerContext()
 
   const [client] = await db
-    .select({
-      firstName: clients.firstName,
-      lastName: clients.lastName,
-      preferredName: clients.preferredName,
-      email: clients.email,
-      commsOptOut: clients.commsOptOut,
-      reminderOptOut: clients.reminderOptOut,
-      preSessionOptOut: clients.preSessionOptOut,
-      postSessionOptOut: clients.postSessionOptOut,
-      adminCommsOptOut: clients.adminCommsOptOut,
-      onlineBookingPermitted: clients.onlineBookingPermitted,
-    })
+    .select(CONTACT_DETAILS_COLUMNS)
     .from(clients)
     .where(
       and(
@@ -70,15 +60,6 @@ export default async function ClientCommunicationsPage({
   })
   const { templateVariables: questionnaireTemplateVariables, ...sendSetup } = send
   const clientName = `${clientNameOnScreen({ firstName: client.firstName, preferredName: client.preferredName, lastName: client.lastName })}`
-  const preferences = {
-    commsOptOut: client.commsOptOut,
-    reminderOptOut: client.reminderOptOut,
-    preSessionOptOut: client.preSessionOptOut,
-    postSessionOptOut: client.postSessionOptOut,
-    adminCommsOptOut: client.adminCommsOptOut,
-    onlineBookingPermitted: client.onlineBookingPermitted,
-  }
-
   return (
     <AppShell>
       <PageBody page="/clients/[client_id]/communications">
@@ -91,7 +72,7 @@ export default async function ClientCommunicationsPage({
           templateVariables={questionnaireTemplateVariables}
           defaultAssessments={sendSetup.defaultAssessments}
           first={first}
-          preferences={preferences}
+          preferences={client}
         />
       </PageBody>
     </AppShell>

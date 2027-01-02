@@ -20,7 +20,6 @@ export type EmergencyContactFormState = {
 
 function refresh(clientId: string) {
   revalidatePath(`/clients/${clientId}`)
-  revalidatePath(`/clients/${clientId}/edit`)
   revalidatePath(`/clients/${clientId}/background`)
   revalidatePath(`/clients/${clientId}/background/interview`)
 }

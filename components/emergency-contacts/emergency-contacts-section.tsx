@@ -12,8 +12,8 @@ import type { EmergencyContactRow } from "@/lib/crisis-plans/types"
 import { emptyList } from "@/lib/ui/message-words"
 
 /**
- * A client's emergency contacts, to read and change: the same on Background, in the
- * interview and on Edit client (DP-6). Tapping a person opens their own form.
+ * A client's emergency contacts, to read and change: the same in the
+ * interview and on Client details (DP-6). Tapping a person opens their own form.
  */
 export function EmergencyContactsSection({
   clientId,

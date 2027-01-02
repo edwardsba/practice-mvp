@@ -27,6 +27,7 @@ const emptyContact: ContactDetailsClient = {
   email: null,
   phone: null,
   address: null,
+  notes: null,
   commsOptOut: false,
   reminderOptOut: false,
   preSessionOptOut: false,

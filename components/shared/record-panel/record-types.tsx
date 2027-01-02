@@ -309,7 +309,7 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
     ),
     remove: { kind: "appointment", action: deleteAppointment },
   }),
-  // An existing client is edited on their own page of cards.
+  // An existing client is edited from Client details.
   client: entry({
     addOnly: true,
     load: getClientRecordDetails,
@@ -325,9 +325,7 @@ export const RECORD_TYPES: Record<RecordTypeId, RecordTypeEntry> = {
         onSaved={onSaved}
       />
     ),
-    renderDetails: ({ clientId, contact, identity }) => (
-      <ClientRecordDetails clientId={clientId} contact={contact} identity={identity} />
-    ),
+    renderDetails: ({ clientId, contact }) => <ClientRecordDetails clientId={clientId} contact={contact} />,
   }),
   claim: entry({
     load: loadClaim,

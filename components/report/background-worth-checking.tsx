@@ -1,6 +1,7 @@
 import { Link } from "@/components/shared/page-link"
 
 import { Notice } from "@/components/shared/messages"
+import { backgroundCheckHref } from "@/lib/client-background/background-parts"
 import type { BackgroundCheck } from "@/lib/client-background/checks"
 import type {
   BackgroundReportOmission,
@@ -10,8 +11,7 @@ import { panelHref } from "@/lib/navigation/panel-url"
 
 function hrefFor(clientId: string, target: BackgroundCheck["target"] | BackgroundReportOmissionTarget): string {
   if (target === "practitioner") return panelHref("/practitioner", "edit-practitioner")
-  if (target === "interview") return `/clients/${clientId}/background/interview`
-  return `/clients/${clientId}/background#check-${target}`
+  return backgroundCheckHref(clientId, target)
 }
 
 export function BackgroundWorthChecking({

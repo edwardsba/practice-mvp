@@ -1,40 +1,18 @@
 "use client"
 
-import { useMemo, useState, type ReactNode } from "react"
-import { createPortal } from "react-dom"
-
-import { usePageMove } from "@/components/shared/leaving"
-import {
-  DisabilityPanel,
-  EducationPanel,
-  GenderSexualityPanel,
-  LivingSituationPanel,
-  OccupationFinancePanel,
-} from "@/components/client-background/demographics-section-panels"
+import { useState, type ReactNode } from "react"
 import { HistoryTreeSection } from "@/components/client-background/history-tree-section"
-import {
-  InterviewMedicareEditor,
-} from "@/components/client-background/interview-item-editors"
 import {
   StillToAskButton,
 } from "@/components/client-background/interview-section-row"
 import { InterviewSectionRowsList } from "@/components/client-background/interview-section-rows-list"
-import {
-  MedicalSupervisionPanel,
-  MedicationSupervisionRow,
-} from "@/components/client-background/medical-supervision-panel"
+import { MedicationSupervisionRow } from "@/components/client-background/medical-supervision-panel"
 import { CaregiversSection } from "@/components/client-background/caregivers-section"
 import { IntakeLinkLines } from "@/components/client-background/intake-link-lines"
 import { DetailStack } from "@/components/shared/details"
-import { RecordPanel } from "@/components/shared/record-panel/record-panel"
 import { EmergencyContactsSection } from "@/components/emergency-contacts/emergency-contacts-section"
 import { TreatingProfessionalsSection } from "@/components/medical-contacts/treating-professionals-section"
-import {
-  CurrentStressorsSection,
-  type LatestStressorsSummary,
-} from "@/components/client-background/current-stressors-section"
-import { PersonalDetailsPanel } from "@/components/client-background/personal-details-panel"
-import { RelationshipTreeSection } from "@/components/client-background/relationship-tree-section"
+import { BackgroundEditors, type BackgroundEditorKey } from "@/components/client-background/background-editors"
 import { intakeLinkWaitingCount } from "@/lib/client-background/intake-link-items"
 import type { ContactDetailsClient } from "@/components/clients/contact-details-form"
 import type { TreatingProfessional } from "@/lib/medical-contacts/treating-professionals"
@@ -42,10 +20,6 @@ import { FoldingCard, SectionCards } from "@/components/shared/section-card"
 import type { StressorsCategoryKey } from "@/lib/assessments/definitions/stressors"
 import type { ClientBackgroundSuggestions } from "@/lib/background-questionnaire/to-client-background"
 import type { BackgroundSelfReportV2 } from "@/lib/background-questionnaire/types"
-import {
-  foldedSectionSummary,
-  type BackgroundViewMode,
-} from "@/lib/client-background/background-page-model"
 import {
   findSectionStatus,
   INTERVIEW_PARTS,
@@ -63,10 +37,7 @@ import {
   isStressorsCategoryKey,
   type InterviewStressorsSectionModel,
 } from "@/lib/client-background/interview-stressors"
-import {
-  pickMedicareClaim,
-  type InterviewClaimFactInput,
-} from "@/lib/client-background/interview-section-1-4-facts"
+import type { InterviewClaimFactInput } from "@/lib/client-background/interview-section-1-4-facts"
 import type { PartitionedSectionRows } from "@/lib/client-background/interview-section-rows"
 import type { ProfessionalOption } from "@/lib/client-background/professionals"
 import type {
@@ -84,31 +55,32 @@ import type { SectionStatus } from "@/lib/section-status"
 import { useSectionHighlight } from "@/lib/ui/use-section-highlight"
 import { GroupHeading } from "@/components/shared/section-card/headings"
 
-/** Side-panel section forms and list editors for sections 1–10. */
-export type BackgroundEditorKey =
-  | "personal_contact"
-  | "personal_ethnicity"
-  | "medicare"
-  | "funding"
-  | "medication"
-  | "gender_sexuality"
-  | "disability"
-  | "education"
-  | "occupation"
-  | "living"
+/** Where each form's answers sit in the interview. */
+const SECTION_OF_EDITOR: Record<BackgroundEditorKey, string> = {
+  contact: "section-1",
+  medicare: "section-2",
+  funding: "section-2",
+  medication: "section-4-medication",
+  gender_sexuality: "section-5",
+  ethnicity: "section-6",
+  disability: "section-7",
+  education: "section-8",
+  occupation: "section-9",
+  living: "section-10",
+}
 
 const TREE_SECTIONS = new Set([11, 12, 13, 14])
 
 function editorForSection(sectionNumber: number): BackgroundEditorKey | null {
   switch (sectionNumber) {
     case 1:
-      return "personal_contact"
+      return "contact"
     case 2:
       return "funding"
     case 5:
       return "gender_sexuality"
     case 6:
-      return "personal_ethnicity"
+      return "ethnicity"
     case 7:
       return "disability"
     case 8:
@@ -123,14 +95,10 @@ function editorForSection(sectionNumber: number): BackgroundEditorKey | null {
 }
 
 /**
- * Shared 14-section view in 3 parts used by BOTH the Background interview (`mode="interview"`)
- * and the Client Background page (`mode="record"`) (IV-2, IV-10, FM-12).
- *
- * In "record" mode: no client lines, no counts pill, no Confirm footer; sections are
- * foldable cards closed by default with a short summary when folded.
+ * The Background interview: its 15 sections in their own order, with the client's own answers
+ * beside the record (IV-1, IV-2). The Background page is `BackgroundRecordView` (IV-10).
  */
 export function BackgroundSectionsView({
-  mode,
   clientId,
   practiceId,
   clientFirstName,
@@ -153,7 +121,6 @@ export function BackgroundSectionsView({
   sections1To10,
   sectionOpen,
   onToggleSection,
-  latestStressors = null,
   onContactSaved,
   onDemographicsSaved,
   onMedicationSaved,
@@ -162,7 +129,6 @@ export function BackgroundSectionsView({
   onBlockAnswersChange,
   onEventsChange,
   onIssuesChange,
-  // Interview-only props (unused in record mode)
   sectionStatuses,
   selfReport = null,
   suggestions = null,
@@ -178,7 +144,6 @@ export function BackgroundSectionsView({
   onHistoryHeadingAdd,
   intakeLinkItems = [],
 }: {
-  mode: BackgroundViewMode
   clientId: string
   practiceId: string
   clientFirstName: string
@@ -201,11 +166,7 @@ export function BackgroundSectionsView({
   sections1To10: Record<number, PartitionedSectionRows>
   sectionOpen: Readonly<Record<string, boolean>>
   onToggleSection: (sectionNumber: number) => void
-  latestStressors?: LatestStressorsSummary | null
-  onContactSaved?: (
-    contact: ContactDetailsClient,
-    identity: Demographics["identity"],
-  ) => void
+  onContactSaved?: (contact: ContactDetailsClient) => void
   onDemographicsSaved?: (patch: Partial<Demographics>) => void
   onMedicationSaved?: (medication: MedicationSupervisionRecord) => void
   onRelationshipsChange?: (next: RelationshipRecord[]) => void
@@ -229,13 +190,12 @@ export function BackgroundSectionsView({
     categoryKey: StressorsCategoryKey,
     value: "yes" | "no",
   ) => void
-  renderInterviewSection11?: () => ReactNode
+  renderInterviewSection11: () => ReactNode
   renderInterviewFooter?: (section: InterviewSectionDef) => ReactNode
   renderHistoryHeadingAnswer?: (screeningKey: HistoryQuestionKey) => ReactNode
   onHistoryHeadingAdd?: (screeningKey: HistoryQuestionKey) => void
   intakeLinkItems?: import("@/lib/client-background/intake-link-items").IntakeLinkItem[]
 }) {
-  const move = usePageMove()
   const [openEditor, setOpenEditor] = useState<BackgroundEditorKey | null>(null)
   const [intakeLinkCounts, setIntakeLinkCounts] = useState({
     section2: intakeLinkWaitingCount(intakeLinkItems, 2),
@@ -243,16 +203,9 @@ export function BackgroundSectionsView({
   })
   const { isHighlighted, triggerHighlight } = useSectionHighlight()
 
-  const medicareClaim = useMemo(() => pickMedicareClaim(claims), [claims])
-  const isInterview = mode === "interview"
-
   function medicationSaved(updated: MedicationSupervisionRecord) {
     onMedicationSaved?.(updated)
-    triggerHighlight("section-4-medication")
-  }
-
-  function closeEditor() {
-    setOpenEditor(null)
+    triggerHighlight(SECTION_OF_EDITOR.medication)
   }
 
   function renderInfoSection(section: InterviewSectionDef) {
@@ -262,7 +215,7 @@ export function BackgroundSectionsView({
       ? () => setOpenEditor(defaultEditor)
       : undefined
 
-    if (section.number === 2 && isInterview) {
+    if (section.number === 2) {
       return (
         <DetailStack>
           <IntakeLinkLines
@@ -315,15 +268,13 @@ export function BackgroundSectionsView({
     if (section.number === 4) {
       return (
         <DetailStack>
-          {isInterview ? (
-            <IntakeLinkLines
-              clientId={clientId}
-              practiceId={practiceId}
-              section={4}
-              initialItems={intakeLinkItems}
-              onCounts={setIntakeLinkCounts}
-            />
-          ) : null}
+          <IntakeLinkLines
+            clientId={clientId}
+            practiceId={practiceId}
+            section={4}
+            initialItems={intakeLinkItems}
+            onCounts={setIntakeLinkCounts}
+          />
           <TreatingProfessionalsSection
             clientId={clientId}
             contacts={treatingProfessionals}
@@ -347,59 +298,19 @@ export function BackgroundSectionsView({
         <InterviewSectionRowsList
           rows={model.visibleRows}
           disabled={busy}
-          openRow={(row) =>
-            row.href
-              ? undefined
-              : section.number === 2 && row.id === "s2_medicare"
-                ? () => setOpenEditor("medicare")
-                : openDefault
-          }
-          onClientChoice={isInterview ? onClientChoice : undefined}
-          onYesNoSelect={isInterview ? onYesNoSelect : undefined}
+          openRow={(row) => (row.href ? undefined : openDefault)}
+          onClientChoice={onClientChoice}
+          onYesNoSelect={onYesNoSelect}
         />
         {model.stillToAsk.length > 0 && openDefault ? (
-          <StillToAskButton
-            items={model.stillToAsk}
-            onOpen={() => {
-              if (
-                section.number === 2 &&
-                model.stillToAsk.length === 1 &&
-                model.stillToAsk[0]?.id === "s2_medicare"
-              ) {
-                setOpenEditor("medicare")
-                return
-              }
-              openDefault()
-            }}
-          />
+          <StillToAskButton items={model.stillToAsk} onOpen={openDefault} />
         ) : null}
       </div>
     )
   }
 
   function renderTreeSection(sectionNumber: number) {
-    if (sectionNumber === 11) {
-      if (isInterview && renderInterviewSection11) {
-        return renderInterviewSection11()
-      }
-      return (
-        <RelationshipTreeSection
-          clientId={clientId}
-          clientName={clientFirstName}
-          relationships={relationships}
-          blocks={blocks}
-          blockAnswers={blockAnswers}
-          relationshipStatus={relationshipStatus}
-          dateOfBirth={dateOfBirth}
-          events={events}
-          cards="partners"
-          treePlace="inside"
-          onRelationships={onRelationshipsChange}
-          onBlocks={onBlocksChange}
-          onBlockAnswers={onBlockAnswersChange}
-        />
-      )
-    }
+    if (sectionNumber === 11) return renderInterviewSection11()
 
     if (sectionNumber === 12) {
       return (
@@ -419,7 +330,6 @@ export function BackgroundSectionsView({
       )
     }
 
-    const groupFilter = sectionNumber === 13 ? "client" : "significant_other"
     return (
       <HistoryTreeSection
         clientId={clientId}
@@ -431,17 +341,12 @@ export function BackgroundSectionsView({
         medicalContacts={medicalContacts}
         professionals={professionals}
         issues={issues}
-        presentation={isInterview ? "interview" : "cards"}
-        hideScreeningControls={isInterview}
+        place="interview"
         onEventsChange={onEventsChange}
         onIssuesChange={onIssuesChange}
-        historyClient={undefined}
-        medicationClient={undefined}
-        renderHeadingAnswer={
-          isInterview ? renderHistoryHeadingAnswer : undefined
-        }
-        onHeadingAdd={isInterview ? onHistoryHeadingAdd : undefined}
-        groupFilter={groupFilter}
+        renderHeadingAnswer={renderHistoryHeadingAnswer}
+        onHeadingAdd={onHistoryHeadingAdd}
+        about={sectionNumber === 13 ? "self" : "significant_other"}
       />
     )
   }
@@ -462,24 +367,8 @@ export function BackgroundSectionsView({
                 {partSections.map((section) => {
                   const open = Boolean(
                     sectionOpen[String(section.number)] ??
-                      (isInterview && section.number <= 2),
+                      section.number <= 2,
                   )
-
-                  if (
-                    !isInterview &&
-                    section.number === INTERVIEW_STRESSORS_SECTION_NUMBER
-                  ) {
-                    return (
-                      <CurrentStressorsSection
-                        key={section.id}
-                        mode="record"
-                        clientId={clientId}
-                        latestStressors={latestStressors}
-                        open={open}
-                        onToggle={() => onToggleSection(section.number)}
-                      />
-                    )
-                  }
 
                   const body =
                     section.number === INTERVIEW_STRESSORS_SECTION_NUMBER ? (
@@ -505,65 +394,33 @@ export function BackgroundSectionsView({
                       renderInfoSection(section)
                     )
 
-                  if (isInterview) {
-                    const status = findSectionStatus(
-                      sectionStatuses,
-                      section.id,
-                    )
-                    if (!status) return null
-                    const toLink =
-                      section.number === 2
-                        ? intakeLinkCounts.section2
-                        : section.number === 4
-                          ? intakeLinkCounts.section4
-                          : 0
-                    const numbered = toLink > 0 ? { ...status, toLink } : status
-                    return (
-                      <FoldingCard
-                        key={section.id}
-                        page="/clients/[client_id]/background/interview"
-                        id={`interview-section-${section.id}`}
-                        title={section.title}
-                        letter={numbered}
-                        progress={numbered}
-                        interviewNumber
-                        open={open}
-                        onOpenChange={() => onToggleSection(section.number)}
-                        highlighted={isHighlighted(`section-${section.number}`)}
-                      >
-                        {body}
-                        {renderInterviewFooter?.(section)}
-                      </FoldingCard>
-                    )
-                  }
-
-                  const summary = !open
-                    ? foldedSectionSummary(section.number, {
-                        rows1To10: sections1To10,
-                        claims,
-                        emergencyContactCount: emergencyContactRows.length,
-                        medicalContactCount: treatingProfessionals.length,
-                        medication,
-                        professionals,
-                        demographics,
-                        relationshipStatus,
-                        blocks,
-                        people: relationships,
-                      })
-                    : null
-
+                  const status = findSectionStatus(
+                    sectionStatuses,
+                    section.id,
+                  )
+                  if (!status) return null
+                  const toLink =
+                    section.number === 2
+                      ? intakeLinkCounts.section2
+                      : section.number === 4
+                        ? intakeLinkCounts.section4
+                        : 0
+                  const numbered = toLink > 0 ? { ...status, toLink } : status
                   return (
                     <FoldingCard
                       key={section.id}
-                      page="/clients/[client_id]/background"
-                      id={`background-section-${section.number}`}
+                      page="/clients/[client_id]/background/interview"
+                      id={`interview-section-${section.id}`}
                       title={section.title}
-                      summary={summary}
+                      letter={numbered}
+                      progress={numbered}
+                      interviewNumber
                       open={open}
                       onOpenChange={() => onToggleSection(section.number)}
                       highlighted={isHighlighted(`section-${section.number}`)}
                     >
                       {body}
+                      {renderInterviewFooter?.(section)}
                     </FoldingCard>
                   )
                 })}
@@ -573,128 +430,24 @@ export function BackgroundSectionsView({
         })}
       </div>
 
-      {/* Shared section forms (FM-12, FM-13) — identical in interview and record mode */}
-      {openEditor === "personal_contact" ||
-      openEditor === "personal_ethnicity" ? (
-        <PersonalDetailsPanel
-          clientId={clientId}
-          contact={contact}
-          identity={demographics.identity}
-          initialSection={
-            openEditor === "personal_ethnicity" ? "ethnicity" : "contact"
-          }
-          selfReport={isInterview ? selfReport : null}
-          onSaved={(updated) => {
-            onContactSaved?.(updated.contact, updated.identity)
-            triggerHighlight(
-              openEditor === "personal_ethnicity" ? "section-6" : "section-1",
-            )
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "medicare" ? (
-        <InterviewMedicareEditor
-          clientId={clientId}
-          medicareCardNumber={medicareClaim?.medicareCardNumber}
-          medicareIrn={medicareClaim?.medicareIrn}
-          medicareExpiry={medicareClaim?.medicareExpiry}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "funding"
-        ? createPortal(
-            <RecordPanel
-              mode="add"
-              recordType="funding_approval"
-              prefill={{ client_id: clientId }}
-              onAdded={() => {
-                closeEditor()
-                move.refresh()
-              }}
-              onClose={closeEditor}
-            />,
-            document.body
-          )
-        : null}
-
-      {openEditor === "medication" ? (
-        <MedicalSupervisionPanel
-          clientId={clientId}
-          medication={medication}
-          medicalContacts={medicalContacts}
-          onSaved={medicationSaved}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "gender_sexuality" ? (
-        <GenderSexualityPanel
-          clientId={clientId}
-          identity={demographics.identity}
-          onSaved={(identity) => {
-            onDemographicsSaved?.({ identity })
-            triggerHighlight("section-5")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "disability" ? (
-        <DisabilityPanel
-          clientId={clientId}
-          identity={demographics.identity}
-          client={isInterview ? suggestions?.identity : undefined}
-          onSaved={(identity) => {
-            onDemographicsSaved?.({ identity })
-            triggerHighlight("section-7")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "education" ? (
-        <EducationPanel
-          clientId={clientId}
-          education={demographics.education}
-          client={isInterview ? suggestions?.education : undefined}
-          onSaved={(education) => {
-            onDemographicsSaved?.({ education })
-            triggerHighlight("section-8")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "occupation" ? (
-        <OccupationFinancePanel
-          clientId={clientId}
-          occupation={demographics.occupation}
-          client={isInterview ? suggestions?.occupation : undefined}
-          onSaved={(occupation) => {
-            onDemographicsSaved?.({ occupation })
-            triggerHighlight("section-9")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
-
-      {openEditor === "living" ? (
-        <LivingSituationPanel
-          clientId={clientId}
-          livingSituation={demographics.livingSituation}
-          relationships={relationships}
-          client={isInterview ? suggestions?.living : undefined}
-          onSaved={(updated) => {
-            onRelationshipsChange?.(updated.relationships)
-            onDemographicsSaved?.({ livingSituation: updated.livingSituation })
-            triggerHighlight("section-10")
-          }}
-          onClose={closeEditor}
-        />
-      ) : null}
+      <BackgroundEditors
+        editor={openEditor}
+        clientId={clientId}
+        contact={contact}
+        demographics={demographics}
+        medication={medication}
+        medicalContacts={medicalContacts}
+        relationships={relationships}
+        claims={claims}
+        selfReport={selfReport}
+        suggestions={suggestions}
+        onContactSaved={onContactSaved}
+        onDemographicsSaved={onDemographicsSaved}
+        onMedicationSaved={onMedicationSaved}
+        onRelationshipsChange={onRelationshipsChange}
+        onSaved={(editor) => triggerHighlight(SECTION_OF_EDITOR[editor])}
+        onClose={() => setOpenEditor(null)}
+      />
     </>
   )
 }

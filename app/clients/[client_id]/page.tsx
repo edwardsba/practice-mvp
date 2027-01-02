@@ -1,79 +1,61 @@
 import { notFound } from "next/navigation"
 import { and, eq } from "drizzle-orm"
 
+import { deleteClient } from "@/app/clients/actions"
 import { ClientSummaryPanel } from "@/app/clients/[client_id]/client-summary-menu"
-import { ClientAgreementCard } from "@/components/clients/client-agreement-card"
-import { ClientContactDetailsCard } from "@/components/clients/client-contact-details-card"
-import { AddButton } from "@/components/shared/buttons"
-import { CardCornerLink, CardEditLink } from "@/components/shared/card-corner"
-import { SectionCard } from "@/components/shared/section-card"
-import { EmergencyContacts } from "@/components/emergency-contacts/emergency-contacts"
-import { TreatingProfessionals } from "@/components/medical-contacts/treating-professionals"
-import {
-  DetailLine,
-  DetailList,
-  DetailStack,
-  EmptyValue,
-  LongTextValue,
-  ValueLink,
-} from "@/components/shared/details"
+import { AppShell } from "@/components/app-shell"
+import { ClientAgreement } from "@/components/clients/client-agreement"
+import { ClientStatusControl } from "@/components/clients/client-status-control"
+import { ContactAndAdminCard } from "@/components/clients/contact-and-admin-card"
+import { ReferralFundingQuickView } from "@/components/clients/referral-funding-quick-view"
+import { EntityDeleteSection } from "@/components/entity-delete-section"
 import { OnboardingCard } from "@/components/onboarding/onboarding-card"
 import type { OutstandingSend } from "@/components/onboarding/send-or-open-here"
-import { isUuid } from "@/lib/is-uuid"
-import { loadOnboarding } from "@/lib/onboarding/load"
-import { noticeSeen } from "@/lib/onboarding/notices"
+import { CardCornerLink } from "@/components/shared/card-corner"
+import { DetailLine, DetailList, EmptyValue, ValueLink } from "@/components/shared/details"
+import { PreviousVersions } from "@/components/shared/document"
+import { PageBody } from "@/components/shared/page-body"
+import { PageHeader } from "@/components/shared/page-header"
+import { CardGroup, CardLine, CardLines, SectionCard } from "@/components/shared/section-card"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { clients } from "@/db/schema"
 import { agreementCardModel } from "@/lib/agreement/card-state"
 import {
   clientNeedsAgreement,
   loadCurrentAgreementVersion,
   loadLatestAcceptance,
 } from "@/lib/agreement/load"
-import { ClientStatusControl } from "@/components/clients/client-status-control"
-import { ReferralFundingQuickView } from "@/components/clients/referral-funding-quick-view"
-import { AppShell } from "@/components/app-shell"
-import { PageBody } from "@/components/shared/page-body"
-import { PageHeader } from "@/components/shared/page-header"
-import { StatusBadge } from "@/components/ui/status-badge"
-import { clients } from "@/db/schema"
-import { loadLatestAssessmentResultForClient } from "@/lib/assessments/load"
-import { loadLatestPractitionerStressorsResult } from "@/lib/assessments/load-stressors"
-import {
-  loadNextAppointmentForClient,
-  loadAttendanceRiskForClient,
-} from "@/lib/appointments/load"
-import {
-  loadActiveCrisisPlanSummary,
-  loadEmergencyContacts,
-} from "@/lib/crisis-plans/load"
+import { loadAttendanceRiskForClient, loadNextAppointmentForClient } from "@/lib/appointments/load"
+import { loadFirstAndLatestScores, loadLatestAssessmentResultForClient } from "@/lib/assessments/load"
 import { requirePractitionerContext } from "@/lib/auth"
-import { db } from "@/lib/db"
-import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
-import { loadClientBackground } from "@/lib/client-background/load"
-import { emptyIdentity } from "@/lib/client-background/types"
 import {
-  BACKGROUND_NONE_RECORDED,
-  BACKGROUND_NOT_RECORDED,
-  buildBackgroundPanelSummary,
-} from "@/lib/clients/background-summary"
-import { buildEditDetailsHref } from "@/lib/clients/edit-details-panels"
+  BACKGROUND_PARTS,
+  backgroundPartHref,
+  backgroundPartSummaries,
+} from "@/lib/client-background/background-parts"
+import { loadBackgroundInterviewCard, loadClientBackground } from "@/lib/client-background/load"
+import { fundingLine, progressLine, riskLine, treatmentPlanLine } from "@/lib/clients/client-lines"
 import { clientNameOnScreen } from "@/lib/clients/client-name"
-import { loadClientSendSetup } from "@/lib/email/client-send-setup"
+import { contactOf } from "@/lib/clients/contact-columns"
+import { loadActiveCrisisPlanSummary, loadEmergencyContacts } from "@/lib/crisis-plans/load"
+import { assessAge, displayedAge } from "@/lib/dates/age"
+import { formatDateTimeWithWeekday } from "@/lib/dates/format"
+import { parsePartialDate } from "@/lib/dates/partial-date"
+import { currentPracticeYear, todayDateString } from "@/lib/dates/practice-time"
+import { db } from "@/lib/db"
 import { loadPreviousAgreements } from "@/lib/documents/documents"
 import { documentHref } from "@/lib/documents/kinds"
 import { findClientPlan } from "@/lib/documents/versions"
-import { formatCrisisPlanSummary } from "@/lib/clients/emergency-details-summary"
+import { loadClientSendSetup } from "@/lib/email/client-send-setup"
 import { buildReferralFundingQuickView } from "@/lib/funding/claims-page"
 import { loadClaimsPageForClient } from "@/lib/funding/load-claims-page"
-import {
-  STRESSORS_NONE_RECORDED,
-  formatStressorsSummary,
-} from "@/lib/clients/stressors-summary"
+import { isUuid } from "@/lib/is-uuid"
 import { loadMedicalContactsForClient } from "@/lib/medical-contacts/load"
 import { treatingProfessionalsOf } from "@/lib/medical-contacts/treating-professionals"
-import { ATTENDANCE_RISK_CONFIG, CLIENT_STATUS_CONFIG } from "@/lib/status"
-import { formatDateTimeWithWeekday, formatDate } from "@/lib/dates/format"
-import { currentPracticeYear } from "@/lib/dates/practice-time"
-import { NOT_RECORDED } from "@/lib/ui/empty-words"
+import { loadOnboarding } from "@/lib/onboarding/load"
+import { noticeSeen } from "@/lib/onboarding/notices"
+import { ATTENDANCE_RISK_CONFIG } from "@/lib/status"
+import { loadActiveTreatmentPlanSummary } from "@/lib/treatment-plans/load"
 import { asTyped } from "@/lib/ui/title-words"
 
 export default async function ClientDetailPage({
@@ -111,10 +93,11 @@ export default async function ClientDetailPage({
     claimsPage,
     attendanceRisk,
     latestAsq,
-    latestPsf,
-    latestStressors,
+    scores,
     background,
+    interview,
     medicalContacts,
+    emergencyContacts,
   ] = await Promise.all([
     loadActiveTreatmentPlanSummary(clientId, context.practiceId),
     loadActiveCrisisPlanSummary(clientId, context.practiceId),
@@ -122,15 +105,14 @@ export default async function ClientDetailPage({
     loadClaimsPageForClient(clientId),
     loadAttendanceRiskForClient(clientId, context.practiceId),
     loadLatestAssessmentResultForClient(clientId, context.practiceId, "ASQ"),
-    loadLatestAssessmentResultForClient(clientId, context.practiceId, "PSF"),
-    loadLatestPractitionerStressorsResult(clientId, context.practiceId),
+    loadFirstAndLatestScores(clientId, context.practiceId),
     loadClientBackground(clientId, context.practiceId),
+    loadBackgroundInterviewCard(clientId, context.practiceId),
     loadMedicalContactsForClient(clientId, context.practiceId),
+    loadEmergencyContacts(clientId, context.practiceId),
   ])
 
-  const stressorsLine = formatStressorsSummary(latestStressors)
-
-  const referralQuickViewLines = buildReferralFundingQuickView(
+  const funding = buildReferralFundingQuickView(
     claimsPage?.model ?? {
       referralsWithoutClaim: [],
       activeClaims: [],
@@ -154,6 +136,7 @@ export default async function ClientDetailPage({
     needsAgreement,
     previousAgreements,
     crisisPlanId,
+    treatmentPlanId,
     onboarding,
   ] =
     await Promise.all([
@@ -162,6 +145,7 @@ export default async function ClientDetailPage({
       clientNeedsAgreement(clientId, context.practiceId),
       loadPreviousAgreements(clientId, context.practiceId),
       findClientPlan("crisis_plan", clientId, context.practiceId),
+      findClientPlan("treatment_plan", clientId, context.practiceId),
       loadOnboarding(clientId, context.practiceId),
     ])
   if (isUuid(noticeId)) noticeSeen(context, { clientId, noticeId })
@@ -190,30 +174,19 @@ export default async function ClientDetailPage({
       codes.includes("INTAKE") && !onboarding?.welcomeSent ? (nextAppointment?.appointmentId ?? null) : null,
   })
 
-  let emergencyContacts: Awaited<ReturnType<typeof loadEmergencyContacts>> = []
-  try {
-    emergencyContacts = await loadEmergencyContacts(
-      clientId,
-      context.practiceId,
-    )
-  } catch {
-    emergencyContacts = []
-  }
-
-  const backgroundPanel = buildBackgroundPanelSummary(background)
-  const medication = background?.medication
-  const crisisPlanLabel = formatCrisisPlanSummary(activeCrisisPlan)
-
-  const treatmentPlanHref = activeTreatmentPlan
-    ? `/clients/${clientId}/treatment-plan/${activeTreatmentPlan.treatmentPlanId}`
-    : `/clients/${clientId}/treatment-plan/new`
-
-  const smartGoalsCount = activeTreatmentPlan?.smartGoalItems.length ?? 0
   const clientName = clientNameOnScreen({
     firstName: client.firstName,
     preferredName: client.preferredName,
     lastName: client.lastName,
   })
+  const age = displayedAge(
+    assessAge(parsePartialDate(client.dateOfBirth ?? ""), parsePartialDate(todayDateString()), "person")
+  )
+  const backgroundLines = backgroundPartSummaries(background, interview?.latest?.screening ?? {})
+  const planHref = (kind: "treatment_plan" | "crisis_plan", planId: string | null) =>
+    planId
+      ? documentHref(kind, clientId, planId)
+      : `/clients/${clientId}/${kind === "crisis_plan" ? "crisis-plan" : "treatment-plan"}/new`
 
   return (
     <AppShell>
@@ -223,303 +196,114 @@ export default async function ClientDetailPage({
           data={{ clientId, clientName }}
           kicker="Client details"
           title={asTyped(clientName)}
-          summary={`Date of birth: ${formatDate(client.dateOfBirth) || NOT_RECORDED}`}
-          badge={
-            <StatusBadge
-              status={client.clientStatus}
-              statusMap={CLIENT_STATUS_CONFIG}
+          badge={<ClientStatusControl clientId={clientId} currentStatus={client.clientStatus} />}
+        />
+
+        {onboarding ? (
+          <OnboardingCard
+            clientId={clientId}
+            onboarding={onboarding}
+            outstanding={outstanding(onboarding.codes)}
+            intakeResultId={onboarding.intakeResultId}
+          />
+        ) : null}
+
+        <ClientSummaryPanel
+          clientId={clientId}
+          clientEmail={sendSetup.clientEmail}
+          practiceId={context.practiceId}
+          practitionerProfileId={context.practitionerProfileId}
+          templateVariables={questionnaireTemplateVariables}
+          defaultAssessments={sendSetup.defaultAssessments}
+        >
+          <DetailList>
+            <DetailLine label="Age" value={age} />
+            <DetailLine
+              label="Next appointment"
+              value={
+                nextAppointment ? (
+                  <ValueLink href={`/appointments/${nextAppointment.appointmentId}`}>
+                    {formatDateTimeWithWeekday(nextAppointment.appointmentDate, nextAppointment.appointmentTime)}
+                    {nextAppointment.location?.trim() ? ` — ${nextAppointment.location.trim()}` : ""}
+                  </ValueLink>
+                ) : (
+                  <EmptyValue />
+                )
+              }
             />
+            <DetailLine
+              label="Attendance"
+              value={<StatusBadge status={attendanceRisk.tier} statusMap={ATTENDANCE_RISK_CONFIG} />}
+            />
+          </DetailList>
+        </ClientSummaryPanel>
+
+        <ContactAndAdminCard
+          clientId={clientId}
+          contact={contactOf(client)}
+          emergencyContacts={emergencyContacts}
+          treatingProfessionals={treatingProfessionalsOf(medicalContacts)}
+          fundingSummary={fundingLine(funding, agreementCard?.status ?? null)}
+          funding={
+            <>
+              <CardGroup
+                title="Funding"
+                corner={<CardCornerLink href={`/clients/${clientId}/claims`}>Open ›</CardCornerLink>}
+              >
+                <ReferralFundingQuickView clientId={clientId} lines={funding} />
+              </CardGroup>
+              {agreementCard ? (
+                <ClientAgreement
+                  model={agreementCard}
+                  clientId={clientId}
+                  outstanding={onboarding && !agreementCard.accepted ? null : outstanding(["AGREEMENT"])}
+                />
+              ) : null}
+            </>
           }
         />
 
-        <>
-          {onboarding ? (
-            <OnboardingCard
-              clientId={clientId}
-              onboarding={onboarding}
-              outstanding={outstanding(onboarding.codes)}
-              intakeResultId={onboarding.intakeResultId}
+        <SectionCard title="Treatment">
+          <CardLines>
+            <CardLine
+              title="Treatment plan"
+              summary={treatmentPlanLine(activeTreatmentPlan, Boolean(treatmentPlanId))}
+              href={planHref("treatment_plan", treatmentPlanId)}
             />
-          ) : null}
-          <ClientSummaryPanel
-            clientId={clientId}
-            clientEmail={sendSetup.clientEmail}
-            practiceId={context.practiceId}
-            practitionerProfileId={context.practitionerProfileId}
-            templateVariables={questionnaireTemplateVariables}
-            defaultAssessments={sendSetup.defaultAssessments}
-          >
-            <DetailList>
-              <DetailLine
-                label="Client status"
-                value={
-                  <ClientStatusControl
-                    clientId={clientId}
-                    currentStatus={client.clientStatus}
-                  />
-                }
-              />
-              <DetailLine
-                label="Next appointment"
-                value={
-                  nextAppointment ? (
-                    <ValueLink
-                      href={`/appointments/${nextAppointment.appointmentId}`}
-                    >
-                      {formatDateTimeWithWeekday(nextAppointment.appointmentDate, nextAppointment.appointmentTime)}
-                      {nextAppointment.location?.trim()
-                        ? ` — ${nextAppointment.location.trim()}`
-                        : ""}
-                    </ValueLink>
-                  ) : (
-                    <EmptyValue />
-                  )
-                }
-              />
-              <DetailLine
-                label="Attendance"
-                value={
-                  <StatusBadge
-                    status={attendanceRisk.tier}
-                    statusMap={ATTENDANCE_RISK_CONFIG}
-                  />
-                }
-              />
-              <LongTextValue label="Notes">{client.notes}</LongTextValue>
-            </DetailList>
-          </ClientSummaryPanel>
-
-          <ClientContactDetailsCard
-            clientId={clientId}
-            contact={{
-              firstName: client.firstName,
-              preferredName: client.preferredName,
-              lastName: client.lastName,
-              dateOfBirth: client.dateOfBirth,
-              email: client.email,
-              phone: client.phone,
-              address: client.address,
-              commsOptOut: client.commsOptOut,
-              reminderOptOut: client.reminderOptOut,
-              preSessionOptOut: client.preSessionOptOut,
-              postSessionOptOut: client.postSessionOptOut,
-              adminCommsOptOut: client.adminCommsOptOut,
-              onlineBookingPermitted: client.onlineBookingPermitted,
-            }}
-            identity={background?.demographics.identity ?? emptyIdentity()}
-          />
-
-          {agreementCard && !(onboarding && agreementCard.accepted === null) ? (
-            <ClientAgreementCard
-              model={agreementCard}
-              clientId={clientId}
-              outstanding={outstanding(["AGREEMENT"])}
-              previousAgreements={previousAgreements}
+            <CardLine
+              title="Progress"
+              summary={progressLine(scores)}
+              href={`/clients/${clientId}/assessments`}
             />
-          ) : null}
-
-          <SectionCard
-            title="Emergency details"
-            corner={
-              <CardEditLink
-                href={buildEditDetailsHref(clientId, "emergency")}
-              />
-            }
-          >
-            <DetailStack>
-              {emergencyContacts.length === 0 ? (
-                <DetailList>
-                  <DetailLine
-                    label="Emergency contacts"
-                    value={<EmptyValue list />}
-                  />
-                </DetailList>
-              ) : (
-                <div>
-                  <p className="text-sm text-muted-foreground">
-                    Emergency contacts
-                  </p>
-                  <EmergencyContacts contacts={emergencyContacts} />
-                </div>
-              )}
-              <TreatingProfessionals
-                contacts={treatingProfessionalsOf(medicalContacts)}
-                medication={medication}
-                scope="main-and-prescriber"
-              />
-              <DetailList>
-                <DetailLine
-                  label="Crisis plan"
-                  value={
-                    activeCrisisPlan ? (
-                      <ValueLink
-                        href={`/clients/${clientId}/crisis-plan/${activeCrisisPlan.crisisPlanId}`}
-                      >
-                        {crisisPlanLabel}
-                      </ValueLink>
-                    ) : (
-                      <EmptyValue />
-                    )
-                  }
-                  action={
-                    activeCrisisPlan ? undefined : crisisPlanId ? (
-                      <ValueLink href={documentHref("crisis_plan", clientId, crisisPlanId)}>Open the draft</ValueLink>
-                    ) : (
-                      <AddButton href={`/clients/${clientId}/crisis-plan/new`}>+ Add crisis plan</AddButton>
-                    )
-                  }
-                />
-                <DetailLine
-                  label="Risk"
-                  value={
-                    latestAsq ? (
-                      <span>
-                        ASQ · {formatDate(latestAsq.assessmentDate)}
-                        {latestAsq.score != null ? ` · ${latestAsq.score}` : ""}
-                        {latestAsq.severity ? ` · ${latestAsq.severity}` : ""}
-                      </span>
-                    ) : (
-                      <EmptyValue />
-                    )
-                  }
-                />
-              </DetailList>
-            </DetailStack>
-          </SectionCard>
-
-          <SectionCard
-            title="Referrals and funding"
-            corner={
-              <CardCornerLink href={`/clients/${clientId}/claims`}>
-                Open ›
-              </CardCornerLink>
-            }
-          >
-            <ReferralFundingQuickView
-              clientId={clientId}
-              lines={referralQuickViewLines}
+            <CardLine
+              title="Risk"
+              summary={riskLine(latestAsq, activeCrisisPlan, Boolean(crisisPlanId))}
+              href={planHref("crisis_plan", crisisPlanId)}
             />
-          </SectionCard>
+          </CardLines>
+        </SectionCard>
 
-          <SectionCard
-            title="Background and history"
-            corner={
-              <CardCornerLink href={`/clients/${clientId}/background`}>
-                Open ›
-              </CardCornerLink>
-            }
-          >
-            <DetailList>
-              {(
-                [
-                  ["Relationship", backgroundPanel.relationship, false],
-                  ["Children", backgroundPanel.children, false],
-                  ["Living situation", backgroundPanel.livingSituation, false],
-                  ["Occupation", backgroundPanel.occupation, false],
-                  ["History", backgroundPanel.history, true],
-                  ["Intake interview", backgroundPanel.intakeInterview, false],
-                ] as const
-              ).map(([label, value, list]) => (
-                <DetailLine
-                  key={label}
-                  label={label}
-                  value={
-                    value === BACKGROUND_NOT_RECORDED ||
-                    value === BACKGROUND_NONE_RECORDED ? (
-                      <EmptyValue list={list} />
-                    ) : (
-                      value
-                    )
-                  }
-                />
-              ))}
-            </DetailList>
-          </SectionCard>
+        <SectionCard title="Background">
+          <CardLines>
+            {BACKGROUND_PARTS.map((part) => (
+              <CardLine
+                key={part.id}
+                title={part.title}
+                summary={backgroundLines[part.id]}
+                href={backgroundPartHref(clientId, part.id)}
+              />
+            ))}
+          </CardLines>
+        </SectionCard>
 
-          <SectionCard
-            title="Diagnosis and treatment plan"
-            corner={
-              activeTreatmentPlan ? <CardCornerLink href={treatmentPlanHref}>Open ›</CardCornerLink> : undefined
-            }
-          >
-            <DetailList>
-              <DetailLine
-                label="Diagnosis"
-                value={
-                  <span className="font-normal text-muted-foreground">
-                    Diagnosis — coming soon
-                  </span>
-                }
-              />
-              {activeTreatmentPlan ? (
-                <>
-                  <DetailLine
-                    label="Therapeutic target"
-                    value={
-                      activeTreatmentPlan.therapeuticTarget?.trim() || (
-                        <EmptyValue />
-                      )
-                    }
-                  />
-                  <DetailLine
-                    label="SMART goals"
-                    value={
-                      smartGoalsCount > 0 ? (
-                        `${smartGoalsCount} goal${smartGoalsCount === 1 ? "" : "s"}`
-                      ) : (
-                        <EmptyValue list />
-                      )
-                    }
-                  />
-                </>
-              ) : (
-                <DetailLine label="Treatment plan" value={<EmptyValue />} />
-              )}
-            </DetailList>
-            {activeTreatmentPlan ? null : <AddButton href={treatmentPlanHref}>+ Add treatment plan</AddButton>}
-          </SectionCard>
+        <PreviousVersions
+          page="/clients/[client_id]"
+          kind="agreement"
+          clientId={clientId}
+          versions={previousAgreements}
+        />
 
-          {/* Progress panel is a holding area for now; full Progress design comes later. */}
-          <SectionCard
-            title="Progress"
-            corner={
-              <CardCornerLink
-                href={`/clients/${clientId}/assessments/feedback`}
-              >
-                Open ›
-              </CardCornerLink>
-            }
-          >
-            <DetailList>
-              <DetailLine
-                label="Feedback"
-                value={
-                  latestPsf ? (
-                    <span>
-                      PSF · {formatDate(latestPsf.assessmentDate)}
-                      {latestPsf.severity ? ` · ${latestPsf.severity}` : ""}
-                    </span>
-                  ) : (
-                    <EmptyValue />
-                  )
-                }
-              />
-              <DetailLine
-                label="Stressors"
-                value={
-                  stressorsLine === STRESSORS_NONE_RECORDED ? (
-                    <EmptyValue list />
-                  ) : (
-                    stressorsLine
-                  )
-                }
-              />
-            </DetailList>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Holding area for now. The full Progress design comes later.
-            </p>
-          </SectionCard>
-        </>
+        <EntityDeleteSection kind="client" id={clientId} deleteAction={deleteClient.bind(null, clientId)} />
       </PageBody>
     </AppShell>
   )

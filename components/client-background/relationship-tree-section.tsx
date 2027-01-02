@@ -22,6 +22,7 @@ import {
   NEW_RELATIONSHIP_ENTRY_POINTS,
   type NewRelationshipDraftSave,
 } from "@/components/client-background/new-relationship-panel"
+import { usePersonHistory } from "@/components/client-background/person-history"
 import { NewPersonDraftForm } from "@/components/client-background/new-person-draft-form"
 import { RelationshipEditFooter } from "@/components/client-background/relationship-edit-footer"
 import {
@@ -80,6 +81,8 @@ import {
 } from "@/lib/client-background/relationship-panel-display"
 import {
   buildRelationshipTree,
+  isCurrentSectionTitle,
+  isPreviousSectionTitle,
   relationshipSectionAddSpec,
   relationshipSectionAllowsAdd,
   type RelationshipSectionAddSpec,
@@ -959,6 +962,7 @@ function TreeNode({
   attentionHint?: string
   onBlockAddRequest?: (blockId: string) => void
 }) {
+  const history = usePersonHistory()
   if (node.kind === "person") {
     const [name, ...rest] = node.line.split(" · ")
     const selected = selectedId === node.id
@@ -970,6 +974,9 @@ function TreeNode({
           layer={layer}
           selected={selected}
           onOpen={() => onPerson(node.id)}
+          addChoices={history?.choices}
+          addAriaLabel={`Add history of ${name}`}
+          onAdd={(choiceId) => history?.add(node.id, choiceId)}
         >
           <span className="flex min-w-0 items-center gap-2">
             <span
@@ -1003,6 +1010,7 @@ function TreeNode({
             </span>
           ) : null}
         </TreeLineRow>
+        {history?.linesOf(node.id)}
         {node.children.length > 0 ? (
           <ConnectedList
             nodes={node.children}
@@ -1483,20 +1491,6 @@ function nodeKey(node: RelationshipTreeNode, index: number): string {
   if (node.kind === "note") return `${node.text}-${index}`
   if (node.kind === "section") return node.title
   return `${node.label}-${index}`
-}
-
-function isCurrentSectionTitle(title: string): boolean {
-  return (
-    title === "Current intimate relationship and children" ||
-    title === "Current intimate relationships"
-  )
-}
-
-function isPreviousSectionTitle(title: string): boolean {
-  return (
-    title === "Previous intimate relationships and children" ||
-    title === "Previous intimate relationships"
-  )
 }
 
 function tweakPartnersTree(

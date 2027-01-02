@@ -169,6 +169,7 @@ const PLANTS: [name: string, rel: string, source: string, reason: string][] = [
   ["old new page, held first", "components/broken.tsx", "const base = \"/funding/claims\"\nconst a = `${base}/new`", "a page that is gone"],
   ["a page with another name", "app/funding/claims/create/page.tsx", `export default function Page() { return null }`, "a New or Edit page"],
   ["a second copy of a form", "components/broken-claim.tsx", `import { upsertClaim } from "@/lib/actions/funding"`, "saves from a second form"],
+  ["old Edit client page", "components/broken.tsx", "const a = `/clients/${id}/edit?open=communication`", "a page that is gone"],
   ["a new page of its own", "app/broken/new/page.tsx", `export default function Page() { return null }`, "a New or Edit page"],
   ["a form on a longer page", "app/settings/email-templates/new/page.tsx", `export default function Page() { return <SaveForm action={a} /> }`, "straight on a page"],
 ]
@@ -177,7 +178,6 @@ for (const [name, rel, source, reason] of PLANTS) {
   assert.ok(hits.some((hit) => hit.includes(reason)), `broken ${name} not caught: ${hits.join(" | ") || "no hit"}`)
 }
 assert.deepEqual(checkRecordForms("components/ok.tsx", "const a = panelHref(`/funding/claims/${id}`, \"edit-claim\", { id })"), [])
-assert.deepEqual(checkRecordForms("components/ok.tsx", "const a = `/clients/${id}/edit?open=communication`"), [])
 assert.ok(FORMS.size >= 12, "the list of forms was read")
 
 const files = walkRepoFiles(["app", "components", "lib"])
